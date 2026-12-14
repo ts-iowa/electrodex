@@ -95,11 +95,19 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
       ctx.lineTo(w, Math.round(y) + 0.5);
     }
   }
+  // Grid lines and ruler labels sit on whole seconds of the recording: a page at a paper speed
+  // can start part-way through a second.
+  const eps = 1e-6;
+  const tEnd = s.t0 + s.seconds;
+  const xAt = (t: number) => (t - s.t0) * pxPerSec;
+  const wholeSecs: number[] = [];
+  for (let t = Math.ceil(s.t0 - eps); t < tEnd - eps; t++) wholeSecs.push(t);
+  const innerSecs = wholeSecs.filter((t) => t > s.t0 + eps);
   // Time grid: 0.2 s minor lines, only if asked for.
   if (s.fineGrid) {
-    for (let k = 0; k <= s.seconds * 5; k++) {
+    for (let k = Math.ceil((s.t0 - eps) * 5); k <= (tEnd + eps) * 5; k++) {
       if (k % 5 === 0) continue;
-      const x = Math.round(k * 0.2 * pxPerSec) + 0.5;
+      const x = Math.round(xAt(k / 5)) + 0.5;
       ctx.moveTo(x, RULER_H);
       ctx.lineTo(x, h);
     }
@@ -108,8 +116,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   // 1 s major lines.
   ctx.strokeStyle = cssVar('--grid-second');
   ctx.beginPath();
-  for (let k = 1; k < s.seconds; k++) {
-    const x = Math.round(k * pxPerSec) + 0.5;
+  for (const t of innerSecs) {
+    const x = Math.round(xAt(t)) + 0.5;
     ctx.moveTo(x, RULER_H);
     ctx.lineTo(x, h);
   }
@@ -126,8 +134,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.stroke();
   ctx.strokeStyle = cssVar('--lo');
   ctx.beginPath();
-  for (let k = 1; k < s.seconds; k++) {
-    const x = Math.round(k * pxPerSec) + 0.5;
+  for (const t of innerSecs) {
+    const x = Math.round(xAt(t)) + 0.5;
     ctx.moveTo(x, RULER_H - 6);
     ctx.lineTo(x, RULER_H);
   }
@@ -137,11 +145,11 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.textBaseline = 'middle';
   // Full clock time every 5 s (and at the page start); seconds only in between, skipped where
   // they would run into a neighbouring label on a narrow tracing.
-  const labels = Array.from({ length: s.seconds }, (_, k) => {
-    const c = clockAt(s.clockStart, s.t0 + k);
+  const labels = wholeSecs.map((t, k) => {
+    const c = clockAt(s.clockStart, t);
     const full = k === 0 || c.getSeconds() % 5 === 0;
     const text = full ? fmtClock(c) : String(c.getSeconds()).padStart(2, '0');
-    const x = k * pxPerSec + 4;
+    const x = xAt(t) + 4;
     return { text, full, x, right: x + ctx.measureText(text).width };
   });
   let lastRight = -Infinity;

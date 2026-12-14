@@ -125,6 +125,57 @@ test.describe('Reading Station tools', () => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
     await page.getByRole('menuitem', { name: 'View' }).click();
     await page.getByRole('menuitem', { name: 'Increase gain (lower µV/mm)' }).click();
-    await expect(page.getByTestId('sensitivity')).toHaveText('5 µV/mm');
+    await expect(page.getByTestId('sensitivity')).toHaveValue('5');
+  });
+
+  test('sensitivity is a dropdown; display time and paper speed are toggles', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=30');
+    await page.getByTestId('sensitivity').selectOption('10');
+    await expect(page.getByTestId('eeg-canvas')).toHaveAttribute('aria-label', /Sensitivity 10 µV\/mm/);
+    const time = page.getByRole('radiogroup', { name: 'Display time' });
+    const speed = page.getByRole('radiogroup', { name: 'Paper speed' });
+    await time.getByRole('radio', { name: '20s' }).click();
+    await expect(page.getByTestId('page-position')).toContainText('0:20–0:40');
+
+    // Paper speed: the page holds as many seconds as fit the tracing's width, and stays on 0:30.
+    // Choosing it clears the display-time toggle.
+    await speed.getByRole('radio', { name: '30 mm/s' }).click();
+    await expect(speed.getByRole('radio', { name: '30 mm/s' })).toHaveAttribute('aria-checked', 'true');
+    await expect(time.getByRole('radio', { checked: true })).toHaveCount(0);
+    const range = async () => {
+      const m = (await page.getByTestId('page-position').textContent())!.match(/(\d+):(\d+)–(\d+):(\d+)/)!;
+      return [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])];
+    };
+    const width = (await page.locator('.station__plot').boundingBox())!.width;
+    const expected = width / (30 * (96 / 25.4));
+    await expect.poll(async () => { const [a, b] = await range(); return a <= 30 && b >= 30 && Math.abs(b - a - expected) < 1.5; }).toBe(true);
+
+    // 60 mm/s halves the seconds on the page.
+    await speed.getByRole('radio', { name: '60 mm/s' }).click();
+    await expect.poll(async () => { const [a, b] = await range(); return a <= 30 && b >= 30 && Math.abs(b - a - expected / 2) < 1.5; }).toBe(true);
+
+    // P goes back to the display time, on the same page as before.
+    await page.keyboard.press('p');
+    await expect(time.getByRole('radio', { name: '20s' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('page-position')).toContainText('0:20–0:40');
+  });
+
+  test('arrow keys keep paging after a dropdown choice', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    const recording = page.getByRole('combobox', { name: 'Recording' });
+    // A mouse choice hands the keys back to the tracing.
+    await recording.click();
+    await recording.selectOption('awake-reactivity');
+    await expect(page.getByTestId('page-position')).toContainText('1/');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('page-position')).toContainText('2/');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByTestId('sensitivity')).toHaveValue('5');
+    await expect(recording).toHaveValue('awake-reactivity');
+    // In a dropdown reached from the keyboard, ← → still turn the page.
+    await recording.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('page-position')).toContainText('3/');
+    await expect(recording).toHaveValue('awake-reactivity');
   });
 });

@@ -165,6 +165,13 @@
   white-space: nowrap;
 }
 
+/* Unit after a row of toggles (paper speed). */
+.tb-unit {
+  align-self: center;
+  margin-left: 4px;
+  font-size: 12px;
+}
+
 .tb-select {
   display: inline-flex;
   align-items: center;
