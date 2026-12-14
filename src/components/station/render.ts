@@ -177,8 +177,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 }
 
 function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {
-  const mark = cssVar('--mark');
-  const soft = cssVar('--mark-soft');
+  const mark = cssVar('--trace-mark');
+  const soft = cssVar('--trace-mark-soft');
   const t1 = s.t0 + s.seconds;
   ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
@@ -194,7 +194,7 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
       const top = Math.min(...ys) - L.rowH * 0.55;
       const bot = Math.max(...ys) + L.rowH * 0.55;
       ctx.fillRect(x0, top, x1 - x0, bot - top);
-      // Red-pen (day) or amber (night) bracket
+      // Red-pen (black on white) or amber (green on black) bracket
       ctx.strokeStyle = mark;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -215,7 +215,7 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
     const ly = RULER_H + 10 + lane * 16;
     ctx.fillStyle = mark;
     ctx.fillRect(x0, ly - 7, tw, 14);
-    ctx.fillStyle = cssVar('--on-mark');
+    ctx.fillStyle = cssVar('--on-trace-mark');
     ctx.fillText(text, x0 + 5, ly + 0.5);
     laneEnds[lane] = x0 + tw + 4;
   });

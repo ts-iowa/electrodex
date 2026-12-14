@@ -8,6 +8,7 @@ import { STATE_LABELS, type State } from '../../engine/timeline';
 import HeadMap from './HeadMap';
 import Menubar, { type Menu } from './Menubar';
 import { iconRects } from '../../lib/pixel-icons';
+import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/display';
 import { regionVar, relabel, type LabelStyle } from './regions';
 import { AUX_GAIN, PX_PER_MM, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 
@@ -403,6 +404,8 @@ export default function ReadingStation() {
     );
   };
   const setFilter = (patch: Partial<FilterSettings>) => update({ filters: { ...s.filters, ...patch } });
+  // Read on every render; a theme event (themeTick) re-renders after a change.
+  const traceDisplay: TraceDisplay = ready ? getTrace() : 'paper';
 
   const menus: Menu[] = [
     {
@@ -446,6 +449,15 @@ export default function ReadingStation() {
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
             { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
           ],
+        },
+        {
+          label: 'Tracing',
+          items: (['paper', 'phosphor'] as const).map((v) => ({
+            kind: 'radio' as const,
+            label: TRACE_LABEL[v],
+            checked: traceDisplay === v,
+            onSelect: () => (setTrace(v), setAnnounce(`Tracing: ${TRACE_LABEL[v]}`)),
+          })),
         },
       ],
     },
@@ -595,7 +607,7 @@ export default function ReadingStation() {
           <div class="station__labels">
             <div class="station__labels-head mono">{montage.short}</div>
             {channels.map((c, i) => {
-              const v = c.aux ? '--ink-2' : regionVar(c.input1[0] ?? '');
+              const v = c.aux ? '--midline' : regionVar(c.input1[0] ?? '');
               return (
                 <button
                   type="button"

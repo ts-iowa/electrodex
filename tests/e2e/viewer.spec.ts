@@ -88,4 +88,37 @@ test.describe('Reading Station smoke test', () => {
     await page.getByRole('menuitemcheckbox', { name: /Reveal ground truth/ }).click();
     await expect(page.getByRole('button', { name: 'Reveal' })).toHaveAttribute('aria-pressed', 'true');
   });
+  test('tracing is black on white by default and can switch to green on black', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    const html = page.locator('html');
+    // The chrome follows the OS (dark here); the tracing stays black on white.
+    await expect(html).toHaveAttribute('data-theme', 'night');
+    await expect(html).toHaveAttribute('data-trace', 'paper');
+    // Share of sampled canvas pixels that are pure white / pure black (the paper behind the traces).
+    const paper = () =>
+      page.getByTestId('eeg-canvas').evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+        let white = 0, black = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4 * 13) {
+          n++;
+          if (d[i] === 255 && d[i + 1] === 255 && d[i + 2] === 255) white++;
+          if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 0) black++;
+        }
+        return { white: white / n > 0.5, black: black / n > 0.5 };
+      });
+    expect(await paper()).toEqual({ white: true, black: false });
+
+    const tracing = page.getByRole('radiogroup', { name: 'Tracing' });
+    await tracing.getByRole('radio', { name: 'Green on black' }).click();
+    await expect(html).toHaveAttribute('data-trace', 'phosphor');
+    await expect.poll(paper).toEqual({ white: false, black: true });
+
+    // The View menu shows the same choice and survives a reload.
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    await expect(page.getByRole('menuitemradio', { name: 'Green on black' })).toHaveAttribute('aria-checked', 'true');
+    await page.reload();
+    await expect(html).toHaveAttribute('data-trace', 'phosphor');
+  });
 });

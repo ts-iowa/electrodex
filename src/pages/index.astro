@@ -315,18 +315,18 @@ const icons: Array<{ href: string; label: string; icon: IconName }> = [
     stroke-width: 1.1;
     stroke-linejoin: round;
   }
-  [data-theme='night'] .sample__trace {
+  [data-trace='phosphor'] .sample__trace {
     filter: drop-shadow(0 0 2px var(--trace-glow));
   }
   .sample__mark-band {
-    fill: var(--mark-soft);
+    fill: var(--trace-mark-soft);
   }
   .sample__mark-tag {
-    fill: var(--mark);
+    fill: var(--trace-mark);
   }
   .sample__mark-text {
     font: 14px var(--font-mono);
-    fill: var(--on-mark);
+    fill: var(--on-trace-mark);
   }
   .sample__sweep {
     animation: sweep 2.4s steps(24) both;

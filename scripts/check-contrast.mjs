@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Checks WCAG 2.2 contrast of the text colours in src/styles/tokens.css against the backgrounds
- * each one is used on, in both skins. Text needs 4.5:1. Run: node scripts/check-contrast.mjs
+ * each one is used on, in both chrome skins and both tracing displays. Text needs 4.5:1. Run: node scripts/check-contrast.mjs
  */
 import { readFileSync } from 'node:fs';
 
@@ -31,27 +31,42 @@ const REGIONS = [
   'frontal-l', 'frontal-r', 'central-l', 'central-r', 'temporal-l', 'temporal-r',
   'parietal-l', 'parietal-r', 'occipital-l', 'occipital-r', 'midline',
 ];
-/** [text colour, backgrounds it appears on] */
-const PAIRS = [
-  ['ink', ['face', 'face-2', 'field', 'note-bg', 'viewer-bg']],
+/** Chrome text: [text colour, backgrounds it appears on], checked in each skin. */
+const CHROME = [
+  ['ink', ['face', 'face-2', 'field', 'note-bg']],
   ['ink-2', ['face', 'face-2', 'field']],
   ['link', ['face', 'field']],
-  ['mark', ['face', 'field', 'viewer-bg']],
+  ['mark', ['face', 'field']],
   ['on-mark', ['mark']],
   ['title-ink', ['title-bg']],
   ['desk-ink', ['desk', 'desk-dot']],
   ['select-ink', ['select-bg']],
+];
+/** Tracing text and lines, checked in each tracing display. */
+const TRACING = [
   ['trace', ['viewer-bg']],
   ['trace-highlight', ['viewer-bg']],
-  ...REGIONS.map((r) => [r, ['field', 'viewer-bg']]),
+  ['trace-mark', ['viewer-bg']],
+  ['on-trace-mark', ['trace-mark']],
+  ...REGIONS.map((r) => [r, ['viewer-bg']]),
 ];
 
 let failures = 0;
-for (const [name, sel] of [['Day shift', "[data-theme='day']"], ['Night shift', "[data-theme='night']"]]) {
+const SETS = [
+  ['Day shift (chrome)', "[data-theme='day']", CHROME],
+  ['Night shift (chrome)', "[data-theme='night']", CHROME],
+  ['Tracing: black on white', "[data-trace='paper']", TRACING],
+  ['Tracing: green on black', "[data-trace='phosphor']", TRACING],
+];
+for (const [name, sel, pairs] of SETS) {
   const v = block(sel);
   console.log(`\n${name}`);
-  for (const [t, bgs] of PAIRS) {
-    if (!v[t]) continue;
+  for (const [t, bgs] of pairs) {
+    if (!v[t]) {
+      failures++;
+      console.log(`  FAIL --${t} is missing`);
+      continue;
+    }
     const scored = bgs.filter((b) => v[b]).map((b) => [b, ratio(v[t], v[b])]);
     const [worstBg, worst] = scored.reduce((a, b) => (b[1] < a[1] ? b : a));
     const ok = worst >= 4.5;
