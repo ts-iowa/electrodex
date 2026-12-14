@@ -27,6 +27,16 @@ export function highpass(fc: number, fs: number, q = BUTTERWORTH_Q): Biquad {
   return normalise((1 + cos) / 2, -(1 + cos), (1 + cos) / 2, 1 + alpha, -2 * cos, 1 - alpha);
 }
 
+/**
+ * 1st-order high-pass written as a biquad (b2 = a2 = 0). This is the clinical low-frequency
+ * filter: a single RC stage with time constant 1 / (2π fc), so slow waves keep their polarity
+ * and shape the way learners see them on review stations.
+ */
+export function highpass1(fc: number, fs: number): Biquad {
+  const k = Math.tan((Math.PI * fc) / fs);
+  return { b0: 1 / (1 + k), b1: -1 / (1 + k), b2: 0, a1: (k - 1) / (k + 1), a2: 0 };
+}
+
 /** 2nd-order low-pass (high-frequency filter, HFF). */
 export function lowpass(fc: number, fs: number, q = BUTTERWORTH_Q): Biquad {
   const w = (2 * Math.PI * fc) / fs;
@@ -89,7 +99,7 @@ export function applyChain(x: Float32Array, chain: Biquad[], fs: number, padSeco
 
 /** Display filter settings, as on a clinical review station. Use 0 / null for "off". */
 export interface FilterSettings {
-  /** Low-frequency filter (high-pass cut-off), Hz. */
+  /** Low-frequency filter (1st-order high-pass cut-off), Hz; time constant = 1 / (2π · lff). */
   lff: number;
   /** High-frequency filter (low-pass cut-off), Hz. */
   hff: number;
@@ -105,7 +115,7 @@ export const NOTCH_OPTIONS = [0, 50, 60];
 
 export function designChain(s: FilterSettings, fs: number): Biquad[] {
   const chain: Biquad[] = [];
-  if (s.lff > 0) chain.push(highpass(s.lff, fs));
+  if (s.lff > 0) chain.push(highpass1(s.lff, fs));
   if (s.hff > 0 && s.hff < fs / 2) chain.push(lowpass(s.hff, fs));
   if (s.notch > 0 && s.notch < fs / 2) chain.push(notch(s.notch, fs));
   return chain;

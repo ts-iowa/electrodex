@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyChain, applyFilters, designChain, highpass, lowpass, magnitude, notch } from '../../src/engine/filters';
+import { applyChain, applyFilters, designChain, highpass, highpass1, lowpass, magnitude, notch } from '../../src/engine/filters';
 
 const fs = 256;
 const db = (x: number) => 20 * Math.log10(x);
@@ -25,6 +25,23 @@ describe('biquad designs', () => {
       expect(magnitude(q, 1e-6, fs)).toBeLessThan(1e-6);
       expect(db(magnitude(q, 20, fs))).toBeGreaterThan(-0.1);
     }
+  });
+
+  it('clinical LFF (1st-order) is −3 dB at the cut-off, blocks DC and has a 6 dB/octave slope', () => {
+    for (const fc of [0.3, 1, 5]) {
+      const q = [highpass1(fc, fs)];
+      expect(db(magnitude(q, fc, fs))).toBeCloseTo(-3.01, 1);
+      expect(magnitude(q, 1e-6, fs)).toBeLessThan(1e-5);
+      expect(db(magnitude(q, fc / 4, fs))).toBeCloseTo(-12.3, 0);
+    }
+  });
+
+  it('a slow positive wave keeps its polarity through a 1 Hz LFF', () => {
+    const x = new Float32Array(4 * fs);
+    for (let i = 0; i < x.length; i++) x[i] = 200 * Math.exp(-0.5 * ((i / fs - 2) / 0.1) ** 2);
+    const y = applyFilters(x, { lff: 1, hff: 0, notch: 0 }, fs);
+    const peak = y.reduce((m, v) => (Math.abs(v) > Math.abs(m) ? v : m), 0);
+    expect(peak).toBeGreaterThan(100);
   });
 
   it('low-pass is −3 dB at the cut-off and passes DC', () => {

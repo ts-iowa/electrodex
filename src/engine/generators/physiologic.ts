@@ -34,7 +34,10 @@ export const eyeBlinks: PatternGenerator<BlinkParams> = {
       for (const t of timeline.transitions('awake-eo', 'awake-ec')) times.push(t - 0.05);
     }
     times.sort((a, b) => a - b);
-    for (const t of times) {
+    // Blinks are at least ~1 s apart; drop random ones that crowd a transition blink.
+    const kept: number[] = [];
+    for (const t of times) if (!kept.length || t - kept[kept.length - 1] >= 1) kept.push(t);
+    for (const t of kept) {
       const s = pulse(fs, rng.uniform(0.06, 0.08), rng.uniform(0.1, 0.14));
       const w = new Float32Array(s.wave.length);
       addInto(w, s.wave, 0, rng.uniform(p.amplitudeMin, p.amplitudeMax));
