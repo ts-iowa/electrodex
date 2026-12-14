@@ -1,0 +1,556 @@
+/* Reading Station: an instrument-panel console over a chart-paper (or dim) tracing. */
+
+.station {
+  --label-w: 92px;
+  --rail-w: 268px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------------------------------------------------------------- console */
+.station__console {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-1);
+}
+
+.ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ctl__label {
+  font: 500 10.5px / 1 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.seg button,
+.stepper button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 13px / 1 var(--font-mono);
+  cursor: pointer;
+}
+
+.seg button small {
+  font-size: 10px;
+  margin-left: 1px;
+  opacity: 0.8;
+}
+
+.seg button:hover,
+.stepper button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.seg button[aria-checked='true'],
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  padding: 2px;
+}
+
+.stepper button {
+  font-size: 16px;
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 82px;
+  text-align: center;
+  font: 600 14px / 1 var(--font-mono);
+  color: var(--ink);
+}
+
+.stepper output small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.ctl select,
+.recording select,
+.recording input {
+  height: 34px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--bg-sunk);
+  color: var(--ink);
+  font: 500 13px / 1 var(--font-mono);
+}
+
+.recording input {
+  width: 92px;
+}
+
+.ctl--help {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  align-self: center;
+}
+
+.ctl--help kbd {
+  font-size: 14px;
+  padding: 0.2em 0.6em;
+}
+
+/* ---------------------------------------------------------------- body */
+.station__body {
+  display: grid;
+  grid-template-columns: var(--label-w) minmax(0, 1fr) var(--rail-w);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-3);
+  overflow: hidden;
+  background: var(--viewer-bg);
+  height: clamp(460px, calc(100vh - 300px), 900px);
+}
+
+.station__labels {
+  position: relative;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.station__labels-head {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.chlabel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  height: 20px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--rc);
+  font: 500 12px / 1 var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chlabel::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--rc);
+  opacity: 0.85;
+}
+
+.chlabel:hover,
+.chlabel.is-hi {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.chlabel.is-pinned::after {
+  content: '●';
+  margin-left: auto;
+  font-size: 8px;
+  color: var(--mark);
+}
+
+.station__plot {
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.station__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.station__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  gap: var(--space-3);
+  align-items: center;
+  background: color-mix(in srgb, var(--viewer-bg) 70%, transparent);
+  font: 500 var(--step--1) / 1.3 var(--font-mono);
+  color: var(--ink-2);
+}
+
+.station__pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mark);
+  animation: pulse 1s var(--ease) infinite alternate;
+}
+
+@keyframes pulse {
+  from { opacity: 0.25; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1.1); }
+}
+
+.station__scalebar {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 0;
+  border-left: 2px solid var(--ink);
+  pointer-events: none;
+}
+
+.station__scalebar::before,
+.station__scalebar::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  width: 10px;
+  border-top: 2px solid var(--ink);
+}
+
+.station__scalebar::before { top: 0; }
+.station__scalebar::after { bottom: 0; }
+
+.station__scalebar span {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 500 11px / 1 var(--font-mono);
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--viewer-bg) 80%, transparent);
+  padding: 2px 4px;
+}
+
+/* ---------------------------------------------------------------- rail */
+.station__rail {
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+}
+
+.headmap {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin-inline: auto;
+}
+
+.headmap__field {
+  position: absolute;
+  inset: 0;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  clip-path: circle(98px at 120px 124px);
+}
+
+.headmap__svg {
+  position: absolute;
+  inset: 0;
+}
+
+.headmap__head {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+
+.headmap__axis {
+  stroke: var(--line);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.headmap__el circle {
+  fill: var(--surface);
+  stroke-width: 1.6;
+  transition: fill var(--dur-1) var(--ease);
+}
+
+.headmap__el text {
+  font: 600 8.5px / 1 var(--font-mono);
+  pointer-events: none;
+}
+
+.headmap__el {
+  cursor: pointer;
+}
+
+.headmap__el.is-in1 circle {
+  fill: var(--mark);
+  stroke: var(--mark) !important;
+}
+
+.headmap__el.is-in2 circle {
+  stroke: var(--mark) !important;
+  stroke-width: 2.6;
+  stroke-dasharray: 3 2;
+}
+
+.headmap__el.is-active circle {
+  stroke-width: 3;
+}
+
+.readout {
+  display: grid;
+  gap: 6px;
+}
+
+.readout__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.readout__row .eyebrow {
+  font-size: 10.5px;
+}
+
+.readout__hint {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  font-size: 10.5px;
+  color: var(--ink-2);
+  gap: 2px 0;
+}
+
+.legend__bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--field-neg), var(--viewer-bg), var(--field-pos));
+  border: 1px solid var(--line);
+}
+
+.legend span:nth-child(3) { text-align: center; }
+.legend span:nth-child(4) { text-align: right; }
+
+/* ---------------------------------------------------------------- footer */
+.station__footer {
+  display: grid;
+  grid-template-columns: auto minmax(200px, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-3);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pager__btn {
+  padding: 0.45em 0.7em;
+  font-size: 12px;
+}
+
+.pager__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+}
+
+.pager__pos {
+  min-width: 112px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.hypno {
+  position: relative;
+  height: 46px;
+  display: grid;
+  grid-template-columns: 1fr 26px;
+}
+
+.hypno svg {
+  width: 100%;
+  height: 46px;
+  cursor: pointer;
+}
+
+.hypno__grid {
+  stroke: var(--line);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.hypno__line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.hypno__window {
+  fill: var(--mark-soft);
+  stroke: var(--mark);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.hypno__labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1px 0 4px 4px;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--ink-2);
+}
+
+.recording {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.recording label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recording .btn {
+  height: 34px;
+  font-size: 13px;
+}
+
+.station__about {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+/* ---------------------------------------------------------------- dialog */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 14, 20, 0.45);
+}
+
+.dialog {
+  width: min(520px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-2);
+}
+
+.dialog__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.dialog__head h2 {
+  font-size: var(--step-2);
+  margin: 0;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+.shortcuts dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ---------------------------------------------------------------- narrow screens (lite) */
+@media (max-width: 980px) {
+  .station {
+    --rail-w: 0px;
+  }
+  .station__body {
+    grid-template-columns: var(--label-w) minmax(0, 1fr);
+  }
+  .station__rail {
+    display: none;
+  }
+  .station__footer {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,52 @@
+---
+/**
+ * Electrodex logo: a cup electrode seen from above whose lead wire runs out as an EEG trace
+ * and ends in a spike-and-wave (drawn negative-up, as on an EEG display).
+ */
+interface Props {
+  size?: number;
+  wordmark?: boolean;
+  class?: string;
+}
+const { size = 36, wordmark = true, class: cls = '' } = Astro.props;
+---
+
+<span class:list={['logo', cls]} style={`--logo-h:${size}px`}>
+  <svg class="logo__mark" viewBox="0 0 120 48" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="20" cy="24" r="13" stroke-width="3.2"></circle>
+      <circle cx="20" cy="24" r="7" stroke-width="1.6" opacity="0.7"></circle>
+      <path d="M33 24 H44 l2 -2.2 l2.2 3.6 l2 -3 l2.2 2.4 l2 -1.4 l2 1.6 l2.2 -2 l2 1.2 H70" stroke-width="2.4"></path>
+      <path class="logo__sw" d="M70 24 L74 4.5 L77.5 33 C 80.5 41 85 13.5 92 13.5 C 99 13.5 101 27 106 26 L116 24" stroke-width="2.8"></path>
+    </g>
+    <circle cx="20" cy="24" r="2.6" fill="currentColor"></circle>
+  </svg>
+  {wordmark && <span class="logo__word">electro<span>dex</span></span>}
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .logo__mark {
+    height: var(--logo-h);
+    width: calc(var(--logo-h) * 2.5);
+    flex: none;
+  }
+  .logo__sw {
+    stroke: var(--mark);
+  }
+  .logo__word {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: calc(var(--logo-h) * 0.56);
+    letter-spacing: -0.02em;
+  }
+  .logo__word span {
+    color: var(--mark);
+  }
+</style>

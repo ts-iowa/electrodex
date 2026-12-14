@@ -1,0 +1,235 @@
+import type { DerivedChannel } from '../../engine/pipeline';
+import type { Annotation } from '../../engine/types';
+import { cssVar } from './regions';
+
+/** CSS pixels per millimetre (CSS reference pixel: 96 per inch). */
+export const PX_PER_MM = 96 / 25.4;
+
+/** Auxiliary channels (EKG) are drawn at this many times the scalp µV/mm. */
+export const AUX_GAIN = 15;
+
+export const RULER_H = 24;
+
+export interface Layout {
+  width: number;
+  height: number;
+  /** Baseline y (CSS px) per channel. */
+  rows: number[];
+  rowH: number;
+}
+
+/** Vertical layout: equal rows with half-row gaps between montage chains. */
+export function layoutRows(channels: DerivedChannel[], width: number, height: number): Layout {
+  const gaps = channels.reduce((g, c, i) => g + (i > 0 && c.group !== channels[i - 1].group ? 1 : 0), 0);
+  const usable = height - RULER_H - 8;
+  const rowH = usable / (channels.length + gaps * 0.45);
+  const rows: number[] = [];
+  let y = RULER_H + rowH / 2 + 4;
+  channels.forEach((c, i) => {
+    if (i > 0 && c.group !== channels[i - 1].group) y += rowH * 0.45;
+    rows.push(y);
+    y += rowH;
+  });
+  return { width, height, rows, rowH };
+}
+
+export interface DrawState {
+  channels: DerivedChannel[];
+  data: Float32Array[];
+  fs: number;
+  /** Page start (s) and length (s). */
+  t0: number;
+  seconds: number;
+  /** µV per mm. */
+  sensitivity: number;
+  highlight: Set<number>;
+  annotations: Annotation[] | null;
+  /** Channel indices relevant to each annotation (for the reveal outline). */
+  annotationRows?: number[][];
+}
+
+function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const W = Math.round(w * dpr);
+  const H = Math.round(h * dpr);
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W;
+    canvas.height = H;
+  }
+  const ctx = canvas.getContext('2d')!;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return ctx;
+}
+
+function fmtTime(t: number): string {
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** Draw grid, ruler, traces and (optionally) the reveal overlay. */
+export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): void {
+  const ctx = setupCanvas(canvas, L.width, L.height);
+  const { width: w, height: h } = L;
+  const pxPerSec = w / s.seconds;
+  const pxPerUv = PX_PER_MM / s.sensitivity;
+
+  // Background
+  ctx.fillStyle = cssVar('--viewer-bg');
+  ctx.fillRect(0, 0, w, h);
+
+  // Amplitude grid: horizontal lines every 5 mm (= 5 × sensitivity µV).
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = cssVar('--grid-minor');
+  ctx.beginPath();
+  for (let y = RULER_H + 0.5; y < h; y += 5 * PX_PER_MM) {
+    ctx.moveTo(0, Math.round(y) + 0.5);
+    ctx.lineTo(w, Math.round(y) + 0.5);
+  }
+  // Time grid: 0.2 s minor.
+  for (let k = 0; k <= s.seconds * 5; k++) {
+    if (k % 5 === 0) continue;
+    const x = Math.round(k * 0.2 * pxPerSec) + 0.5;
+    ctx.moveTo(x, RULER_H);
+    ctx.lineTo(x, h);
+  }
+  ctx.stroke();
+  // 1 s major lines.
+  ctx.strokeStyle = cssVar('--grid-second');
+  ctx.beginPath();
+  for (let k = 1; k < s.seconds; k++) {
+    const x = Math.round(k * pxPerSec) + 0.5;
+    ctx.moveTo(x, RULER_H - 6);
+    ctx.lineTo(x, h);
+  }
+  ctx.stroke();
+
+  // Ruler: seconds labels
+  ctx.fillStyle = cssVar('--ink-2');
+  ctx.font = `500 11px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.textBaseline = 'middle';
+  for (let k = 0; k < s.seconds; k++) {
+    const x = k * pxPerSec;
+    const t = s.t0 + k;
+    ctx.fillText(k === 0 || t % 5 === 0 ? fmtTime(t) : String(t % 60).padStart(2, '0'), x + 4, RULER_H / 2);
+  }
+  ctx.strokeStyle = cssVar('--line-strong');
+  ctx.beginPath();
+  ctx.moveTo(0, RULER_H + 0.5);
+  ctx.lineTo(w, RULER_H + 0.5);
+  ctx.stroke();
+
+  // Reveal overlay (under the traces)
+  if (s.annotations) drawReveal(ctx, L, s, pxPerSec);
+
+  // Traces
+  const i0 = Math.round(s.t0 * s.fs);
+  const count = Math.round(s.seconds * s.fs);
+  const dx = pxPerSec / s.fs;
+  const glow = cssVar('--trace-glow');
+  const traceColor = cssVar('--trace');
+  const hiColor = cssVar('--trace-highlight');
+  const baseWidth = parseFloat(cssVar('--trace-width')) || 1;
+  ctx.lineJoin = 'round';
+
+  const path = (ci: number, scale: number) => {
+    const x = s.data[ci];
+    const y0 = L.rows[ci];
+    ctx.beginPath();
+    for (let k = 0; k <= count; k++) {
+      const v = x[i0 + k];
+      if (v === undefined) break;
+      const px = k * dx;
+      const py = y0 + v * scale; // negative up: +µV moves the pen down
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+  };
+
+  s.channels.forEach((c, ci) => {
+    if (!s.data[ci] || s.data[ci].length === 0) return;
+    const scale = c.aux ? pxPerUv / AUX_GAIN : pxPerUv;
+    const hi = s.highlight.has(ci);
+    if (glow && glow !== 'transparent') {
+      path(ci, scale);
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+    }
+    path(ci, scale);
+    ctx.strokeStyle = hi ? hiColor : traceColor;
+    ctx.globalAlpha = c.aux && !hi ? 0.75 : 1;
+    ctx.lineWidth = hi ? baseWidth + 0.8 : baseWidth;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+}
+
+function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {
+  const mark = cssVar('--mark');
+  const soft = cssVar('--mark-soft');
+  const t1 = s.t0 + s.seconds;
+  ctx.font = `600 11px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.textBaseline = 'middle';
+  let lastLabelEnd = -Infinity;
+  let lane = 0;
+  (s.annotations ?? []).forEach((a, ai) => {
+    if (a.end <= s.t0 || a.start >= t1) return;
+    const x0 = Math.max(0, (a.start - s.t0) * pxPerSec);
+    const x1 = Math.min(L.width, (a.end - s.t0) * pxPerSec);
+    const rows = s.annotationRows?.[ai] ?? [];
+    ctx.fillStyle = soft;
+    if (rows.length) {
+      const ys = rows.map((r) => L.rows[r]);
+      const top = Math.min(...ys) - L.rowH * 0.55;
+      const bot = Math.max(...ys) + L.rowH * 0.55;
+      ctx.fillRect(x0, top, x1 - x0, bot - top);
+      // Red-pen / amber bracket
+      ctx.strokeStyle = mark;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x0, top + 5);
+      ctx.lineTo(x0, top);
+      ctx.lineTo(x1, top);
+      ctx.lineTo(x1, top + 5);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(x0, RULER_H, x1 - x0, L.height - RULER_H);
+    }
+    // Label in the ruler band; stagger when labels would collide.
+    const text = a.label;
+    const tw = ctx.measureText(text).width + 10;
+    lane = x0 < lastLabelEnd ? (lane + 1) % 2 : 0;
+    const ly = RULER_H + 10 + lane * 16;
+    ctx.fillStyle = mark;
+    roundRect(ctx, x0, ly - 7, tw, 14, 3);
+    ctx.fill();
+    ctx.fillStyle = cssVar('--on-mark');
+    ctx.fillText(text, x0 + 5, ly + 0.5);
+    lastLabelEnd = x0 + tw + 4;
+  });
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Cursor line on the overlay canvas. */
+export function drawCursor(canvas: HTMLCanvasElement, L: Layout, x: number | null): void {
+  const ctx = setupCanvas(canvas, L.width, L.height);
+  if (x === null) return;
+  ctx.strokeStyle = cssVar('--cursor');
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x) + 0.5, RULER_H);
+  ctx.lineTo(Math.round(x) + 0.5, L.height);
+  ctx.stroke();
+}

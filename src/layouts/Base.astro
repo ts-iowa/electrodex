@@ -1,0 +1,203 @@
+---
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource-variable/source-serif-4/index.css';
+import '@fontsource-variable/source-serif-4/wght-italic.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { REPO_URL, url } from '../lib/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Wide pages (the Reading Station) use the full window width. */
+  wide?: boolean;
+}
+
+const {
+  title,
+  description = 'Electrodex is a free EEG pattern atlas and quiz with a live, manipulable EEG viewer, for neurology residents and clinical neurophysiology fellows.',
+  wide = false,
+} = Astro.props;
+const fullTitle = title ? `${title} · Electrodex EEG` : 'Electrodex: EEG pattern atlas & quiz';
+const path = Astro.url.pathname;
+const nav = [
+  { href: url('station/'), label: 'Reading Station', ch: '01' },
+  { href: url('dex/'), label: 'The Dex', ch: '02' },
+  { href: url('about/'), label: 'About', ch: '03' },
+];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-theme="paper">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <meta name="theme-color" content="#f5f0e6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111824" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <script is:inline>
+      (function () {
+        var t;
+        try { t = localStorage.getItem('electrodex:theme'); } catch (e) {}
+        if (t !== 'paper' && t !== 'reading-room') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'reading-room' : 'paper';
+        }
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Electrodex',
+        alternateName: 'Electrodex EEG',
+        url: new URL(url(''), Astro.site).toString(),
+        description,
+        inLanguage: 'en',
+        audience: { '@type': 'EducationalAudience', educationalRole: 'Neurology residents and clinical neurophysiology fellows' },
+      })}
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class:list={['site-header__inner', wide ? 'is-wide' : 'wrap']}>
+        <a href={url('')} class="site-header__home" aria-label="Electrodex home">
+          <Logo size={30} />
+        </a>
+        <nav aria-label="Main">
+          <ul>
+            {
+              nav.map((n) => (
+                <li>
+                  <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>
+                    <span class="ch" aria-hidden="true">{n.ch}</span>
+                    {n.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <ThemeToggle />
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <p class="site-footer__disclaimer">
+          <strong>Educational use only.</strong> Electrodex is not a medical device and must not be used for
+          clinical decisions. Tracings on this site are synthetic unless a page says otherwise.
+        </p>
+        <p class="eyebrow">
+          Code MIT · Content CC BY-NC-SA 4.0 · No accounts, cookies or analytics ·{" "}
+          <a href={REPO_URL}>Source on GitHub</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    height: 60px;
+  }
+  .site-header__inner.is-wide {
+    padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+  }
+  .site-header__home {
+    text-decoration: none;
+  }
+  nav {
+    margin-left: auto;
+  }
+  nav ul {
+    display: flex;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding: 0.45rem 0.7rem;
+    border-radius: var(--radius-2);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  nav a:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+  nav a[aria-current='page'] {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--mark);
+    border-radius: var(--radius-2) var(--radius-2) 0 0;
+  }
+  .ch {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--mark);
+  }
+  main:focus {
+    outline: none;
+  }
+  .site-footer {
+    margin-top: var(--space-8);
+    border-top: 1px solid var(--line);
+    background: var(--bg-sunk);
+    padding-block: var(--space-6);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .site-footer__disclaimer {
+    max-width: 70ch;
+  }
+  .site-footer strong {
+    color: var(--ink);
+  }
+  @media (max-width: 720px) {
+    .site-header__inner {
+      gap: var(--space-2);
+    }
+    nav a {
+      padding: 0.4rem 0.45rem;
+    }
+    .ch,
+    :global(.logo__word) {
+      display: none;
+    }
+  }
+</style>

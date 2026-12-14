@@ -1,0 +1,145 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DexCard from '../../components/dex/DexCard.astro';
+import TraceDivider from '../../components/TraceDivider.astro';
+import { DEX_ENTRIES, DEX_SECTIONS } from '../../lib/dex';
+import { SHOW_DRAFTS, url } from '../../lib/url';
+
+const pages = await getCollection('atlas');
+const byId = new Map(pages.map((p) => [p.data.id, p]));
+
+function status(id: string, phase: number): 'logged' | 'unlogged' | 'draft' | 'locked' {
+  if (phase > 1) return 'locked';
+  const page = byId.get(id);
+  if (page && !page.data.reviewed) return 'draft';
+  return 'unlogged';
+}
+function href(id: string): string | undefined {
+  const page = byId.get(id);
+  if (!page) return undefined;
+  return page.data.reviewed || SHOW_DRAFTS ? url(`dex/${id}/`) : undefined;
+}
+const open = DEX_SECTIONS.filter((s) => s.phase <= 1);
+const later = DEX_SECTIONS.filter((s) => s.phase > 1);
+---
+
+<Base title="The Dex" description="The Electrodex catalogue of EEG patterns: numbered entry cards for the normal adult EEG and its benign variants.">
+  <div class="wrap dex-page">
+    <header class="dex-page__head">
+      <p class="eyebrow"><b>02</b> · The Dex</p>
+      <h1>The Dex</h1>
+      <p class="dex-page__lede">
+        A numbered field guide to the EEG. Each entry is a pattern with a live portrait, a stat block and its
+        look-alikes. <strong>Unlogged</strong> entries are outlines; they are logged as you identify them in the
+        quizzes (coming in Phase 1). Atlas pages appear here once a physician reviewer has signed them off.
+      </p>
+      <dl class="dex-page__legend mono">
+        <div><dt><span class="sw sw--unlogged"></span></dt><dd>Unlogged</dd></div>
+        <div><dt><span class="sw sw--draft"></span></dt><dd>Draft · in review</dd></div>
+        <div><dt><span class="sw sw--locked"></span></dt><dd>Opens in a later phase</dd></div>
+      </dl>
+    </header>
+
+    {
+      open.map((s, i) => (
+        <section class="dex-section" aria-labelledby={`sec-${s.id}`}>
+          <TraceDivider id={`sec-${s.id}`} number={String(i + 1).padStart(2, '0')} eyebrow="Section" title={s.title} seed={40 + i} />
+          <div class="dex-grid">
+            {DEX_ENTRIES.filter((e) => e.section === s.id).map((e) => (
+              <DexCard entry={e} status={status(e.id, s.phase)} href={href(e.id)} />
+            ))}
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="dex-section" aria-labelledby="sec-later">
+      <TraceDivider id="sec-later" number="··" eyebrow="Later phases" title="Still to come" seed={77} />
+      <ul class="dex-later">
+        {
+          later.map((s) => (
+            <li>
+              <span class="mono">Phase {s.phase}</span>
+              {s.title}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .dex-page {
+    padding-top: var(--space-6);
+  }
+  .dex-page__head {
+    margin-bottom: var(--space-5);
+  }
+  .dex-page__lede {
+    max-width: 68ch;
+    color: var(--ink-2);
+  }
+  .dex-page__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin: var(--space-4) 0 0;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .dex-page__legend div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dex-page__legend dd {
+    margin: 0;
+  }
+  .sw {
+    display: inline-block;
+    width: 22px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1.5px dashed var(--ink-2);
+  }
+  .sw--draft {
+    border: 1.5px solid var(--mark);
+    background: var(--mark-soft);
+  }
+  .sw--locked {
+    opacity: 0.5;
+  }
+  .dex-section {
+    margin-top: var(--space-7);
+  }
+  .dex-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--space-4);
+  }
+  .dex-later {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+  .dex-later li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--space-4);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-2);
+    font-weight: 600;
+  }
+  .dex-later .mono {
+    font-size: var(--step--2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mark);
+    font-weight: 500;
+  }
+</style>

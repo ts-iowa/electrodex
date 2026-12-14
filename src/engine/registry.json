@@ -1,0 +1,27 @@
+{
+  "$comment": "IDs that content files may refer to. Kept in sync with the engine by tests/unit/registry.test.ts; the content validator reads this file.",
+  "engineVersion": "0.1.0",
+  "scenarios": ["routine-adult", "awake-reactivity", "sleep-n2-n3"],
+  "montages": [
+    "longitudinal-bipolar",
+    "transverse-bipolar",
+    "referential-ear",
+    "referential-cz",
+    "average",
+    "laplacian"
+  ],
+  "generators": [
+    "background-noise",
+    "posterior-dominant-rhythm",
+    "beta-activity",
+    "theta-activity",
+    "delta-activity",
+    "vertex-wave",
+    "sleep-spindle",
+    "k-complex",
+    "posts",
+    "eye-blink",
+    "slow-eye-movements",
+    "ekg"
+  ]
+}

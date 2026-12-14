@@ -1,0 +1,91 @@
+---
+import Base from '../../layouts/Base.astro';
+import TraceDivider from '../../components/TraceDivider.astro';
+import { REPO_URL } from '../../lib/url';
+---
+
+<Base title="About" description="About Electrodex: purpose, disclaimer, data provenance, licences and how to report a problem.">
+  <div class="wrap about">
+    <p class="eyebrow"><b>03</b> · About</p>
+    <h1>About Electrodex</h1>
+    <div class="prose">
+      <p>
+        Electrodex is a free, open-source EEG learning site for adult neurology residents and clinical
+        neurophysiology fellows. Its core idea is that every tracing is live signal in one shared viewer, so learners
+        practise reading rather than memorising pictures.
+      </p>
+    </div>
+
+    <TraceDivider title="Educational use only" seed={3} />
+    <div class="prose">
+      <p>
+        Electrodex is for education. It is <strong>not a medical device</strong>, gives no clinical decision support,
+        and must not be used to interpret a patient's EEG.
+      </p>
+    </div>
+
+    <TraceDivider title="Where the tracings come from" seed={5} />
+    <div class="prose">
+      <p>
+        Tracings are currently <strong>synthetic</strong>: generated in your browser by the Electrodex signal engine
+        from modelled scalp sources (background rhythms, sleep transients and, from Phase 1, normal variants). Every
+        montage is computed from the same referential data, so fields and phase reversals are consistent. Each tracing
+        comes from a seed, so the same example can be shown again exactly.
+      </p>
+      <p>
+        From Phase 1, short de-identified clips from openly licensed public datasets will be added, each with its
+        source and licence. No patient data from any institution is used.
+      </p>
+    </div>
+
+    <TraceDivider title="Review" seed={9} />
+    <div class="prose">
+      <p>
+        Every atlas page and quiz question lists its references, its author and a physician reviewer with a review
+        date. Unreviewed drafts are never published on this site. Terminology follows the ACNS guidelines and the
+        IFCN glossary.
+      </p>
+    </div>
+
+    <TraceDivider title="Privacy" seed={13} />
+    <div class="prose">
+      <p>
+        No accounts, cookies, analytics or third-party requests. Your settings and (from Phase 1) your progress stay in
+        your browser's local storage; you can export and import them as a file.
+      </p>
+    </div>
+
+    <TraceDivider title="Licences" seed={17} />
+    <div class="prose">
+      <ul>
+        <li>Code: <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a>.</li>
+        <li>
+          Content (atlas pages, questions, explanations): <a href={`${REPO_URL}/blob/main/LICENSE-content`}>CC BY-NC-SA 4.0</a>.
+        </li>
+        <li>Third-party data keeps its own licence, stated with each clip.</li>
+        <li>Fonts: IBM Plex Sans and Mono, Source Serif 4 (SIL Open Font License), served from this site.</li>
+      </ul>
+    </div>
+
+    <TraceDivider title="Report a problem or contribute" seed={21} />
+    <div class="prose">
+      <p>
+        Found an error? <a href={`${REPO_URL}/issues/new/choose`}>Open an issue on GitHub</a>. Want to write or review
+        content? Start with the <a href={`${REPO_URL}/blob/main/docs/authoring-guide.md`}>authoring guide</a>.
+      </p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .about {
+    padding-top: var(--space-6);
+    max-width: 860px;
+  }
+  .about :global(.section-head) {
+    margin-top: var(--space-6);
+  }
+  .about :global(.section-head h2) {
+    font-size: var(--step-2);
+  }
+</style>

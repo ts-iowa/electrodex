@@ -1,0 +1,214 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DexCard from '../../components/dex/DexCard.astro';
+import { dexEntry, entryNumber, SIGNIFICANCE_LABEL } from '../../lib/dex';
+import { reportUrl, SHOW_DRAFTS, url } from '../../lib/url';
+import { getMontage } from '../../engine/montage';
+import { getScenario } from '../../engine/scenarios';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('atlas');
+  // Unreviewed drafts are only built when drafts are shown (dev server or PUBLIC_SHOW_DRAFTS=true).
+  return pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p) => ({ params: { id: p.data.id }, props: { page: p } }));
+}
+
+const { page } = Astro.props;
+const d = page.data;
+const entry = dexEntry(d.id)!;
+const { Content } = await render(page);
+const states = Array.isArray(d.stats.state) ? d.stats.state.join(', ') : d.stats.state;
+const rivals = d.confused_with.map((id) => dexEntry(id)).filter((e) => !!e);
+const stationLink = (ex: (typeof d.examples)[number]) => {
+  const q = new URLSearchParams({ scenario: ex.scenario, seed: String(ex.seed), montage: ex.montage ?? 'longitudinal-bipolar', t: String(ex.start ?? 0) });
+  return `${url('station/')}?${q}`;
+};
+---
+
+<Base title={d.title} description={d.summary}>
+  <article class="wrap atlas">
+    <nav class="atlas__crumbs mono" aria-label="Breadcrumb"><a href={url('dex/')}>The Dex</a> / {entryNumber(entry)} · {entry.code}</nav>
+
+    {
+      !d.reviewed && (
+        <div class="draft-banner" role="note">
+          <span class="badge badge--draft">Draft</span>
+          <span>
+            <strong>Unreviewed draft, not for study.</strong> This page has not been checked by a physician reviewer
+            yet. It is visible only in development builds and will not be published until it is signed off.
+          </span>
+        </div>
+      )
+    }
+
+    <header class="atlas__head">
+      <p class="eyebrow"><b>{entryNumber(entry)}</b> · {entry.code} · {SIGNIFICANCE_LABEL[d.significance]}</p>
+      <h1>{d.title}</h1>
+      <p class="atlas__summary">{d.summary}</p>
+    </header>
+
+    <div class="atlas__grid">
+      <div>
+        <section class="atlas__examples" aria-label="Live examples">
+          <h2 class="atlas__h">Live examples</h2>
+          <ul>
+            {
+              d.examples.map((ex) => (
+                <li>
+                  <a class="atlas__example" href={stationLink(ex)}>
+                    <span class="mono atlas__example-meta">
+                      {getMontage(ex.montage ?? 'longitudinal-bipolar').short} · {getScenario(ex.scenario).label} · seed {ex.seed} · {ex.start ?? 0} s
+                    </span>
+                    <span>{ex.caption}</span>
+                    <span class="atlas__open">Open in the Reading Station →</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+        <div class="prose">
+          <Content />
+        </div>
+      </div>
+
+      <aside class="atlas__side">
+        <dl class="stat-block">
+          <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
+          <div><dt>Location</dt><dd>{d.stats.location}</dd></div>
+          <div><dt>State</dt><dd>{states}</dd></div>
+          <div><dt>Age</dt><dd>{d.stats.age}</dd></div>
+          <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
+        </dl>
+        {
+          rivals.length > 0 && (
+            <div class="atlas__rivals">
+              <h2 class="atlas__h">Commonly confused with</h2>
+              {rivals.map((r) => <DexCard entry={r!} compact />)}
+            </div>
+          )
+        }
+        <section class="atlas__meta">
+          <h2 class="atlas__h">References</h2>
+          <ol>{d.references.map((r) => <li>{r}</li>)}</ol>
+          <p class="mono">
+            Author: {d.author}<br />
+            Reviewer: {d.reviewed ? `${d.reviewer} (${String(d.review_date)})` : 'not yet reviewed'}
+          </p>
+          <a class="btn btn--ghost" href={reportUrl('atlas', d.id, d.title)}>Report a problem</a>
+        </section>
+      </aside>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .atlas {
+    padding-top: var(--space-5);
+  }
+  .atlas__crumbs {
+    font-size: var(--step--1);
+    color: var(--ink-2);
+    margin-bottom: var(--space-4);
+  }
+  .atlas__head h1 {
+    font-size: var(--step-5);
+  }
+  .atlas__summary {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    color: var(--ink-2);
+    max-width: 60ch;
+  }
+  .atlas__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-7);
+    margin-top: var(--space-5);
+  }
+  .atlas__h {
+    font: 600 var(--step--1) / 1.2 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: var(--space-3);
+  }
+  .atlas__examples ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+    margin: 0 0 var(--space-5);
+  }
+  .atlas__example {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--mark);
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    text-decoration: none;
+  }
+  .atlas__example-meta {
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .atlas__open {
+    margin-top: auto;
+    font-weight: 600;
+    color: var(--mark);
+    font-size: var(--step--1);
+  }
+  .stat-block {
+    margin: 0 0 var(--space-5);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-2);
+    background: var(--surface);
+  }
+  .stat-block div {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-bottom: 1px dashed var(--line);
+    font-size: var(--step--1);
+  }
+  .stat-block div:last-child {
+    border-bottom: 0;
+  }
+  .stat-block dt {
+    font: 500 11px / 1.6 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .stat-block dd {
+    margin: 0;
+  }
+  .atlas__rivals {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+  .atlas__meta ol {
+    padding-left: 1.2em;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .atlas__meta li + li {
+    margin-top: var(--space-2);
+  }
+  .atlas__meta p {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  @media (max-width: 900px) {
+    .atlas__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

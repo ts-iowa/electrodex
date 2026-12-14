@@ -1,0 +1,355 @@
+---
+import Base from '../layouts/Base.astro';
+import DexCard from '../components/dex/DexCard.astro';
+import TraceDivider from '../components/TraceDivider.astro';
+import { DEX_ENTRIES } from '../lib/dex';
+import { channelPath } from '../lib/trace-art';
+import { REPO_URL, url } from '../lib/url';
+import { regionVar } from '../components/station/regions';
+
+// Hero tracing: real engine output, drawn at build time (no JavaScript needed).
+const HERO = { scenario: 'awake-reactivity', seed: 7, start: 9, seconds: 10 };
+const W = 760;
+const ROW = 38;
+const channels = ['Fp1-F3', 'F3-C3', 'C3-P3', 'P3-O1', 'Fp2-F4', 'F4-C4', 'C4-P4', 'P4-O2'];
+const rows = channels.map((ch, i) => ({
+  ch,
+  y: 26 + i * ROW + (i >= 4 ? 14 : 0),
+  color: `var(${regionVar(ch.split('-')[0])})`,
+  d: channelPath({ ...HERO, channel: ch, width: W, height: ROW * 5, uvPerUnit: 1.05, filters: { lff: 1, hff: 35, notch: 60 } }),
+}));
+const H = rows.at(-1)!.y + ROW;
+const eyesOpenX = ((15 - HERO.start) / HERO.seconds) * W;
+const eyesCloseX = W; // eyes stay open past the end of this page
+
+const preview = DEX_ENTRIES.filter((e) => e.generator).slice(0, 8);
+---
+
+<Base>
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow"><b>EEG</b> · pattern atlas &amp; quiz · residents &amp; fellows</p>
+        <h1>Every EEG pattern worth knowing, <span class="hero__ink">indexed.</span></h1>
+        <p class="hero__lede">
+          Electrodex is a reading station, not a picture book. Every tracing is live signal: switch the
+          montage, turn the gain, change the filters and page through, the way you read at the bedside.
+        </p>
+        <div class="hero__cta">
+          <a class="btn btn--mark" href={url('station/')}>Open the Reading Station <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href={url('dex/')}>Browse the Dex</a>
+        </div>
+        <ul class="hero__facts mono">
+          <li><span>19 ch</span> 10-20 system</li>
+          <li><span>6</span> montages</li>
+          <li><span>0</span> logins, cookies, trackers</li>
+        </ul>
+      </div>
+
+      <figure class="hero__chart" aria-labelledby="hero-cap">
+        <div class="hero__chart-head mono" aria-hidden="true">
+          <span>LB · 7 µV/mm · LFF 1 · HFF 35</span>
+          <span class="hero__live">synthetic · seed {HERO.seed}</span>
+        </div>
+        <svg viewBox={`0 0 ${W + 70} ${H}`} role="img" aria-labelledby="hero-cap" class="hero__svg">
+          <defs>
+            <pattern id="grid-s" width={W / HERO.seconds / 5} height="7.6" patternUnits="userSpaceOnUse" x="70">
+              <path d={`M ${W / HERO.seconds / 5} 0 L 0 0 0 7.6`} class="g-minor" />
+            </pattern>
+            <clipPath id="sweep"><rect class="hero__sweep" x="0" y="-200" width={W} height="600" /></clipPath>
+          </defs>
+          <rect x="70" y="0" width={W} height={H} fill="url(#grid-s)" />
+          {Array.from({ length: HERO.seconds - 1 }, (_, k) => (
+            <line x1={70 + ((k + 1) * W) / HERO.seconds} x2={70 + ((k + 1) * W) / HERO.seconds} y1="0" y2={H} class="g-sec" />
+          ))}
+          <g class="hero__mark">
+            <rect x={70 + eyesOpenX} y="2" width={eyesCloseX - eyesOpenX} height={H - 4} class="hero__mark-band" />
+            <path d={`M ${70 + eyesOpenX} 14 V 4 H ${70 + W - 4} V 14`} class="hero__mark-line" />
+            <text x={70 + W - 8} y="-6" text-anchor="end" class="hero__mark-text">eyes open → PDR blocks</text>
+          </g>
+          {rows.map((r) => (
+            <g>
+              <text x="2" y={r.y + 4} class="hero__label" style={{ fill: r.color }}>{r.ch}</text>
+              <g transform={`translate(70 ${r.y - ROW * 2.5})`} clip-path="url(#sweep)">
+                <path d={r.d} class="hero__trace" />
+              </g>
+            </g>
+          ))}
+        </svg>
+        <figcaption id="hero-cap">
+          A real page from the Electrodex engine: the posterior dominant rhythm in the parasagittal chains,
+          blocking when the eyes open at 15 s (note the blink in Fp1/Fp2).
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap principles" aria-label="What makes Electrodex different">
+    <div>
+      <span class="mono principles__n">01</span>
+      <h3>Live signal, not screenshots</h3>
+      <p>One viewer everywhere. Montages are computed from the same referential data, so phase reversals are real.</p>
+    </div>
+    <div>
+      <span class="mono principles__n">02</span>
+      <h3>Benign before abnormal</h3>
+      <p>The first release covers the normal adult EEG and its variants, the patterns most often over-read.</p>
+    </div>
+    <div>
+      <span class="mono principles__n">03</span>
+      <h3>Reviewed, referenced</h3>
+      <p>Every page and question names its references and a physician reviewer. Drafts are never published.</p>
+    </div>
+  </section>
+
+  <section class="wrap home-dex">
+    <TraceDivider number="02" eyebrow="The Dex" title="A field guide you complete by reading." seed={31} channel="P4-O2" />
+    <p class="home-dex__lede">
+      Each pattern gets a numbered entry card with a live portrait, its stats and its look-alikes. Entries start
+      unlogged; identify a pattern correctly in the quizzes and it is logged in your Dex.
+    </p>
+    <div class="home-dex__grid">
+      {preview.map((e) => <DexCard entry={e} compact />)}
+    </div>
+    <p><a href={url('dex/')} class="btn btn--ghost">See all {DEX_ENTRIES.length} entries <span aria-hidden="true">→</span></a></p>
+  </section>
+
+  <section class="wrap home-review">
+    <TraceDivider number="03" eyebrow="Open content" title="Written as text, checked by physicians." seed={12} channel="P3-O1" />
+    <div class="home-review__grid">
+      <div class="prose">
+        <p>
+          Atlas pages are short Markdown files and each quiz question is one small YAML file. Reviewers can edit
+          them on GitHub in the browser, with no tools to install. An automatic check explains any problem in
+          plain English before a change is accepted.
+        </p>
+        <p>
+          <a href={`${REPO_URL}/blob/main/docs/authoring-guide.md`}>Read the authoring guide</a>{' '}or{' '}
+          <a href={`${REPO_URL}/issues/new/choose`}>propose a question</a>.
+        </p>
+      </div>
+      <pre class="home-review__code" aria-label="Example question file"><code><span class="k">id:</span> q-pdr-0001
+<span class="k">tier:</span> resident
+<span class="k">pattern:</span> posterior-dominant-rhythm
+<span class="k">tracing:</span>
+  <span class="k">scenario:</span> awake-reactivity
+  <span class="k">seed:</span> 2101
+  <span class="k">montage:</span> longitudinal-bipolar
+<span class="k">takeaway:</span> "PDR: 8–13 Hz, occipital, blocks with eye opening."
+<span class="k">reviewed:</span> <span class="m">false</span>   <span class="c"># drafts never go live</span></code></pre>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: clamp(2rem, 5vw, 4.5rem) var(--space-7);
+    border-bottom: 1px solid var(--line);
+    background:
+      linear-gradient(var(--bg) 0 0) padding-box,
+      var(--bg);
+  }
+  .hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: center;
+  }
+  .hero h1 {
+    margin-block: var(--space-3) var(--space-4);
+    max-width: 14ch;
+  }
+  .hero__ink {
+    color: var(--mark);
+    background: linear-gradient(transparent 82%, var(--mark-soft) 82%);
+  }
+  .hero__lede {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 46ch;
+  }
+  .hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block: var(--space-5);
+  }
+  .hero__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+  .hero__facts span {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .hero__chart {
+    margin: 0;
+    padding: var(--space-3);
+    background: var(--viewer-bg);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-3);
+    box-shadow: var(--shadow-2);
+  }
+  .hero__chart-head {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0 var(--space-2);
+    margin-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .hero__live::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--mark);
+    vertical-align: 1px;
+  }
+  .hero__svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .g-minor {
+    fill: none;
+    stroke: var(--grid-minor);
+    stroke-width: 0.8;
+  }
+  .g-sec {
+    stroke: var(--grid-second);
+    stroke-width: 0.8;
+  }
+  .hero__label {
+    font: 500 11px var(--font-mono);
+  }
+  .hero__trace {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+  }
+  [data-theme='reading-room'] .hero__trace {
+    filter: drop-shadow(0 0 2px var(--trace-glow));
+  }
+  .hero__mark-band {
+    fill: var(--mark-soft);
+  }
+  .hero__mark-line {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 1.6;
+  }
+  .hero__mark-text {
+    font: 600 11px var(--font-mono);
+    fill: var(--mark);
+  }
+  .hero__sweep {
+    animation: sweep 2.6s var(--ease) both;
+    transform-origin: left;
+  }
+  @keyframes sweep {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .hero__mark {
+    animation: fade 0.6s 2.2s var(--ease) both;
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__sweep,
+    .hero__mark {
+      animation: none;
+    }
+  }
+  figcaption {
+    margin-top: var(--space-2);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+  }
+
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-6);
+    padding-block: var(--space-7);
+  }
+  .principles h3 {
+    font-size: var(--step-1);
+    margin-block: var(--space-2);
+  }
+  .principles p {
+    color: var(--ink-2);
+    margin: 0;
+  }
+  .principles__n {
+    color: var(--mark);
+    font-weight: 600;
+    font-size: var(--step--1);
+    border-bottom: 2px solid var(--mark);
+    padding-bottom: 2px;
+  }
+
+  .home-dex,
+  .home-review {
+    padding-block: var(--space-6);
+  }
+  .home-dex__lede {
+    max-width: 62ch;
+    color: var(--ink-2);
+  }
+  .home-dex__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-4);
+    margin-block: var(--space-5);
+  }
+  .home-review__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .home-review__code {
+    margin: 0;
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--mark);
+    border-radius: var(--radius-2);
+    font: 13px/1.7 var(--font-mono);
+    color: var(--ink);
+  }
+  .home-review__code .k {
+    color: var(--frontal-l);
+  }
+  .home-review__code .m {
+    color: var(--mark);
+  }
+  .home-review__code .c {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 900px) {
+    .hero__grid,
+    .home-review__grid,
+    .principles {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

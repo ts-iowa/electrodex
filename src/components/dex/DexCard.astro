@@ -1,0 +1,181 @@
+---
+import { entryNumber, SIGNIFICANCE_LABEL, type DexEntry } from '../../lib/dex';
+import { dexPortrait } from '../../lib/trace-art';
+
+interface Props {
+  entry: DexEntry;
+  /** Link target when an atlas page exists. */
+  href?: string;
+  /** Draft = the page exists but is not reviewed yet. */
+  status?: 'logged' | 'unlogged' | 'draft' | 'locked';
+  compact?: boolean;
+}
+
+const { entry, href, status = 'unlogged', compact = false } = Astro.props;
+const portrait = status === 'locked' ? null : dexPortrait(entry);
+const Tag = href ? 'a' : 'article';
+---
+
+<Tag
+  class:list={['dex-card', `is-${status}`, `sig-${entry.significance}`, { 'is-compact': compact }]}
+  href={href}
+  aria-label={`${entryNumber(entry)} ${entry.name}, ${SIGNIFICANCE_LABEL[entry.significance]}${status === 'draft' ? ', draft awaiting review' : status === 'unlogged' ? ', not yet logged' : ''}`}
+>
+  <header class="dex-card__head">
+    <span class="dex-card__num">{entryNumber(entry)}</span>
+    <span class="dex-card__dot" aria-hidden="true">·</span>
+    <span class="dex-card__code">{entry.code}</span>
+    <span class="dex-card__sig">{SIGNIFICANCE_LABEL[entry.significance]}</span>
+  </header>
+  <div class="dex-card__portrait" aria-hidden="true">
+    {
+      portrait ? (
+        <svg viewBox="0 0 280 72" preserveAspectRatio="none">
+          <path d={portrait} />
+        </svg>
+      ) : (
+        <span class="dex-card__placeholder">{status === 'locked' ? 'opens later' : 'portrait pending'}</span>
+      )
+    }
+  </div>
+  <h3 class="dex-card__name">{entry.name}</h3>
+  <footer class="dex-card__foot">
+    {status === 'draft' && <span class="badge badge--draft">Draft · in review</span>}
+    {status === 'unlogged' && <span class="dex-card__status">Unlogged</span>}
+    {status === 'logged' && <span class="dex-card__status is-logged">Logged</span>}
+    {status === 'locked' && <span class="dex-card__status">Locked</span>}
+  </footer>
+</Tag>
+
+<style>
+  .dex-card {
+    --card-ink: var(--ink);
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-2);
+    color: var(--card-ink);
+    text-decoration: none;
+    box-shadow: var(--shadow-1);
+    transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+  }
+  a.dex-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-2);
+    border-color: var(--line-strong);
+    color: var(--card-ink);
+  }
+  /* Index-card corner notch */
+  .dex-card::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(225deg, var(--bg) 50%, var(--line) 50%, var(--line) calc(50% + 1px), transparent calc(50% + 1px));
+    border-top-right-radius: var(--radius-2);
+  }
+  .dex-card__head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font: 500 var(--step--1) / 1 var(--font-mono);
+  }
+  .dex-card__num {
+    color: var(--mark);
+    font-weight: 600;
+  }
+  .dex-card__dot {
+    color: var(--ink-3);
+  }
+  .dex-card__code {
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .dex-card__sig {
+    margin-left: auto;
+    margin-right: 10px;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .dex-card__portrait {
+    position: relative;
+    height: 72px;
+    border-radius: var(--radius-1);
+    background-color: var(--viewer-bg);
+    background-image:
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-second) 1px, transparent 1px);
+    background-size: 100% 18px, 14px 100%, 70px 100%;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .dex-card__portrait svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .dex-card__portrait path {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .dex-card__placeholder {
+    font: 500 10.5px / 1 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .dex-card__name {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: var(--step-1);
+    line-height: 1.2;
+    margin: 2px 0 0;
+  }
+  .dex-card__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dex-card__status {
+    font: 500 10.5px / 1 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  /* Unlogged: outline only, like a blank catalogue slot. */
+  .is-unlogged,
+  .is-locked {
+    background: transparent;
+    border-style: dashed;
+    box-shadow: none;
+  }
+  .is-unlogged .dex-card__portrait,
+  .is-locked .dex-card__portrait {
+    background-color: transparent;
+  }
+  .is-unlogged .dex-card__portrait path {
+    stroke: var(--ink-3);
+    stroke-dasharray: 2 2.5;
+  }
+  .is-locked {
+    opacity: 0.6;
+  }
+  .is-compact .dex-card__portrait {
+    height: 56px;
+  }
+</style>

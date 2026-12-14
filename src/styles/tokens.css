@@ -1,0 +1,150 @@
+/*
+ * Electrodex design tokens.
+ *
+ * Two themes, one identity:
+ *   Paper         warm chart paper, near-black ink traces, red-pen annotations
+ *   Reading Room  deep blue-charcoal, softly luminous traces, amber annotations
+ *
+ * Region colours: one hue per 10-20 region (frontal, central, temporal, parietal, occipital),
+ * a strong shade for the LEFT hemisphere and a soft shade for the RIGHT. Hues follow the
+ * colour-blind-safe Okabe–Ito family; every shade below is ≥ 4.5:1 against its theme
+ * background so it can be used for text (checked with scripts/check-contrast.mjs).
+ */
+
+:root {
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+  /* Type scale (1.2 minor third, 16 px base) */
+  --step--2: 0.694rem;
+  --step--1: 0.833rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.44rem;
+  --step-3: 1.728rem;
+  --step-4: 2.074rem;
+  --step-5: 2.488rem;
+  --step-6: clamp(2.6rem, 5vw, 3.6rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  --radius-1: 3px;
+  --radius-2: 6px;
+  --radius-3: 10px;
+
+  --measure: 68ch;
+  --page-max: 1240px;
+
+  /* One "millimetre" of chart paper on screen (CSS mm: 96 dpi / 25.4). */
+  --mm: 3.7795px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+}
+
+/* ------------------------------------------------------------------ Paper (light) */
+:root,
+[data-theme='paper'] {
+  color-scheme: light;
+  --bg: #f5f0e6;
+  --bg-sunk: #efe8db;
+  --surface: #fbf8f2;
+  --surface-2: #f2ece0;
+  --line: #d9d0bf;
+  --line-strong: #b9ad97;
+  --ink: #1a1c21;
+  --ink-2: #555a64;
+  --ink-3: #6d6a63; /* decorative / large text only */
+  --focus: #0b4a86;
+
+  /* Annotation colour: red pen */
+  --mark: #b42318;
+  --mark-soft: rgba(180, 35, 24, 0.1);
+  --on-mark: #ffffff;
+
+  /* Viewer */
+  --trace: #16181d;
+  --trace-glow: transparent;
+  --trace-width: 1;
+  --trace-highlight: #0b4a86;
+  --grid-minor: rgba(150, 120, 80, 0.12);
+  --grid-major: rgba(150, 110, 60, 0.3);
+  --grid-second: rgba(120, 80, 40, 0.42);
+  --viewer-bg: #fbf8f1;
+  --cursor: rgba(180, 35, 24, 0.75);
+  --field-neg: #2166ac;
+  --field-pos: #b35806;
+
+  --frontal-l: #0b4a86;
+  --frontal-r: #2a68a6;
+  --central-l: #00644a;
+  --central-r: #1b735e;
+  --temporal-l: #8a4b00;
+  --temporal-r: #9a5a08;
+  --parietal-l: #86336a;
+  --parietal-r: #a44c86;
+  --occipital-l: #5c5300;
+  --occipital-r: #736b10;
+  --midline: #3b3f47;
+  --ear: #6d6a63;
+
+  --shadow-1: 0 1px 0 rgba(60, 40, 10, 0.06), 0 1px 3px rgba(60, 40, 10, 0.08);
+  --shadow-2: 0 2px 0 rgba(60, 40, 10, 0.05), 0 8px 24px rgba(60, 40, 10, 0.1);
+}
+
+/* ------------------------------------------------------------------ Reading Room (dark) */
+[data-theme='reading-room'] {
+  color-scheme: dark;
+  --bg: #111824;
+  --bg-sunk: #0c121c;
+  --surface: #161f2d;
+  --surface-2: #1a2332;
+  --line: #263246;
+  --line-strong: #3a4862;
+  --ink: #e7ebf1;
+  --ink-2: #9da8b9;
+  --ink-3: #7b879a;
+  --focus: #f2b44e;
+
+  /* Annotation colour: amber */
+  --mark: #f2b44e;
+  --mark-soft: rgba(242, 180, 78, 0.12);
+  --on-mark: #1a1206;
+
+  --trace: #d4e6ff;
+  --trace-glow: rgba(110, 170, 255, 0.22);
+  --trace-width: 1.1;
+  --trace-highlight: #ffd58a;
+  --grid-minor: rgba(140, 170, 220, 0.045);
+  --grid-major: rgba(140, 170, 220, 0.09);
+  --grid-second: rgba(150, 180, 230, 0.16);
+  --viewer-bg: #0d131d;
+  --cursor: rgba(242, 180, 78, 0.8);
+  --field-neg: #67a9cf;
+  --field-pos: #f1a340;
+
+  --frontal-l: #8cc4ff;
+  --frontal-r: #5ba2ea;
+  --central-l: #6fe0b9;
+  --central-r: #3dbe95;
+  --temporal-l: #ffc266;
+  --temporal-r: #e79a35;
+  --parietal-l: #f5a3d6;
+  --parietal-r: #d97bb6;
+  --occipital-l: #e9df6a;
+  --occipital-r: #c9bd3c;
+  --midline: #c3c9d3;
+  --ear: #8a95a8;
+
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 2px 0 rgba(0, 0, 0, 0.25), 0 10px 30px rgba(0, 0, 0, 0.45);
+}

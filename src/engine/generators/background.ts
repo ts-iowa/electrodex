@@ -39,8 +39,8 @@ export const backgroundNoise: PatternGenerator<BackgroundNoiseParams> = {
     width: 30,
     sensorNoise: 0.8,
     mainsHz: 60,
-    mainsMin: 0.4,
-    mainsMax: 2.2,
+    mainsMin: 0.15,
+    mainsMax: 1.1,
   },
   generate(ctx, p) {
     const pts = headPoints(p.sources);
@@ -128,16 +128,16 @@ export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
   defaults: {
     frequency: 10,
     frequencySpread: 0.6,
-    amplitude: 21,
+    amplitude: 14,
     asymmetry: 1.15,
     reactivity: 0.85,
     reactivityTime: 0.35,
     drowsySlowing: 1,
     drowsyAmplitude: 0.35,
     squeak: 0,
-    jitter: 0.18,
+    jitter: 0.32,
     harmonic: 0.12,
-    waxWane: 0.38,
+    waxWane: 0.5,
     width: 30,
   },
   generate(ctx, p) {
@@ -167,7 +167,7 @@ export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
     }
     const freq = (i: number) => f0 + shift[i] + squeak[i] + p.jitter * wander[i];
     const phase = phaseFromFrequency(freq, fs, n, rng.uniform(0, 2 * Math.PI));
-    const envCommon = slowEnvelope(n, fs, rng, p.waxWane, 0.5);
+    const envCommon = slowEnvelope(n, fs, rng, p.waxWane, 0.35);
     const envL = slowEnvelope(n, fs, rng, 0.12, 0.8);
     const envR = slowEnvelope(n, fs, rng, 0.12, 0.8);
     const lag = rng.uniform(0.05, 0.25); // small interhemispheric phase difference (radians)

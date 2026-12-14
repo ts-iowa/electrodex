@@ -1,0 +1,55 @@
+# The Dex: Electrodex's numbered catalogue of EEG patterns.
+#
+# Every atlas page and every question points at an entry here by its `id`.
+# Numbers and codes are permanent once published: add new entries at the end of a section's
+# range rather than renumbering. `generator` names the signal-engine generator that draws the
+# pattern (blank until one exists). `phase` is the roadmap phase in which the entry opens.
+
+sections:
+  - id: normal-background
+    title: Normal background
+    phase: 1
+  - id: sleep
+    title: Normal sleep
+    phase: 1
+  - id: benign-variants
+    title: Benign variants
+    phase: 1
+  - id: artifacts
+    title: Artifacts
+    phase: 2
+  - id: epileptiform
+    title: Epileptiform
+    phase: 3
+  - id: icu
+    title: ICU & ACNS patterns
+    phase: 4
+
+entries:
+  - { number: 1, code: PDR, id: posterior-dominant-rhythm, name: Posterior dominant rhythm, section: normal-background, significance: normal, generator: posterior-dominant-rhythm, state: awake-ec, channel: P8-O2 }
+  - { number: 2, code: BET, id: beta-activity, name: Beta activity, section: normal-background, significance: normal, generator: beta-activity, state: awake-ec, channel: Fp1-F3 }
+  - { number: 3, code: MU, id: mu-rhythm, name: Mu rhythm, section: normal-background, significance: normal }
+  - { number: 4, code: LAM, id: lambda-waves, name: Lambda waves, section: normal-background, significance: normal }
+  - { number: 5, code: PHO, id: photic-driving, name: Photic driving, section: normal-background, significance: normal }
+  - { number: 6, code: HV, id: hyperventilation-response, name: Hyperventilation response, section: normal-background, significance: normal }
+  - { number: 7, code: DRW, id: drowsiness, name: Drowsiness (N1), section: sleep, significance: normal, generator: slow-eye-movements, state: drowsy, channel: F7-T7 }
+  - { number: 8, code: VTX, id: vertex-wave, name: Vertex wave, section: sleep, significance: normal, generator: vertex-wave, state: n2, channel: Cz-Pz }
+  - { number: 9, code: POS, id: posts, name: POSTS, section: sleep, significance: normal, generator: posts, state: n2, channel: P8-O2 }
+  - { number: 10, code: SPN, id: sleep-spindle, name: Sleep spindle, section: sleep, significance: normal, generator: sleep-spindle, state: n2, channel: Fz-Cz }
+  - { number: 11, code: KCX, id: k-complex, name: K-complex, section: sleep, significance: normal, generator: k-complex, state: n2, channel: Fp1-F3 }
+  - { number: 12, code: SWS, id: slow-wave-sleep, name: Slow-wave sleep (N3), section: sleep, significance: normal, generator: delta-activity, state: n3, channel: Fp2-F4 }
+  - { number: 13, code: REM, id: rem-sleep, name: REM sleep, section: sleep, significance: normal }
+  - { number: 14, code: WKT, id: wicket-spikes, name: Wicket spikes, section: benign-variants, significance: benign-variant }
+  - { number: 15, code: BSS, id: benign-sporadic-sleep-spikes, name: Benign sporadic sleep spikes, section: benign-variants, significance: benign-variant }
+  - { number: 16, code: P146, id: positive-spikes-14-6, name: 14 & 6 Hz positive spikes, section: benign-variants, significance: benign-variant }
+  - { number: 17, code: RMT, id: rmtd, name: Rhythmic mid-temporal theta of drowsiness, section: benign-variants, significance: benign-variant }
+  - { number: 18, code: SRD, id: sreda, name: SREDA, section: benign-variants, significance: benign-variant }
+  - { number: 19, code: CIG, id: midline-theta, name: Midline theta (Ciganek), section: benign-variants, significance: benign-variant }
+  - { number: 20, code: BRC, id: breach-rhythm, name: Breach rhythm, section: benign-variants, significance: benign-variant }
+  - { number: 21, code: PH6, id: phantom-spike-wave, name: 6 Hz phantom spike-and-wave, section: benign-variants, significance: benign-variant }
+  - { number: 22, code: SAV, id: slow-alpha-variant, name: Slow alpha variant, section: benign-variants, significance: benign-variant }
+  - { number: 23, code: FAV, id: fast-alpha-variant, name: Fast alpha variant, section: benign-variants, significance: benign-variant }
+  - { number: 24, code: SQK, id: alpha-squeak, name: Alpha squeak, section: benign-variants, significance: benign-variant }
+  - { number: 25, code: HHS, id: hypnagogic-hypersynchrony, name: Hypnagogic hypersynchrony (adult), section: benign-variants, significance: benign-variant }
+  - { number: 26, code: LVE, id: low-voltage-eeg, name: Low-voltage EEG, section: benign-variants, significance: benign-variant }
+  - { number: 27, code: ARO, id: arousal, name: Arousal, section: sleep, significance: normal }
