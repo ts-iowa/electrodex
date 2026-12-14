@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import ReadingStation from '../../components/station/ReadingStation';
+import '../../components/station/station.css';
+---
+
+<Base title="Reading Station" description="An EEG review station in your browser: change montage, sensitivity, timebase and filters on a synthetic 19-channel 10-20 recording." wide>
+  <ReadingStation client:load />
+  <noscript>
+    <p class="note">The Reading Station draws the tracing in your browser and needs JavaScript.</p>
+  </noscript>
+  <p class="station-tip">
+    The recording is synthetic: a 19-channel 10-20 EEG generated in your browser. The same recording and seed always
+    give the same tracing, so the page address shows someone else exactly this page. Press <kbd>?</kbd> for keyboard
+    shortcuts.
+  </p>
+</Base>
+
+<style>
+  .station-tip {
+    margin: 10px 2px 0;
+    padding: 4px 8px;
+    max-width: 110ch;
+    background: var(--face);
+    box-shadow: var(--raised);
+    font-size: 12px;
+    display: inline-block;
+  }
+</style>

@@ -2,16 +2,64 @@
 
 *Every EEG pattern worth knowing, indexed.*
 
-Electrodex is a free, browser-based EEG learning toolkit for neurology residents and clinical
-neurophysiology fellows. Every tracing is live signal: switch montages, change sensitivity,
-filters and timebase, and measure, as you would at a real EEG reading station.
+Electrodex is a free, browser-based EEG learning site for adult neurology residents and clinical
+neurophysiology fellows. Every tracing is live signal: switch montages, change sensitivity, filters and
+timebase, and page through, as you would at a real EEG reading station.
 
-**Status:** planning. See [PLAN.md](PLAN.md) for the full plan, roadmap and decision log.
-
-Planned site: https://ts-iowa.github.io/electrodex/
+**Site:** https://ts-iowa.github.io/electrodex/ · **Plan:** [PLAN.md](PLAN.md)
 
 > Educational use only. Not a medical device and not for clinical decision-making.
 
-## License (planned)
-- Code: MIT
-- Content: CC BY-NC-SA 4.0
+## Status
+
+**Phase 0 (foundations)** is built:
+
+- **Reading Station**: canvas viewer for 19-channel 10-20 data with six montages (double banana,
+  transverse, ipsilateral ear, Cz, average, Laplacian), sensitivity, 10/15/20/30 s pages, LFF/HFF/notch
+  filters in a Web Worker, keyboard shortcuts, a synchronized 10-20 head map with a voltage field at the
+  cursor, a reveal overlay and a sleep-stage overview. Pages can be shared by URL.
+- **Synthetic signal engine**: seeded and deterministic; normal awake adult background (PDR with
+  reactivity, anterior-posterior gradient, beta, 1/f noise) and sleep (vertex waves, spindles,
+  K-complexes, POSTS), with a pattern-generator interface ready for the Phase 1 variants.
+  See [docs/engine.md](docs/engine.md).
+- **Design system**: a mid-90s acquisition-workstation look: bevelled windows, menu bars and status
+  bars on a dithered desktop, pixel fonts (Departure Mono, Pixelify Sans) and pixel icons. Two skins:
+  "Day shift" (beige chrome, white chart paper) and "Night shift" (dark chrome, green-phosphor
+  tracing, amber marks). WCAG AA colours, colour-blind-safe region colours, reduced-motion support.
+- **Content system**: atlas pages in Markdown and one YAML file per question, checked by a validator
+  that explains problems in plain English on every pull request. See the
+  [authoring guide](docs/authoring-guide.md).
+- **The Dex**: the numbered pattern catalogue with entry cards (atlas pages appear once reviewed).
+
+Phase 1 (normal variants, atlas pages, Name That Pattern and Exam Mode quizzes) comes next.
+
+## Contributing content
+
+Physicians and educators can write and review atlas pages and questions directly on github.com, with no
+tools to install. Start with the [authoring guide](docs/authoring-guide.md) and the
+[review checklist](docs/review-checklist.md). Nothing is published until a physician reviewer signs it off.
+
+## Development
+
+Requires Node.js 22.23 or newer (see `.nvmrc`).
+
+```sh
+npm install
+npm run dev          # http://localhost:4321/electrodex/
+npm test             # unit tests (signal engine)
+npm run validate     # content check
+npm run build        # content check + static build into dist/
+npm run test:e2e     # Playwright smoke test (builds must exist; uses Edge locally)
+```
+
+Unreviewed drafts are shown by the dev server only. To include them in a build, set
+`PUBLIC_SHOW_DRAFTS=true`.
+
+Deployment: pushing to `main` runs `.github/workflows/deploy.yml`, which builds and publishes to
+GitHub Pages (repository setting: *Pages → Source: GitHub Actions*).
+
+## License
+
+- Code: [MIT](LICENSE)
+- Content (`src/content/`, `docs/`): [CC BY-NC-SA 4.0](LICENSE-content)
+- Third-party data keeps its own license.

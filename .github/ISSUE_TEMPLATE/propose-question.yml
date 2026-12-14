@@ -1,0 +1,60 @@
+name: Propose a new question
+description: Suggest a quiz question. A reviewer will turn it into a question file.
+title: "[question] "
+labels: [content, new-question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can also write the question file yourself: copy `docs/question-template.yaml`
+        (see `docs/authoring-guide.md`). Never include patient information.
+  - type: input
+    id: pattern
+    attributes:
+      label: Pattern (Dex entry)
+      description: The correct answer, as a Dex id from src/content/dex.yaml (for example wicket-spikes).
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier
+      options:
+        - Resident (RITE / ABPN Neurology style)
+        - Fellow (ABPN Clinical Neurophysiology style)
+    validations:
+      required: true
+  - type: textarea
+    id: stem
+    attributes:
+      label: Question stem
+      description: The vignette and the question.
+    validations:
+      required: true
+  - type: textarea
+    id: choices
+    attributes:
+      label: Answer choices
+      description: Mark the correct one, and give a one-line "why not" for each wrong one.
+      placeholder: |
+        A. Wicket spikes (correct)
+        B. Temporal sharp waves: why not ...
+    validations:
+      required: true
+  - type: textarea
+    id: tracing
+    attributes:
+      label: What should the tracing show?
+      description: State, montage, where the finding is, and any look-alike to include.
+  - type: textarea
+    id: takeaway
+    attributes:
+      label: One-line takeaway and explanation
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+    validations:
+      required: true

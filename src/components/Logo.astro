@@ -1,0 +1,40 @@
+---
+/**
+ * Electrodex logo: the pixel app icon (a cup electrode whose lead wire becomes a
+ * spike-and-wave) beside the wordmark, set in the pixel channel-label face.
+ */
+import PixelIcon from './PixelIcon.astro';
+
+interface Props {
+  /** Icon size in px: 16 or 32. */
+  size?: 16 | 32;
+  wordmark?: boolean;
+  class?: string;
+}
+const { size = 16, wordmark = true, class: cls = '' } = Astro.props;
+---
+
+<span class:list={['logo', `logo--${size}`, cls]}>
+  <PixelIcon name="app" size={size} />
+  {wordmark && <span class="logo__word">electro<span>dex</span></span>}
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .logo__word {
+    font: 400 11px / 1 var(--font-mono);
+    letter-spacing: 0.02em;
+  }
+  .logo--32 .logo__word {
+    font-size: 22px;
+  }
+  .logo__word span {
+    color: var(--mark);
+  }
+</style>

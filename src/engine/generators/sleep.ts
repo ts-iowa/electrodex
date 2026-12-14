@@ -1,0 +1,222 @@
+import { combineFields, gaussianField } from '../fields';
+import type { StateTable } from '../timeline';
+import type { PatternGenerator, SynthContext } from '../types';
+import { addInto, burst, pulse } from './shapes';
+
+type Rates = Partial<StateTable>;
+
+/* ------------------------------------------------------------------------------------------ */
+/* Vertex waves                                                                                */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface VertexParams {
+  /** Events per minute by state. */
+  rates: Rates;
+  /** Peak negativity range (µV) in N2; drowsiness uses `drowsyScale` of it. */
+  amplitudeMin: number;
+  amplitudeMax: number;
+  drowsyScale: number;
+  /** Angular spread of the field around Cz (degrees). */
+  width: number;
+}
+
+export const vertexWave: PatternGenerator<VertexParams> = {
+  id: 'vertex-wave',
+  label: 'Vertex wave',
+  description:
+    'Sharply contoured, surface-negative transient maximal at the vertex (Cz), in drowsiness and N2.',
+  kind: 'transient',
+  defaults: {
+    rates: { drowsy: 3, n2: 5, n3: 1 },
+    amplitudeMin: 60,
+    amplitudeMax: 140,
+    drowsyScale: 0.6,
+    width: 27,
+  },
+  generate(ctx, p) {
+    const { fs, rng, timeline } = ctx;
+    const field = gaussianField('Cz', p.width);
+    for (const t of timeline.events(rng, p.rates, 1.2, 1)) {
+      const drowsy = timeline.stateAt(t) === 'drowsy';
+      const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax) * (drowsy ? p.drowsyScale : 1);
+      // Sharp negative peak with a small, slower positive afterwave.
+      const neg = pulse(fs, rng.uniform(0.028, 0.04), rng.uniform(0.045, 0.065));
+      const pos = pulse(fs, 0.06, 0.09);
+      const start = Math.round(t * fs) - neg.peakIndex;
+      const w = new Float32Array(neg.wave.length + Math.round(0.45 * fs));
+      addInto(w, neg.wave, 0, -amp);
+      addInto(w, pos.wave, neg.peakIndex + Math.round(0.17 * fs) - pos.peakIndex, amp * 0.28);
+      ctx.add(field, w, start);
+      ctx.annotate({ start: t - 0.12, end: t + 0.22, pattern: 'vertex-wave', label: 'Vertex wave', electrodes: ['Cz'] });
+    }
+  },
+};
+
+/* ------------------------------------------------------------------------------------------ */
+/* Sleep spindles                                                                              */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface SpindleParams {
+  rates: Rates;
+  frequencyMin: number;
+  frequencyMax: number;
+  durationMin: number;
+  durationMax: number;
+  amplitudeMin: number;
+  amplitudeMax: number;
+  width: number;
+}
+
+export const SPINDLE_DEFAULTS: SpindleParams = {
+  rates: { n2: 6, n3: 2 },
+  frequencyMin: 12,
+  frequencyMax: 14,
+  durationMin: 0.6,
+  durationMax: 1.4,
+  amplitudeMin: 14,
+  amplitudeMax: 32,
+  width: 34,
+};
+
+/** Spindle field: frontocentral, centred just in front of Cz, bilaterally synchronous. */
+const spindleField = (width: number) =>
+  combineFields([
+    [gaussianField({ polar: 18, azimuth: 0 }, width), 1],
+    [gaussianField('C3', width), 0.25],
+    [gaussianField('C4', width), 0.25],
+  ]);
+
+export function addSpindle(ctx: SynthContext, t: number, p: SpindleParams): number {
+  const { fs, rng } = ctx;
+  const f = rng.uniform(p.frequencyMin, p.frequencyMax);
+  const d = rng.uniform(p.durationMin, p.durationMax);
+  const a = rng.uniform(p.amplitudeMin, p.amplitudeMax);
+  const w = burst(fs, f, d, rng.uniform(0, 2 * Math.PI), rng.uniform(-0.6, 0.2));
+  for (let i = 0; i < w.length; i++) w[i] *= a;
+  ctx.add(spindleField(p.width), w, Math.round(t * fs));
+  ctx.annotate({
+    start: t,
+    end: t + d,
+    pattern: 'sleep-spindle',
+    label: `Spindle ${f.toFixed(0)} Hz`,
+    electrodes: ['Fz', 'Cz', 'C3', 'C4'],
+  });
+  return d;
+}
+
+export const sleepSpindle: PatternGenerator<SpindleParams> = {
+  id: 'sleep-spindle',
+  label: 'Sleep spindle',
+  description: '12–14 Hz waxing-and-waning bursts, frontocentral, the hallmark of N2.',
+  kind: 'transient',
+  defaults: SPINDLE_DEFAULTS,
+  generate(ctx, p) {
+    for (const t of ctx.timeline.events(ctx.rng, p.rates, 2.5, 1)) addSpindle(ctx, t, p);
+  },
+};
+
+/* ------------------------------------------------------------------------------------------ */
+/* K-complexes                                                                                 */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface KComplexParams {
+  rates: Rates;
+  amplitudeMin: number;
+  amplitudeMax: number;
+  /** Probability that a spindle rides on the end of the K-complex. */
+  spindleChance: number;
+  width: number;
+}
+
+export const kComplex: PatternGenerator<KComplexParams> = {
+  id: 'k-complex',
+  label: 'K-complex',
+  description:
+    'High-voltage diphasic wave (sharp negative then slower positive, ≥ 0.5 s), frontocentral maximum, often followed by a spindle.',
+  kind: 'transient',
+  defaults: {
+    rates: { n2: 1.6, n3: 0.6 },
+    amplitudeMin: 150,
+    amplitudeMax: 260,
+    spindleChance: 0.5,
+    width: 34,
+  },
+  generate(ctx, p) {
+    const { fs, rng, timeline } = ctx;
+    const field = gaussianField({ polar: 25, azimuth: 0 }, p.width);
+    for (const t of timeline.events(rng, p.rates, 6, 2)) {
+      const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
+      const neg = pulse(fs, rng.uniform(0.06, 0.09), rng.uniform(0.11, 0.15));
+      const pos = pulse(fs, 0.16, rng.uniform(0.22, 0.3));
+      const len = neg.wave.length + Math.round(1.4 * fs);
+      const w = new Float32Array(len);
+      addInto(w, neg.wave, 0, -amp);
+      const posPeak = neg.peakIndex + Math.round(rng.uniform(0.38, 0.48) * fs);
+      addInto(w, pos.wave, posPeak - pos.peakIndex, amp * rng.uniform(0.45, 0.65));
+      const start = Math.round(t * fs) - neg.peakIndex;
+      ctx.add(field, w, start);
+      const end = t + 0.9;
+      ctx.annotate({ start: t - 0.2, end, pattern: 'k-complex', label: 'K-complex', electrodes: ['Fz', 'Cz'] });
+      if (rng.chance(p.spindleChance)) addSpindle(ctx, t + rng.uniform(0.6, 0.8), SPINDLE_DEFAULTS);
+    }
+  },
+};
+
+/* ------------------------------------------------------------------------------------------ */
+/* Positive occipital sharp transients of sleep (POSTS)                                        */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface PostsParams {
+  rates: Rates;
+  amplitudeMin: number;
+  amplitudeMax: number;
+  /** Chance that a POST comes as a short train at about 4–5 Hz. */
+  trainChance: number;
+  width: number;
+}
+
+export const posts: PatternGenerator<PostsParams> = {
+  id: 'posts',
+  label: 'POSTS',
+  description:
+    'Surface-positive, sharply contoured ("check-mark") occipital transients of drowsiness and light sleep, bilaterally synchronous.',
+  kind: 'transient',
+  defaults: {
+    rates: { drowsy: 3, n2: 5, n3: 1 },
+    amplitudeMin: 20,
+    amplitudeMax: 50,
+    trainChance: 0.4,
+    width: 24,
+  },
+  generate(ctx, p) {
+    const { fs, rng, timeline } = ctx;
+    const fl = gaussianField('O1', p.width);
+    const fr = gaussianField('O2', p.width);
+    for (const t of timeline.events(rng, p.rates, 2, 1)) {
+      const count = rng.chance(p.trainChance) ? 2 + Math.floor(rng.next() * 3) : 1;
+      const gap = rng.uniform(0.2, 0.26);
+      const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
+      const asym = rng.uniform(0.85, 1.15);
+      for (let k = 0; k < count; k++) {
+        // Steep rise, slower return: the check-mark shape.
+        const s = pulse(fs, 0.02, rng.uniform(0.05, 0.07));
+        const tk = t + k * gap;
+        const a = amp * rng.uniform(0.8, 1.1);
+        const w = new Float32Array(s.wave.length);
+        addInto(w, s.wave, 0, a);
+        const start = Math.round(tk * fs) - s.peakIndex;
+        ctx.add(fl, w, start);
+        const wr = new Float32Array(w.length);
+        addInto(wr, w, 0, asym);
+        ctx.add(fr, wr, start);
+      }
+      ctx.annotate({
+        start: t - 0.08,
+        end: t + (count - 1) * gap + 0.18,
+        pattern: 'posts',
+        label: count > 1 ? 'POSTS (train)' : 'POSTS',
+        electrodes: ['O1', 'O2'],
+      });
+    }
+  },
+};

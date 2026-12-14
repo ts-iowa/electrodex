@@ -1,0 +1,292 @@
+import { combineFields, gaussianField, headPoints, uniformField } from '../fields';
+import { RECORDED } from '../electrodes';
+import { band, pink, shapedNoise, shapedNoisePair, slowEnvelope } from '../noise';
+import type { PatternGenerator } from '../types';
+import { phaseFromFrequency } from './shapes';
+
+/* ------------------------------------------------------------------------------------------ */
+/* Spatially correlated 1/f background                                                         */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface BackgroundNoiseParams {
+  /** RMS of the correlated 1/f activity at a typical electrode (µV). */
+  rms: number;
+  /** Spectral exponent: power ∝ 1/f^alpha. */
+  alpha: number;
+  /** Number of latent cortical sources spread over the head. */
+  sources: number;
+  /** Angular spread of each latent source (degrees). Larger → neighbours more alike. */
+  width: number;
+  /** Independent (amplifier / electrode) noise per channel, RMS µV. */
+  sensorNoise: number;
+  /** Mains (power-line) interference frequency, Hz; 0 for none. */
+  mainsHz: number;
+  /** Mains amplitude range across electrodes (µV), from contact-impedance differences. */
+  mainsMin: number;
+  mainsMax: number;
+}
+
+export const backgroundNoise: PatternGenerator<BackgroundNoiseParams> = {
+  id: 'background-noise',
+  label: '1/f background',
+  description:
+    'Spatially smooth 1/f ("pink") activity from many latent cortical sources, plus a little independent sensor noise and mains interference.',
+  kind: 'background',
+  defaults: {
+    rms: 7,
+    alpha: 1.5,
+    sources: 24,
+    width: 30,
+    sensorNoise: 0.8,
+    mainsHz: 60,
+    mainsMin: 0.15,
+    mainsMax: 1.1,
+  },
+  generate(ctx, p) {
+    const pts = headPoints(p.sources);
+    const fields = pts.map((pt) => gaussianField(pt, p.width));
+    // Normalise so the average electrode has the requested RMS.
+    const power = new Float64Array(RECORDED.length);
+    for (const f of fields) for (let e = 0; e < f.length; e++) power[e] += f[e] * f[e];
+    const meanPower = power.reduce((a, b) => a + b, 0) / power.length;
+    const k = p.rms / Math.sqrt(meanPower);
+    const shape = pink(p.alpha, 0.4);
+    for (let s = 0; s < fields.length; s += 2) {
+      const [a, b] = shapedNoisePair(ctx.n, ctx.fs, ctx.rng, shape);
+      ctx.add(fields[s], scale(a, k));
+      if (s + 1 < fields.length) ctx.add(fields[s + 1], scale(b, k));
+    }
+    // Independent sensor noise, one electrode at a time.
+    for (let e = 0; e < RECORDED.length; e++) {
+      const f = new Float32Array(RECORDED.length);
+      f[e] = 1;
+      const w = new Float32Array(ctx.n);
+      for (let i = 0; i < ctx.n; i++) w[i] = ctx.rng.gauss() * p.sensorNoise;
+      ctx.add(f, w);
+    }
+    // Mains: common phase, amplitude differs by electrode so some survives bipolar derivations.
+    if (p.mainsHz > 0) {
+      const f = new Float32Array(RECORDED.length);
+      for (let e = 0; e < f.length; e++) f[e] = ctx.rng.uniform(p.mainsMin, p.mainsMax);
+      const w = new Float32Array(ctx.n);
+      const ph = ctx.rng.uniform(0, 2 * Math.PI);
+      for (let i = 0; i < ctx.n; i++) w[i] = Math.sin((2 * Math.PI * p.mainsHz * i) / ctx.fs + ph);
+      ctx.add(f, w);
+    }
+  },
+};
+
+function scale(a: Float32Array, k: number): Float32Array {
+  for (let i = 0; i < a.length; i++) a[i] *= k;
+  return a;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Posterior dominant rhythm                                                                   */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface PdrParams {
+  /** Centre frequency in Hz. The seed moves it by up to ±frequencySpread. */
+  frequency: number;
+  frequencySpread: number;
+  /** Peak amplitude (µV) of the occipital source. */
+  amplitude: number;
+  /** Right/left amplitude ratio (normal adults: up to about 1.5, usually right ≥ left). */
+  asymmetry: number;
+  /**
+   * Reactivity hook: fraction of the rhythm that attenuates with eye opening
+   * (0 = nonreactive, 1 = abolished). Normal adults attenuate by at least half.
+   */
+  reactivity: number;
+  /** Seconds for the rhythm to block on eye opening (and return on closure). */
+  reactivityTime: number;
+  /** Hz the rhythm slows by in drowsiness before it drops out. */
+  drowsySlowing: number;
+  /** Fraction of the awake amplitude left in drowsiness. */
+  drowsyAmplitude: number;
+  /**
+   * "Alpha squeak" hook (Phase 1 variant): Hz added for about a second after eye closure.
+   * 0 = off.
+   */
+  squeak: number;
+  /** Random frequency wander, SD in Hz. */
+  jitter: number;
+  /** Relative 2nd-harmonic content (gives a slightly sharpened, arciform look). */
+  harmonic: number;
+  /** Waxing-and-waning depth (0..1). */
+  waxWane: number;
+  /** Angular spread of the field (degrees). */
+  width: number;
+}
+
+export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
+  id: 'posterior-dominant-rhythm',
+  label: 'Posterior dominant rhythm',
+  description:
+    'Occipital-maximal alpha rhythm, waxing and waning, attenuating with eye opening and dropping out with drowsiness.',
+  kind: 'background',
+  defaults: {
+    frequency: 10,
+    frequencySpread: 0.6,
+    amplitude: 14,
+    asymmetry: 1.15,
+    reactivity: 0.85,
+    reactivityTime: 0.35,
+    drowsySlowing: 1,
+    drowsyAmplitude: 0.35,
+    squeak: 0,
+    jitter: 0.32,
+    harmonic: 0.12,
+    waxWane: 0.5,
+    width: 30,
+  },
+  generate(ctx, p) {
+    const { fs, n, timeline, rng } = ctx;
+    const f0 = p.frequency + rng.uniform(-p.frequencySpread, p.frequencySpread);
+    const eyes = timeline.gain(
+      { 'awake-ec': 1, 'awake-eo': 1 - p.reactivity, drowsy: 1, n2: 1, n3: 1 },
+      fs, n, p.reactivityTime,
+    );
+    const state = timeline.gain(
+      { 'awake-ec': 1, 'awake-eo': 1, drowsy: p.drowsyAmplitude, n2: 0, n3: 0 },
+      fs, n, 8,
+    );
+    const shift = timeline.gain(
+      { 'awake-ec': 0, 'awake-eo': 0, drowsy: -p.drowsySlowing, n2: -1.5, n3: -1.5 },
+      fs, n, 10,
+    );
+    const wander = shapedNoise(n, fs, rng, band(0, 0.25));
+    const squeak = new Float32Array(n);
+    if (p.squeak !== 0) {
+      for (const t of timeline.transitions('awake-eo', 'awake-ec')) {
+        const i0 = Math.round(t * fs);
+        for (let i = i0; i < Math.min(n, i0 + 2 * fs); i++) {
+          squeak[i] = p.squeak * Math.exp(-(i - i0) / (0.5 * fs));
+        }
+      }
+    }
+    const freq = (i: number) => f0 + shift[i] + squeak[i] + p.jitter * wander[i];
+    const phase = phaseFromFrequency(freq, fs, n, rng.uniform(0, 2 * Math.PI));
+    const envCommon = slowEnvelope(n, fs, rng, p.waxWane, 0.35);
+    const envL = slowEnvelope(n, fs, rng, 0.12, 0.8);
+    const envR = slowEnvelope(n, fs, rng, 0.12, 0.8);
+    const lag = rng.uniform(0.05, 0.25); // small interhemispheric phase difference (radians)
+    const left = new Float32Array(n);
+    const right = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const g = p.amplitude * eyes[i] * state[i] * envCommon[i];
+      const ph = phase[i];
+      left[i] = g * envL[i] * (Math.sin(ph) + p.harmonic * Math.sin(2 * ph + 0.7));
+      right[i] = g * envR[i] * p.asymmetry * (Math.sin(ph + lag) + p.harmonic * Math.sin(2 * (ph + lag) + 0.7));
+    }
+    // Field: occipital maximum, spreading to posterior temporal and parietal electrodes.
+    const fl = combineFields([
+      [gaussianField('O1', p.width), 1],
+      [gaussianField({ polar: 75, azimuth: -150 }, p.width * 1.3), 0.25],
+    ]);
+    const fr = combineFields([
+      [gaussianField('O2', p.width), 1],
+      [gaussianField({ polar: 75, azimuth: 150 }, p.width * 1.3), 0.25],
+    ]);
+    ctx.add(fl, left);
+    ctx.add(fr, right);
+    ctx.annotate({
+      start: 0,
+      end: ctx.duration,
+      pattern: 'posterior-dominant-rhythm',
+      label: `PDR ≈ ${f0.toFixed(1)} Hz`,
+      electrodes: ['O1', 'O2'],
+    });
+  },
+};
+
+/* ------------------------------------------------------------------------------------------ */
+/* Beta, theta and delta activity                                                              */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface BandParams {
+  /** RMS amplitude (µV) at the field maximum when the state gain is 1. */
+  rms: number;
+  /** Centre frequency and bandwidth (Hz) of the activity. */
+  frequency: number;
+  bandwidth: number;
+  /** Gain per state. */
+  awakeEc: number;
+  awakeEo: number;
+  drowsy: number;
+  n2: number;
+  n3: number;
+  /** Field centres (electrode names) for the left and right sources, and their spread. */
+  left: string;
+  right: string;
+  width: number;
+  /** Extra widespread (diffuse) component, relative to the regional one. */
+  diffuse: number;
+}
+
+function bandGenerator(
+  id: string,
+  label: string,
+  description: string,
+  defaults: BandParams,
+): PatternGenerator<BandParams> {
+  return {
+    id,
+    label,
+    description,
+    kind: 'background',
+    defaults,
+    generate(ctx, p) {
+      const { fs, n, timeline, rng } = ctx;
+      const g = timeline.gain(
+        { 'awake-ec': p.awakeEc, 'awake-eo': p.awakeEo, drowsy: p.drowsy, n2: p.n2, n3: p.n3 },
+        fs, n, 6,
+      );
+      const shape = band(p.frequency, p.bandwidth);
+      const [a, b] = shapedNoisePair(n, fs, rng, shape);
+      const [c] = shapedNoisePair(n, fs, rng, shape);
+      for (let i = 0; i < n; i++) {
+        const k = p.rms * g[i];
+        a[i] *= k;
+        b[i] *= k;
+        c[i] *= k * p.diffuse;
+      }
+      ctx.add(gaussianField(p.left, p.width), a);
+      ctx.add(gaussianField(p.right, p.width), b);
+      if (p.diffuse > 0) ctx.add(combineFields([[gaussianField('Cz', 70), 1], [uniformField(0.15), 1]]), c);
+    },
+  };
+}
+
+export const betaActivity = bandGenerator(
+  'beta-activity',
+  'Beta activity',
+  'Low-amplitude 18–25 Hz activity, frontocentral, a little more prominent in drowsiness.',
+  {
+    rms: 2.6, frequency: 20, bandwidth: 3,
+    awakeEc: 1, awakeEo: 1, drowsy: 1.5, n2: 0.8, n3: 0.5,
+    left: 'F3', right: 'F4', width: 38, diffuse: 0.4,
+  },
+);
+
+export const thetaActivity = bandGenerator(
+  'theta-activity',
+  'Theta activity',
+  'Diffuse 4–7 Hz activity: scant when awake, increasing in drowsiness and light sleep.',
+  {
+    rms: 8, frequency: 5.5, bandwidth: 1.1,
+    awakeEc: 0.3, awakeEo: 0.25, drowsy: 1.2, n2: 1, n3: 0.8,
+    left: 'C3', right: 'C4', width: 34, diffuse: 0.6,
+  },
+);
+
+export const deltaActivity = bandGenerator(
+  'delta-activity',
+  'Delta activity',
+  'Frontally predominant delta in NREM sleep, high voltage in N3.',
+  {
+    rms: 15, frequency: 1.1, bandwidth: 0.55,
+    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 1.3, n3: 4,
+    left: 'F3', right: 'F4', width: 34, diffuse: 0.5,
+  },
+);

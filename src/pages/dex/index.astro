@@ -1,0 +1,172 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DexCard from '../../components/dex/DexCard.astro';
+import Window from '../../components/Window.astro';
+import { DEX_ENTRIES, DEX_SECTIONS } from '../../lib/dex';
+import { SHOW_DRAFTS, url } from '../../lib/url';
+
+const pages = await getCollection('atlas');
+const byId = new Map(pages.map((p) => [p.data.id, p]));
+
+function status(id: string, phase: number): 'logged' | 'unlogged' | 'draft' | 'locked' {
+  if (phase > 1) return 'locked';
+  const page = byId.get(id);
+  if (page && !page.data.reviewed) return 'draft';
+  return 'unlogged';
+}
+function href(id: string): string | undefined {
+  const page = byId.get(id);
+  if (!page) return undefined;
+  return page.data.reviewed || SHOW_DRAFTS ? url(`dex/${id}/`) : undefined;
+}
+const open = DEX_SECTIONS.filter((s) => s.phase <= 1);
+const later = DEX_SECTIONS.filter((s) => s.phase > 1);
+const reviewed = pages.filter((p) => p.data.reviewed).length;
+---
+
+<Base title="The Dex" description="The Electrodex catalogue of EEG patterns: numbered cards for the normal adult EEG and its benign variants.">
+  <div class="dex-page">
+    <Window title="The Dex" icon="dex" level={1} tag={`${DEX_ENTRIES.length} entries`}>
+      <div class="dex-page__intro">
+        <p>
+          A numbered catalogue of EEG patterns. Each card has a portrait drawn by the signal engine, the pattern's
+          properties and the patterns it is most often confused with. Cards start <strong>unlogged</strong> and are
+          logged as you identify them in the quizzes, which arrive in Phase 1. An atlas page opens from its card once a
+          physician reviewer has signed it off.
+        </p>
+        <dl class="dex-key" aria-label="Key">
+          <div><dt><span class="sw sw--unlogged"></span></dt><dd>Unlogged</dd></div>
+          <div><dt><span class="sw sw--draft"></span></dt><dd>Draft, in review</dd></div>
+          <div><dt><span class="sw sw--locked"></span></dt><dd>Opens in a later phase</dd></div>
+        </dl>
+      </div>
+
+      {
+        open.map((s, i) => (
+          <fieldset class="group dex-section">
+            <legend id={`sec-${s.id}`}>
+              Section {i + 1}: {s.title}
+            </legend>
+            <div class="dex-grid" role="list" aria-labelledby={`sec-${s.id}`}>
+              {DEX_ENTRIES.filter((e) => e.section === s.id).map((e) => (
+                <div role="listitem">
+                  <DexCard entry={e} status={status(e.id, s.phase)} href={href(e.id)} />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+
+      <fieldset class="group dex-section">
+        <legend>Later phases</legend>
+        <table class="dex-later">
+          <thead>
+            <tr><th scope="col">Phase</th><th scope="col">Section</th></tr>
+          </thead>
+          <tbody>
+            {
+              later.map((s) => (
+                <tr>
+                  <td class="mono">{s.phase}</td>
+                  <td>{s.title}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </fieldset>
+
+      <Fragment slot="status">
+        <span>{DEX_ENTRIES.length} entries</span>
+        <span>0 logged</span>
+        <span class="grow">{reviewed} atlas {reviewed === 1 ? 'page' : 'pages'} reviewed</span>
+      </Fragment>
+    </Window>
+  </div>
+</Base>
+
+<style>
+  .dex-page {
+    padding-top: 20px;
+  }
+  .dex-page__intro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .dex-page__intro p {
+    flex: 1 1 480px;
+    max-width: 82ch;
+    margin: 0;
+  }
+  .dex-key {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+  }
+  .dex-key div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dex-key dd {
+    margin: 0;
+  }
+  .sw {
+    display: block;
+    width: 24px;
+    height: 14px;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+  .sw--unlogged {
+    background: var(--viewer-bg);
+    box-shadow: none;
+    border: 1px dotted var(--ink-2);
+  }
+  .sw--draft {
+    background: var(--mark);
+  }
+  .sw--locked {
+    background-image: conic-gradient(var(--lo) 25%, transparent 0 50%, var(--lo) 0 75%, transparent 0);
+    background-size: 2px 2px;
+  }
+  .dex-section {
+    margin-top: 22px;
+  }
+  .dex-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .dex-grid > div {
+    display: grid;
+  }
+  .dex-later {
+    width: 100%;
+    max-width: 560px;
+    border-collapse: collapse;
+    background: var(--field);
+    box-shadow: var(--sunken);
+  }
+  .dex-later th {
+    padding: 3px 8px;
+    background: var(--face);
+    box-shadow: var(--raised);
+    font-weight: 400;
+    text-align: left;
+  }
+  .dex-later td {
+    padding: 4px 8px;
+  }
+  .dex-later td:first-child {
+    width: 70px;
+  }
+</style>

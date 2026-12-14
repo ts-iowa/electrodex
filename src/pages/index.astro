@@ -1,0 +1,448 @@
+---
+import Base from '../layouts/Base.astro';
+import DexCard from '../components/dex/DexCard.astro';
+import Logo from '../components/Logo.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import Window from '../components/Window.astro';
+import { DEX_ENTRIES } from '../lib/dex';
+import type { IconName } from '../lib/pixel-icons';
+import { channelPath } from '../lib/trace-art';
+import { REPO_URL, url } from '../lib/url';
+import { regionVar } from '../components/station/regions';
+import { MONTAGES } from '../engine/montage';
+
+// Sample page: real engine output, drawn at build time (no JavaScript needed).
+const HERO = { scenario: 'awake-reactivity', seed: 7, start: 9, seconds: 10 };
+const W = 760;
+const ROW = 38;
+const LABEL_W = 78;
+const channels = ['Fp1-F3', 'F3-C3', 'C3-P3', 'P3-O1', 'Fp2-F4', 'F4-C4', 'C4-P4', 'P4-O2'];
+const rows = channels.map((ch, i) => ({
+  ch,
+  y: 34 + i * ROW + (i >= 4 ? 14 : 0),
+  color: `var(${regionVar(ch.split('-')[0])})`,
+  d: channelPath({ ...HERO, channel: ch, width: W, height: ROW * 5, uvPerUnit: 1.05, filters: { lff: 1, hff: 35, notch: 60 } }),
+}));
+const H = rows.at(-1)!.y + ROW;
+const eyesOpenX = ((15 - HERO.start) / HERO.seconds) * W;
+const sampleLink = `${url('station/')}?${new URLSearchParams({ scenario: HERO.scenario, seed: String(HERO.seed), montage: 'longitudinal-bipolar', t: '10' })}`;
+
+const preview = DEX_ENTRIES.filter((e) => e.generator).slice(0, 8);
+
+const icons: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: url('station/'), label: 'Reading Station', icon: 'station' },
+  { href: url('dex/'), label: 'The Dex', icon: 'dex' },
+  { href: url('about/'), label: 'About', icon: 'about' },
+  { href: REPO_URL, label: 'Source code', icon: 'source' },
+];
+---
+
+<Base>
+  <div class="desktop">
+    <nav class="desktop__icons" aria-label="Shortcuts">
+      {
+        icons.map((i) => (
+          <a class="desk-icon" href={i.href}>
+            <PixelIcon name={i.icon} size={32} />
+            <span>{i.label}</span>
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="desktop__windows">
+      <Window title="Electrodex" icon="app" level={1} class="welcome" tag="v0.1">
+        <div class="welcome__brand">
+          <Logo size={32} />
+        </div>
+        <p class="welcome__lede">
+          A free EEG pattern atlas and quiz for neurology residents and clinical neurophysiology fellows.
+        </p>
+        <p>
+          Every tracing is drawn by a signal engine in your browser. Change the montage, sensitivity, timebase and
+          filters, and page through the recording as you would on a review station.
+        </p>
+        <div class="welcome__actions">
+          <a class="btn btn--default" href={url('station/')}>Open the Reading Station</a>
+          <a class="btn" href={url('dex/')}>Browse the Dex</a>
+        </div>
+        <fieldset class="group welcome__specs">
+          <legend>System</legend>
+          <dl>
+            <div><dt>Electrodes</dt><dd>19, 10-20 system, plus EKG</dd></div>
+            <div><dt>Montages</dt><dd>{MONTAGES.length}</dd></div>
+            <div><dt>Dex entries</dt><dd>{DEX_ENTRIES.length}</dd></div>
+            <div><dt>Accounts</dt><dd>None. No cookies or analytics.</dd></div>
+          </dl>
+        </fieldset>
+      </Window>
+
+      <Window title="Sample page: awake, eyes closed then open" icon="station" class="sample" tag={`seed ${HERO.seed}`} flush>
+        <div class="sample__bar" aria-hidden="true">
+          <span>LB</span><span>7 µV/mm</span><span>LFF 1 Hz</span><span>HFF 35 Hz</span><span>Notch 60 Hz</span>
+        </div>
+        <figure class="sample__chart" aria-labelledby="sample-cap">
+          <svg viewBox={`0 0 ${W + LABEL_W} ${H}`} role="img" aria-labelledby="sample-cap" class="sample__svg">
+            <defs>
+              <pattern id="grid-s" width={W / HERO.seconds / 5} height="7.6" patternUnits="userSpaceOnUse" x={LABEL_W}>
+                <path d={`M ${W / HERO.seconds / 5} 0 L 0 0 0 7.6`} class="g-minor" />
+              </pattern>
+              <clipPath id="sweep"><rect class="sample__sweep" x="0" y="-200" width={W} height="800" /></clipPath>
+            </defs>
+            <rect x={LABEL_W} y="0" width={W} height={H} fill="url(#grid-s)" />
+            {Array.from({ length: HERO.seconds - 1 }, (_, k) => (
+              <line x1={LABEL_W + ((k + 1) * W) / HERO.seconds} x2={LABEL_W + ((k + 1) * W) / HERO.seconds} y1="0" y2={H} class="g-sec" />
+            ))}
+            <line x1={LABEL_W - 0.5} x2={LABEL_W - 0.5} y1="0" y2={H} class="g-edge" />
+            <g class="sample__mark">
+              <rect x={LABEL_W + eyesOpenX} y="0" width={W - eyesOpenX} height={H} class="sample__mark-band" />
+              <rect x={LABEL_W + eyesOpenX} y="0" width="104" height="20" class="sample__mark-tag" />
+              <text x={LABEL_W + eyesOpenX + 5} y="14.5" class="sample__mark-text">EYES OPEN</text>
+            </g>
+            {rows.map((r) => (
+              <g>
+                <text x="6" y={r.y + 4} class="sample__label" style={{ fill: r.color }}>{r.ch}</text>
+                <g transform={`translate(${LABEL_W} ${r.y - ROW * 2.5})`} clip-path="url(#sweep)">
+                  <path d={r.d} class="sample__trace" />
+                </g>
+              </g>
+            ))}
+          </svg>
+          <figcaption id="sample-cap" class="visually-hidden">
+            Ten seconds of synthetic EEG in the parasagittal chains. The posterior dominant rhythm in the occipital
+            channels blocks when the eyes open at 15 seconds; a blink shows in Fp1 and Fp2.
+          </figcaption>
+        </figure>
+        <div class="sample__foot">
+          <p>
+            The posterior dominant rhythm blocks when the eyes open at 0:15. The blink shows in Fp1 and Fp2.
+          </p>
+          <a class="btn" href={sampleLink}>Open in the Reading Station</a>
+        </div>
+      </Window>
+
+      <Window title="The Dex" icon="dex" class="dexwin" tag={`${DEX_ENTRIES.length} entries`}>
+        <p class="dexwin__lede">
+          Each pattern has a numbered card with a portrait, its properties and its look-alikes. Cards start unlogged.
+          Identify a pattern correctly in the quizzes and its card is logged.
+        </p>
+        <div class="dexwin__grid">
+          {preview.map((e) => <DexCard entry={e} compact />)}
+        </div>
+        <Fragment slot="status">
+          <span class="grow">Showing 8 of {DEX_ENTRIES.length}</span>
+          <a href={url('dex/')}>Open the Dex</a>
+        </Fragment>
+      </Window>
+
+      <Window title="Design rules" icon="about" class="rules">
+        <ul class="rules__list">
+          <li>
+            <span class="tick" aria-hidden="true">✓</span>
+            <div>
+              <strong>One viewer everywhere.</strong> Every montage is computed from the same referential data, so phase
+              reversals and fields are consistent.
+            </div>
+          </li>
+          <li>
+            <span class="tick" aria-hidden="true">✓</span>
+            <div>
+              <strong>Normal first.</strong> The first release covers the normal adult EEG and its benign variants, the
+              patterns most often over-read.
+            </div>
+          </li>
+          <li>
+            <span class="tick" aria-hidden="true">✓</span>
+            <div>
+              <strong>Referenced and reviewed.</strong> Each page and question names its references and a physician
+              reviewer. Drafts are not published.
+            </div>
+          </li>
+        </ul>
+      </Window>
+
+      <Window title="How content is written" icon="source" class="content">
+        <div class="content__grid">
+          <div class="content__text">
+            <p>
+              Atlas pages are short Markdown files. Each quiz question is one small YAML file. Reviewers edit them on
+              GitHub in the browser, with nothing to install, and an automatic check explains any problem in plain
+              English before a change is accepted.
+            </p>
+            <p>
+              <a href={`${REPO_URL}/blob/main/docs/authoring-guide.md`}>Authoring guide</a>{' · '}
+              <a href={`${REPO_URL}/issues/new/choose`}>Propose a question</a>
+            </p>
+          </div>
+          <div class="content__file">
+            <div class="content__filename mono">q-pdr-0001.yaml</div>
+            <pre aria-label="Example question file"><code><span class="k">id:</span> q-pdr-0001
+<span class="k">tier:</span> resident
+<span class="k">pattern:</span> posterior-dominant-rhythm
+<span class="k">tracing:</span>
+  <span class="k">scenario:</span> awake-reactivity
+  <span class="k">seed:</span> 2101
+  <span class="k">montage:</span> longitudinal-bipolar
+<span class="k">takeaway:</span> "PDR: 8-13 Hz, occipital, blocks with eye opening."
+<span class="k">reviewed:</span> <span class="m">false</span>   <span class="c"># drafts are not published</span></code></pre>
+          </div>
+        </div>
+      </Window>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .desktop {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 20px;
+    padding-top: 20px;
+  }
+  .desktop__icons {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: center;
+  }
+  .desk-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 88px;
+    padding: 4px 2px;
+    color: var(--desk-ink);
+    text-decoration: none;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .desk-icon span {
+    padding: 1px 3px;
+  }
+  .desk-icon:hover span,
+  .desk-icon:focus-visible span {
+    background: var(--select-bg);
+    color: var(--select-ink);
+  }
+  .desk-icon:hover {
+    color: var(--desk-ink);
+  }
+  .desktop__windows {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .desktop__windows > :global(.dexwin) {
+    grid-column: 1 / -1;
+  }
+
+  /* Welcome */
+  .welcome__brand {
+    padding: 8px 0 12px;
+  }
+  .welcome__lede {
+    font-family: var(--font-display);
+    font-size: 19px;
+    line-height: 1.3;
+  }
+  .welcome__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 20px;
+  }
+  .welcome__specs dl {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+  }
+  .welcome__specs dl div {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 8px;
+  }
+  .welcome__specs dt {
+    color: var(--ink-2);
+  }
+  .welcome__specs dd {
+    margin: 0;
+  }
+
+  /* Sample tracing */
+  .sample__bar {
+    display: flex;
+    gap: 2px;
+    padding: 4px 4px 6px;
+  }
+  .sample__bar span {
+    padding: 3px 7px 2px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+    font: 11px / 1.2 var(--font-mono);
+  }
+  .sample__chart {
+    margin: 0 4px;
+    padding: 2px;
+    background: var(--viewer-bg);
+    box-shadow: var(--sunken);
+  }
+  .sample__svg {
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+  .g-minor {
+    fill: none;
+    stroke: var(--grid-minor);
+    stroke-width: 0.8;
+  }
+  .g-sec {
+    stroke: var(--grid-second);
+    stroke-width: 0.8;
+  }
+  .g-edge {
+    stroke: var(--lo);
+  }
+  .sample__label {
+    font: 14px var(--font-mono);
+  }
+  .sample__trace {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+  }
+  [data-theme='night'] .sample__trace {
+    filter: drop-shadow(0 0 2px var(--trace-glow));
+  }
+  .sample__mark-band {
+    fill: var(--mark-soft);
+  }
+  .sample__mark-tag {
+    fill: var(--mark);
+  }
+  .sample__mark-text {
+    font: 14px var(--font-mono);
+    fill: var(--on-mark);
+  }
+  .sample__sweep {
+    animation: sweep 2.4s steps(24) both;
+  }
+  @keyframes sweep {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .sample__mark {
+    animation: blink-in 0.4s 2.4s steps(2) both;
+  }
+  @keyframes blink-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sample__sweep,
+    .sample__mark {
+      animation: none;
+    }
+  }
+  .sample__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 8px 6px 4px;
+  }
+  .sample__foot p {
+    margin: 0;
+    max-width: 52ch;
+  }
+
+  /* Dex */
+  .dexwin__lede {
+    max-width: 80ch;
+  }
+  .dexwin__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+  }
+
+  /* Rules */
+  .rules__list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rules__list li {
+    display: grid;
+    grid-template-columns: 16px 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+  .tick {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  /* Content */
+  .content__grid {
+    display: grid;
+    gap: 12px;
+  }
+  .content__text p:last-child {
+    margin-bottom: 0;
+  }
+  .content__filename {
+    padding: 2px 6px;
+    background: var(--face-2);
+    box-shadow: var(--etched);
+  }
+  .content__file pre {
+    margin: 2px 0 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: var(--field);
+    box-shadow: var(--sunken);
+    font: 11px / 1.6 var(--font-mono);
+    color: var(--ink);
+  }
+  .content__file code {
+    font-size: 11px;
+  }
+  .content__file .k {
+    color: var(--link);
+  }
+  .content__file .m {
+    color: var(--mark);
+  }
+  .content__file .c {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 980px) {
+    .desktop {
+      grid-template-columns: 1fr;
+    }
+    .desktop__icons {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+    .desktop__windows {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

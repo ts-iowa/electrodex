@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import Window from '../../components/Window.astro';
+import { REPO_URL } from '../../lib/url';
+---
+
+<Base title="About" description="About Electrodex: purpose, disclaimer, where the tracings come from, review, privacy, licences and how to report a problem.">
+  <div class="about">
+    <Window title="About Electrodex" icon="about" level={1}>
+      <div class="doc prose">
+        <p>
+          Electrodex is a free, open-source EEG learning site for adult neurology residents and clinical
+          neurophysiology fellows. Every tracing is drawn in one shared viewer from a model of scalp sources, so you
+          practise reading a recording rather than memorising pictures of one.
+        </p>
+
+        <h2>For education only</h2>
+        <p>
+          Electrodex is <strong>not a medical device</strong>. It gives no clinical decision support and must not be used
+          to interpret a patient's EEG.
+        </p>
+
+        <h2>Where the tracings come from</h2>
+        <p>
+          Tracings are currently <strong>synthetic</strong>. The Electrodex signal engine generates them in your browser
+          from modelled scalp sources: background rhythms, sleep transients and, from Phase 1, normal variants. Every
+          montage is computed from the same referential data, so fields and phase reversals are consistent. Each tracing
+          comes from a seed, so the same example can be shown again exactly.
+        </p>
+        <p>
+          From Phase 1, short de-identified clips from openly licensed public datasets will be added, each with its
+          source and licence. No patient data from any institution is used.
+        </p>
+
+        <h2>Review</h2>
+        <p>
+          Every atlas page and quiz question lists its references, its author and a physician reviewer with a review
+          date. Unreviewed drafts are not published on this site. Terminology follows the ACNS guidelines and the IFCN
+          glossary.
+        </p>
+
+        <h2>Privacy</h2>
+        <p>
+          No accounts, cookies, analytics or third-party requests. Your settings and, from Phase 1, your progress stay in
+          your browser's local storage, and you can export and import them as a file.
+        </p>
+
+        <h2>Licences</h2>
+        <ul>
+          <li>Code: <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a>.</li>
+          <li>
+            Content (atlas pages, questions, explanations):
+            <a href={`${REPO_URL}/blob/main/LICENSE-content`}>CC BY-NC-SA 4.0</a>.
+          </li>
+          <li>Third-party data keeps its own licence, stated with each clip.</li>
+          <li>
+            Fonts: Departure Mono and Pixelify Sans (SIL Open Font License), served from this site. Running text uses
+            your system's Verdana or Tahoma.
+          </li>
+        </ul>
+
+        <h2>Report a problem or contribute</h2>
+        <p>
+          Found an error? <a href={`${REPO_URL}/issues/new/choose`}>Open an issue on GitHub</a>. To write or review
+          content, start with the <a href={`${REPO_URL}/blob/main/docs/authoring-guide.md`}>authoring guide</a>.
+        </p>
+      </div>
+    </Window>
+  </div>
+</Base>
+
+<style>
+  .about {
+    max-width: 900px;
+    padding-top: 20px;
+  }
+  .about h2:first-of-type {
+    margin-top: 28px;
+  }
+</style>

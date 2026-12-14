@@ -1,0 +1,64 @@
+# The Electrodex signal engine (for developers)
+
+The engine (`src/engine/`) generates synthetic EEG in the browser. It is pure TypeScript with no
+dependencies, runs in a Web Worker in the Reading Station, and runs at build time for the static art
+on the home page and Dex cards.
+
+## Model
+
+- **Electrodes** (`electrodes.ts`): the 19 scalp electrodes of the 10-20 system plus A1/A2, on a unit
+  sphere. ACNS names (T7/T8/P7/P8), with classic names (T3/T4/T5/T6) available for display.
+- **Fields** (`fields.ts`): a source's scalp field is a gain per electrode, usually a Gaussian
+  fall-off in angular distance from a centre (radial source) or a pair of opposite-sign lobes (dipole).
+- **Recording** (`synth.ts`): every electrode's referential potential (to an ideal common reference)
+  is the sum over sources of `field × signal`, plus sensor noise. All montages are linear combinations
+  of these, so every montage is consistent, including phase reversals.
+- **Timeline** (`timeline.ts`): a recording is a sequence of states (`awake-ec`, `awake-eo`, `drowsy`,
+  `n2`, `n3`). Generators read smoothed per-state gains and place events with state-dependent rates.
+- **Randomness** (`rng.ts`): one seed per recording. Each generator gets its own sub-stream
+  (`rng.fork(id)`), so adding or changing one generator never changes another's output.
+
+## Generators
+
+A generator implements `PatternGenerator` (`types.ts`):
+
+```ts
+export const myPattern: PatternGenerator<MyParams> = {
+  id: 'wicket-spikes',            // = Dex id where one exists
+  label: 'Wicket spikes',
+  description: '…',
+  kind: 'variant',
+  defaults: { /* tunable parameters */ },
+  generate(ctx, p) {
+    // build a waveform (µV), a field, then:
+    ctx.add(field, signal, startSample);
+    ctx.annotate({ start, end, pattern: 'wicket-spikes', label: 'Wicket spikes', electrodes: ['T7'] });
+  },
+};
+```
+
+Register it in `generators/index.ts`, add its id to `registry.json` (a test checks they agree), and
+use it in a scenario (`scenarios.ts`). Annotations drive the Reading Station's **Reveal** overlay and
+will drive quiz feedback.
+
+Current generators: 1/f background noise with mains interference, posterior dominant rhythm (with a
+reactivity parameter and an alpha-squeak hook), beta, theta, delta, vertex waves, sleep spindles,
+K-complexes, POSTS, eye blinks, slow roving eye movements and an EKG channel.
+
+## Display pipeline
+
+`pipeline.ts` applies a montage (`montage.ts`) and display filters (`filters.ts`: RBJ biquads, applied
+causally like clinical review software) to a recording. The worker (`worker.ts`) keeps the recording
+and returns filtered channel data as transferable arrays (`client.ts` is the main-thread wrapper).
+
+## Versioning
+
+`ENGINE_VERSION` in `synth.ts` (and `registry.json`) must be bumped whenever a change alters the
+samples produced for an existing scenario and seed. Question files record the version their tracing
+was reviewed with, and the content check flags questions whose tracing may have changed.
+
+## Tests
+
+`npm test` runs Vitest: filter responses, montage algebra (chain sums, reference independence,
+phase reversal), generator determinism and basic physiological plausibility (anterior-posterior
+gradient, PDR reactivity, sleep transients only in sleep).

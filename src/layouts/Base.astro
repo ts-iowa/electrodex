@@ -1,0 +1,192 @@
+---
+import '@fontsource/departure-mono/400.css';
+import '@fontsource/pixelify-sans/500.css';
+import '@fontsource/pixelify-sans/600.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import SkinSwitch from '../components/SkinSwitch.astro';
+import type { IconName } from '../lib/pixel-icons';
+import { REPO_URL, url } from '../lib/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Wide pages (the Reading Station) use the full window width. */
+  wide?: boolean;
+}
+
+const {
+  title,
+  description = 'Electrodex is a free EEG pattern atlas and quiz with a live, adjustable EEG viewer, for neurology residents and clinical neurophysiology fellows.',
+  wide = false,
+} = Astro.props;
+const fullTitle = title ? `${title} · Electrodex EEG` : 'Electrodex: EEG pattern atlas and quiz';
+const path = Astro.url.pathname;
+const nav: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: url('station/'), label: 'Reading Station', icon: 'station' },
+  { href: url('dex/'), label: 'The Dex', icon: 'dex' },
+  { href: url('about/'), label: 'About', icon: 'about' },
+];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-theme="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <meta name="theme-color" content="#d6d2c6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2b2f33" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <script is:inline>
+      (function () {
+        var t;
+        try { t = localStorage.getItem('electrodex:theme'); } catch (e) {}
+        // Earlier skin names.
+        if (t === 'paper') t = 'day';
+        if (t === 'reading-room') t = 'night';
+        if (t !== 'day' && t !== 'night') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+        }
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Electrodex',
+        alternateName: 'Electrodex EEG',
+        url: new URL(url(''), Astro.site).toString(),
+        description,
+        inLanguage: 'en',
+        audience: { '@type': 'EducationalAudience', educationalRole: 'Neurology residents and clinical neurophysiology fellows' },
+      })}
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="menubar">
+      <a href={url('')} class="menubar__home" aria-label="Electrodex home">
+        <Logo size={16} />
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          {
+            nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>
+                  <PixelIcon name={n.icon} size={16} />
+                  {n.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <SkinSwitch />
+    </header>
+    <main id="main" tabindex="-1" class:list={[wide ? 'main--wide' : 'wrap']}>
+      <slot />
+    </main>
+    <footer class="statusbar">
+      <p class="statusbar__cell statusbar__cell--grow">
+        <strong>For education only.</strong> Not a medical device; do not use it for clinical decisions. Tracings are
+        synthetic unless a page says otherwise.
+      </p>
+      <p class="statusbar__cell">Code MIT · Content CC BY-NC-SA 4.0</p>
+      <p class="statusbar__cell">No accounts, cookies or analytics</p>
+      <p class="statusbar__cell"><a href={REPO_URL}>Source on GitHub</a></p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .menubar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    min-height: 28px;
+    padding: 2px 6px;
+    background: var(--face);
+    box-shadow: inset 0 1px 0 var(--hi), inset 0 -1px 0 var(--lo), 0 1px 0 var(--lo2);
+  }
+  .menubar__home {
+    display: inline-flex;
+    padding: 3px 8px 3px 4px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  nav {
+    margin-right: auto;
+  }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  nav a:hover {
+    background: var(--select-bg);
+    color: var(--select-ink);
+  }
+  nav a[aria-current='page'] {
+    box-shadow: var(--pressed);
+    background: var(--face-2);
+    color: var(--ink);
+  }
+  .main--wide {
+    padding: 10px clamp(6px, 1vw, 12px) 0;
+  }
+  .statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 24px;
+    padding: 3px;
+    background: var(--face);
+    box-shadow: inset 0 1px 0 var(--hi), 0 -1px 0 var(--lo2);
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .statusbar__cell {
+    margin: 0;
+    padding: 3px 8px;
+    box-shadow: var(--etched);
+  }
+  .statusbar__cell--grow {
+    flex: 1 1 360px;
+  }
+  @media (max-width: 720px) {
+    nav a {
+      padding: 3px 6px;
+      font-size: 12px;
+    }
+    nav :global(.px-icon) {
+      display: none;
+    }
+  }
+</style>

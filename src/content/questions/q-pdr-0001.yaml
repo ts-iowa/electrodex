@@ -1,0 +1,66 @@
+# DRAFT: sample question in the Electrodex format. Not reviewed by a physician.
+id: q-pdr-0001
+version: 1
+tier: resident
+modes: [name-that-pattern, exam]
+pattern: posterior-dominant-rhythm
+atlas: posterior-dominant-rhythm
+
+tracing:
+  source: synthetic
+  scenario: awake-reactivity
+  seed: 2101
+  engine_version: 0.1.0
+  montage: longitudinal-bipolar
+  start: 12
+  timebase: 10
+
+stem: >-
+  A 34-year-old woman has a routine EEG after a single episode of syncope. The technologist
+  asks her to open and close her eyes during this page. What is the rhythm in the posterior
+  channels?
+
+choices:
+  - id: a
+    text: Posterior dominant rhythm
+    correct: true
+  - id: b
+    text: Mu rhythm
+    why_not: >-
+      Mu is central (C3/C4), arciform, and blocked by movement of the opposite hand, not by
+      eye opening.
+  - id: c
+    text: Alpha coma pattern
+    why_not: >-
+      Alpha coma occurs in unresponsive patients, is usually diffuse or frontal, and does not
+      react to eye opening.
+  - id: d
+    text: Lambda waves
+    why_not: >-
+      Lambda waves are sharp occipital transients seen with the eyes open while scanning a
+      picture; they are not a sustained rhythm that blocks with eye opening.
+
+takeaway: "PDR: 8–13 Hz, occipital maximum, waxes and wanes, attenuates with eye opening."
+
+explanation: >-
+  The rhythm is at about 10 Hz, maximal in the P–O channels of both chains, falls off toward
+  the front of the head, and attenuates when the eyes open at 15 s before returning on eye closure at 21 s.
+  Frequency, field and reactivity together identify the posterior dominant rhythm.
+
+reveal:
+  - start: 12
+    end: 15
+    label: "PDR, eyes closed"
+    channels: [P7-O1, P3-O1, P4-O2, P8-O2]
+  - start: 15
+    end: 21
+    label: "Attenuates with eyes open"
+    channels: [P7-O1, P3-O1, P4-O2, P8-O2]
+
+references:
+  - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. PMID: 30214992."
+
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

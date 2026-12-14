@@ -1,0 +1,211 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DexCard from '../../components/dex/DexCard.astro';
+import Window from '../../components/Window.astro';
+import { dexEntry, entryNumber, SIGNIFICANCE_LABEL } from '../../lib/dex';
+import { reportUrl, SHOW_DRAFTS, url } from '../../lib/url';
+import { getMontage } from '../../engine/montage';
+import { getScenario } from '../../engine/scenarios';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('atlas');
+  // Unreviewed drafts are only built when drafts are shown (dev server or PUBLIC_SHOW_DRAFTS=true).
+  return pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p) => ({ params: { id: p.data.id }, props: { page: p } }));
+}
+
+const { page } = Astro.props;
+const d = page.data;
+const entry = dexEntry(d.id)!;
+const { Content } = await render(page);
+const states = Array.isArray(d.stats.state) ? d.stats.state.join(', ') : d.stats.state;
+const rivals = d.confused_with.map((id) => dexEntry(id)).filter((e) => !!e);
+const stationLink = (ex: (typeof d.examples)[number]) => {
+  const q = new URLSearchParams({ scenario: ex.scenario, seed: String(ex.seed), montage: ex.montage ?? 'longitudinal-bipolar', t: String(ex.start ?? 0) });
+  return `${url('station/')}?${q}`;
+};
+---
+
+<Base title={d.title} description={d.summary}>
+  <div class="atlas">
+    <Window title={d.title} icon="dex" level={1} tag={`${entryNumber(entry)} · ${entry.code}`}>
+      <Fragment slot="menu">
+        <nav class="atlas__address" aria-label="Breadcrumb">
+          <span class="atlas__address-label">Location:</span>
+          <span class="atlas__address-field mono">
+            <a href={url('dex/')}>The Dex</a> \ {entryNumber(entry)} {entry.code}
+          </span>
+        </nav>
+      </Fragment>
+
+      {
+        !d.reviewed && (
+          <div class="note" role="note">
+            <div>
+              <strong>Unreviewed draft. Do not study from this page.</strong> A physician reviewer has not checked it
+              yet. It appears only in development builds and is not published until it is signed off.
+            </div>
+          </div>
+        )
+      }
+
+      <div class="atlas__grid">
+        <div class="atlas__main">
+          <div class="doc">
+            <p class="atlas__summary">{d.summary}</p>
+            <fieldset class="group atlas__examples">
+              <legend>Live examples</legend>
+              <ul>
+                {
+                  d.examples.map((ex) => (
+                    <li>
+                      <span class="mono atlas__example-meta">
+                        {getMontage(ex.montage ?? 'longitudinal-bipolar').short} · {getScenario(ex.scenario).label} · seed {ex.seed} · {ex.start ?? 0} s
+                      </span>
+                      <span>{ex.caption}</span>
+                      <a class="btn" href={stationLink(ex)}>Open in the Reading Station</a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </fieldset>
+            <div class="prose">
+              <Content />
+            </div>
+          </div>
+        </div>
+
+        <aside class="atlas__side">
+          <fieldset class="group">
+            <legend>Properties</legend>
+            <dl class="props">
+              <div><dt>Class</dt><dd>{SIGNIFICANCE_LABEL[d.significance]}</dd></div>
+              <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
+              <div><dt>Location</dt><dd>{d.stats.location}</dd></div>
+              <div><dt>State</dt><dd>{states}</dd></div>
+              <div><dt>Age</dt><dd>{d.stats.age}</dd></div>
+              <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
+            </dl>
+          </fieldset>
+          {
+            rivals.length > 0 && (
+              <fieldset class="group atlas__rivals">
+                <legend>Often confused with</legend>
+                {rivals.map((r) => <DexCard entry={r!} compact />)}
+              </fieldset>
+            )
+          }
+          <fieldset class="group atlas__refs">
+            <legend>References</legend>
+            <ol>{d.references.map((r) => <li>{r}</li>)}</ol>
+          </fieldset>
+          <fieldset class="group atlas__credits">
+            <legend>Credits</legend>
+            <dl class="props">
+              <div><dt>Author</dt><dd>{d.author}</dd></div>
+              <div><dt>Reviewer</dt><dd>{d.reviewed ? `${d.reviewer} (${String(d.review_date)})` : 'Not yet reviewed'}</dd></div>
+            </dl>
+            <a class="btn" href={reportUrl('atlas', d.id, d.title)}>Report a problem…</a>
+          </fieldset>
+        </aside>
+      </div>
+
+      <Fragment slot="status">
+        <span>{d.reviewed ? 'Reviewed' : 'Draft'}</span>
+        <span class="grow">{SIGNIFICANCE_LABEL[d.significance]}</span>
+        <span>{d.examples.length} live {d.examples.length === 1 ? 'example' : 'examples'}</span>
+      </Fragment>
+    </Window>
+  </div>
+</Base>
+
+<style>
+  .atlas {
+    padding-top: 20px;
+  }
+  .atlas__address {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 1px 4px 2px;
+  }
+  .atlas__address-field {
+    flex: 1;
+    padding: 4px 6px 3px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+  }
+  .atlas__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 14px;
+    align-items: start;
+  }
+  .atlas__summary {
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 1.35;
+    max-width: 60ch;
+  }
+  .atlas__examples {
+    margin: 8px 0 18px;
+    background: var(--face);
+  }
+  .atlas__examples ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .atlas__examples li {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+  }
+  .atlas__example-meta {
+    color: var(--ink-2);
+  }
+  .atlas__side {
+    display: grid;
+    gap: 16px;
+    padding-top: 8px;
+  }
+  .props {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+  }
+  .props div {
+    display: grid;
+    grid-template-columns: 82px 1fr;
+    gap: 8px;
+  }
+  .props dt {
+    color: var(--ink-2);
+  }
+  .props dd {
+    margin: 0;
+  }
+  .atlas__rivals {
+    display: grid;
+    gap: 8px;
+  }
+  .atlas__refs ol {
+    margin: 0;
+    padding-left: 1.4em;
+    font-size: 12px;
+  }
+  .atlas__refs li + li {
+    margin-top: 6px;
+  }
+  .atlas__credits .btn {
+    margin-top: 10px;
+  }
+  @media (max-width: 900px) {
+    .atlas__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

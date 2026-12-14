@@ -1,0 +1,152 @@
+---
+import { entryNumber, SIGNIFICANCE_LABEL, type DexEntry } from '../../lib/dex';
+import { dexPortrait } from '../../lib/trace-art';
+
+interface Props {
+  entry: DexEntry;
+  /** Link target when an atlas page exists. */
+  href?: string;
+  /** Draft = the page exists but is not reviewed yet. */
+  status?: 'logged' | 'unlogged' | 'draft' | 'locked';
+  compact?: boolean;
+}
+
+const { entry, href, status = 'unlogged', compact = false } = Astro.props;
+const portrait = status === 'locked' ? null : dexPortrait(entry);
+const Tag = href ? 'a' : 'article';
+const STATUS_TEXT = { logged: 'Logged', unlogged: 'Unlogged', draft: 'Draft, in review', locked: 'Locked' } as const;
+---
+
+<Tag
+  class:list={['dex-card', `is-${status}`, `sig-${entry.significance}`, { 'is-compact': compact }]}
+  href={href}
+  aria-label={`${entryNumber(entry)} ${entry.name}, ${SIGNIFICANCE_LABEL[entry.significance]}${status === 'draft' ? ', draft awaiting review' : status === 'unlogged' ? ', not yet logged' : ''}`}
+>
+  <header class="dex-card__head">
+    <span class="dex-card__num">{entryNumber(entry)}</span>
+    <span class="dex-card__code">{entry.code}</span>
+    <span class="dex-card__sig">{SIGNIFICANCE_LABEL[entry.significance]}</span>
+  </header>
+  <div class="dex-card__portrait" aria-hidden="true">
+    {
+      portrait ? (
+        <svg viewBox="0 0 280 72" preserveAspectRatio="none">
+          <path d={portrait} />
+        </svg>
+      ) : (
+        <span class="dex-card__placeholder">{status === 'locked' ? 'Opens later' : 'No portrait yet'}</span>
+      )
+    }
+  </div>
+  <h3 class="dex-card__name">{entry.name}</h3>
+  <footer class="dex-card__foot">
+    {status === 'draft' ? <span class="badge badge--draft">Draft, in review</span> : <span class="dex-card__status">{STATUS_TEXT[status]}</span>}
+  </footer>
+</Tag>
+
+<style>
+  .dex-card {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 6px;
+    padding: 3px 3px 6px;
+    background: var(--face);
+    box-shadow: var(--raised);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .dex-card__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 5px;
+    background: var(--face-2);
+    box-shadow: var(--etched);
+    font: 11px / 1 var(--font-mono);
+  }
+  a.dex-card:hover .dex-card__head,
+  a.dex-card:focus-visible .dex-card__head {
+    background: var(--title-bg);
+    color: var(--title-ink);
+    box-shadow: none;
+  }
+  a.dex-card:hover {
+    color: var(--ink);
+  }
+  .dex-card__num {
+    color: inherit;
+  }
+  .dex-card__sig {
+    margin-left: auto;
+    text-transform: uppercase;
+  }
+  .dex-card__portrait {
+    position: relative;
+    height: 72px;
+    margin: 0 3px;
+    background-color: var(--viewer-bg);
+    background-image:
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-second) 1px, transparent 1px);
+    background-size: 100% 18px, 14px 100%, 70px 100%;
+    box-shadow: var(--sunken);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .dex-card__portrait svg {
+    position: absolute;
+    inset: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
+  }
+  .dex-card__portrait path {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  [data-theme='night'] .dex-card__portrait path {
+    filter: drop-shadow(0 0 1.5px var(--trace-glow));
+  }
+  .dex-card__placeholder {
+    position: relative;
+    padding: 3px 5px;
+    background: var(--viewer-bg);
+    font: 11px / 1 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--trace);
+  }
+  .dex-card__name {
+    margin: 2px 6px 0;
+    font: 700 13px / 1.25 var(--font-ui);
+  }
+  .dex-card__foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 6px;
+  }
+  .dex-card__status {
+    font: 11px / 1 var(--font-mono);
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  /* Unlogged: the portrait is a faint dotted outline until the pattern is identified. */
+  .is-unlogged .dex-card__portrait path {
+    stroke-dasharray: 2 2;
+    opacity: 0.55;
+  }
+  /* Locked: greyed and embossed, like a disabled control. */
+  .is-locked .dex-card__name,
+  .is-locked .dex-card__status,
+  .is-locked .dex-card__head {
+    color: var(--ink-off);
+    text-shadow: 1px 1px 0 var(--hi);
+  }
+  .is-compact .dex-card__portrait {
+    height: 56px;
+  }
+</style>
