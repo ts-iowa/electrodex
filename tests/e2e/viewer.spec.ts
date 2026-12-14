@@ -34,9 +34,9 @@ test.describe('Reading Station smoke test', () => {
     await expect(page.getByRole('button', { name: /^O1-A1/ })).toBeVisible();
 
     // Sensitivity and paging shortcuts.
-    await expect(page.getByTestId('sensitivity')).toContainText('7');
+    await expect(page.getByTestId('sensitivity')).toHaveValue('7');
     await page.locator('body').press('ArrowUp');
-    await expect(page.getByTestId('sensitivity')).toContainText('5');
+    await expect(page.getByTestId('sensitivity')).toHaveValue('5');
     await expect(page.getByTestId('page-position')).toContainText('1/');
     await page.locator('body').press('ArrowRight');
     await expect(page.getByTestId('page-position')).toContainText('2/');
@@ -129,7 +129,7 @@ test.describe('Reading Station smoke test', () => {
   test('opens at 15 s per page by default', async ({ page }) => {
     await page.goto('station/?scenario=awake-reactivity&seed=7&t=30');
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
-    await expect(page.getByRole('radiogroup', { name: 'Timebase' }).getByRole('radio', { name: '15s' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radiogroup', { name: 'Display time' }).getByRole('radio', { name: '15s' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('page-position')).toContainText('3/8 · 0:30–0:45');
   });
 

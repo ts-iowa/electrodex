@@ -43,6 +43,8 @@ import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/
 
 export const SENSITIVITIES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100];
 export const TIMEBASES = [10, 15, 20, 30];
+/** Paper speeds (mm/s): the page then holds as many seconds as fit the tracing's width. */
+export const SPEEDS = [15, 30, 60];
 
 interface Settings {
   scenario: string;
@@ -50,6 +52,10 @@ interface Settings {
   montage: string;
   sensitivity: number;
   timebase: number;
+  /** Timebase as paper speed (mm/s) instead of seconds per page. */
+  paperMode: boolean;
+  /** mm/s, used when paperMode is on. */
+  speed: number;
   filters: FilterSettings;
   labels: LabelStyle;
   reveal: boolean;
@@ -66,6 +72,8 @@ const DEFAULTS: Settings = {
   montage: 'longitudinal-bipolar',
   sensitivity: 7,
   timebase: 15,
+  paperMode: false,
+  speed: 30,
   filters: { lff: 1, hff: 70, notch: 0 },
   labels: 'acns',
   reveal: false,
@@ -78,24 +86,27 @@ const STORE = 'electrodex:station';
 /** Bump when a default changes, so saved copies of the old default are not kept. */
 const STORE_VERSION = 2;
 
-function loadSettings(): { s: Settings; page: number } {
+function loadSettings(): { s: Settings; t: number } {
   let s = { ...DEFAULTS, filters: { ...DEFAULTS.filters } };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
     // Version 1 saved the old 10 s timebase default; keep the rest of those preferences.
-    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid'];
+    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid', 'paperMode', 'speed'];
     if (saved.v === STORE_VERSION) keys.push('timebase');
     s = { ...s, ...pick(saved, keys) };
     if (saved.filters) s.filters = { ...s.filters, ...saved.filters };
   } catch {}
+  // The dropdowns can only show listed values.
+  if (!SENSITIVITIES.includes(s.sensitivity)) s.sensitivity = DEFAULTS.sensitivity;
+  if (!TIMEBASES.includes(s.timebase)) s.timebase = DEFAULTS.timebase;
+  if (!SPEEDS.includes(s.speed)) s.speed = DEFAULTS.speed;
   // Deep links (for teaching conferences) override saved preferences.
   const q = new URLSearchParams(location.search);
   if (q.get('scenario') && SCENARIOS.some((x) => x.id === q.get('scenario'))) s.scenario = q.get('scenario')!;
   if (q.get('seed') && /^\d+$/.test(q.get('seed')!)) s.seed = Number(q.get('seed'));
   if (q.get('montage') && MONTAGES.some((m) => m.id === q.get('montage'))) s.montage = q.get('montage')!;
   const t = Number(q.get('t'));
-  const page = Number.isFinite(t) && t > 0 ? Math.floor(t / s.timebase) : 0;
-  return { s, page };
+  return { s, t: Number.isFinite(t) && t > 0 ? t : 0 };
 }
 
 function pick<T extends object>(o: any, keys: (keyof T)[]): Partial<T> {
@@ -110,7 +121,9 @@ const hz = (v: number) => (v === 0 ? 'Off' : `${v} Hz`);
 export default function ReadingStation() {
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
-  const [page, setPage] = useState(0);
+  // A time (s) on the page being read: the page shown is the one containing it, so a new page
+  // length (timebase, paper speed, window width) keeps the reader at the same place.
+  const [anchor, setAnchor] = useState(0);
   const [info, setInfo] = useState<RecordingInfo | null>(null);
   const [derived, setDerived] = useState<Derived | null>(null);
   const [busy, setBusy] = useState(true);
@@ -159,9 +172,9 @@ export default function ReadingStation() {
     try {
       setLayouts(readLayouts(localStorage.getItem(LAYOUT_KEY)));
     } catch {}
-    const { s: loaded, page: p } = loadSettings();
+    const { s: loaded, t } = loadSettings();
     setSettings(loaded);
-    setPage(p);
+    setAnchor(t);
     client.current = new SignalClient();
     setReady(true);
     const onTheme = () => setThemeTick((x) => x + 1);
@@ -198,16 +211,14 @@ export default function ReadingStation() {
     (exact ?? bar.querySelector<HTMLButtonElement>('button:not(:disabled)'))?.focus();
   }, [layouts]);
 
-  // Persist display preferences; keep the URL shareable.
+  // Persist display preferences.
   useEffect(() => {
     if (!ready) return;
     try {
       const { scenario: _a, seed: _b, ...prefs } = s;
       localStorage.setItem(STORE, JSON.stringify({ ...prefs, v: STORE_VERSION }));
     } catch {}
-    const q = new URLSearchParams({ scenario: s.scenario, seed: String(s.seed), montage: s.montage, t: String(page * s.timebase) });
-    history.replaceState(null, '', `${location.pathname}?${q}`);
-  }, [ready, s, page]);
+  }, [ready, s]);
 
   // Generate the recording when scenario or seed changes.
   useEffect(() => {
@@ -285,9 +296,18 @@ export default function ReadingStation() {
 
   /* ---------- derived values ---------- */
   const duration = info ? info.n / info.fs : 0;
-  const pages = Math.max(1, Math.ceil(duration / s.timebase - 1e-9));
-  const safePage = Math.min(page, pages - 1);
-  const t0 = safePage * s.timebase;
+  // Seconds per page: chosen directly, or as many as fit the tracing's width at the paper speed.
+  const secs = s.paperMode ? size.w / (s.speed * PX_PER_MM) : s.timebase;
+  const pages = Math.max(1, Math.ceil(duration / secs - 1e-9));
+  const safePage = Math.min(Math.floor(anchor / secs + 1e-9), pages - 1);
+  const t0 = safePage * secs;
+
+  // Keep the URL shareable (t = page start, which reopens this page).
+  useEffect(() => {
+    if (!ready) return;
+    const q = new URLSearchParams({ scenario: s.scenario, seed: String(s.seed), montage: s.montage, t: String(Math.ceil(t0 * 100 - 1e-6) / 100) });
+    history.replaceState(null, '', `${location.pathname}?${q}`);
+  }, [ready, s.scenario, s.seed, s.montage, t0]);
   const channels = derived?.channels ?? [];
   const layout: Layout = useMemo(() => layoutRows(channels, size.w, size.h), [channels, size.w, size.h]);
   // Wall-clock start: the scenario's start time on the day the recording is viewed.
@@ -333,10 +353,10 @@ export default function ReadingStation() {
     () =>
       info && s.reveal
         ? info.segments
-            .filter((g) => g.end > t0 && g.start < t0 + s.timebase)
+            .filter((g) => g.end > t0 && g.start < t0 + secs)
             .map((g) => ({ start: g.start, end: g.end, label: STATE_LABELS[g.state] }))
         : null,
-    [info, s.reveal, t0, s.timebase],
+    [info, s.reveal, t0, secs],
   );
 
   /* ---------- drawing ---------- */
@@ -349,7 +369,7 @@ export default function ReadingStation() {
         data: derived.data,
         fs: info.fs,
         t0,
-        seconds: s.timebase,
+        seconds: secs,
         sensitivity: s.sensitivity,
         highlight: highlightRows,
         annotations: s.reveal ? revealAnnotations : null,
@@ -361,17 +381,17 @@ export default function ReadingStation() {
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, themeTick]);
+  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
     if (!cv) return;
-    const px = (t: number) => ((t - t0) / s.timebase) * layout.width;
+    const px = (t: number) => ((t - t0) / secs) * layout.width;
     drawCursor(cv, layout, cursor ? cursor.x : null, box ? { x0: px(box.ta), x1: px(box.tb), y0: box.ya, y1: box.yb } : null);
-  }, [cursor, layout, themeTick, box, t0, s.timebase]);
+  }, [cursor, layout, themeTick, box, t0, secs]);
 
   // A measurement belongs to one page and montage.
-  useEffect(() => setBox(null), [t0, s.montage, s.timebase]);
+  useEffect(() => setBox(null), [t0, s.montage, secs]);
 
   /* ---------- head-map field at the cursor ---------- */
   const field = useMemo(() => {
@@ -392,8 +412,8 @@ export default function ReadingStation() {
   /* ---------- interaction ---------- */
   const goPage = (p: number) => {
     const np = Math.max(0, Math.min(pages - 1, p));
-    setPage(np);
-    setAnnounce(`Page ${np + 1} of ${pages}, ${fmt(np * s.timebase)} to ${fmt(Math.min(duration, (np + 1) * s.timebase))}`);
+    setAnchor(np * secs);
+    setAnnounce(`Page ${np + 1} of ${pages}, ${fmt(np * secs)} to ${fmt(Math.min(duration, (np + 1) * secs))}`);
   };
 
   const cycleMontage = (dir: 1 | -1) => {
@@ -410,16 +430,47 @@ export default function ReadingStation() {
     update({ sensitivity: SENSITIVITIES[j] }, `Sensitivity ${SENSITIVITIES[j]} microvolts per millimetre`);
   };
 
-  const setTimebase = (tb: number) => {
-    const center = t0;
-    update({ timebase: tb }, `Timebase ${tb} seconds per page`);
-    setPage(Math.floor(center / tb));
+  const setSensitivity = (v: number) => update({ sensitivity: v }, `Sensitivity ${v} microvolts per millimetre`);
+
+  // Only the page length changes: the page shown is still the one holding the anchor.
+  const setTimebase = (tb: number) => (update({ timebase: tb, paperMode: false }, `Timebase ${tb} seconds per page`));
+  const setSpeed = (v: number) => (update({ speed: v, paperMode: true }, `Paper speed ${v} millimetres per second`));
+  const setPaperMode = (on: boolean) => (
+    update({ paperMode: on }, on ? `Paper speed ${s.speed} millimetres per second` : `Timebase ${s.timebase} seconds per page`)
+  );
+  const cycleTimebase = (dir: 1 | -1) => {
+    const list = s.paperMode ? SPEEDS : TIMEBASES;
+    const i = list.indexOf(s.paperMode ? s.speed : s.timebase);
+    const v = list[(i + dir + list.length) % list.length];
+    s.paperMode ? setSpeed(v) : setTimebase(v);
+  };
+
+  // Mouse choices in a toolbar dropdown hand the keyboard back to the tracing, so ← → ↑ ↓
+  // page and change gain again; a dropdown reached with Tab keeps focus for the keyboard.
+  const pointerChoice = useRef(false);
+  useEffect(() => {
+    const down = () => (pointerChoice.current = true);
+    const key = () => (pointerChoice.current = false);
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, []);
+  const chose = (e: Event) => {
+    const el = e.currentTarget as HTMLSelectElement;
+    if (pointerChoice.current) el.blur();
+    return el.value;
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      // In a dropdown, ↑ ↓ pick an option but ← → still turn the page.
+      const pagingKey = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+      if (target?.tagName === 'SELECT' && !pagingKey) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (target?.closest?.('[role="menubar"]')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       let handled = true;
@@ -455,11 +506,13 @@ export default function ReadingStation() {
           cycleMontage(-1);
           break;
         case 't':
-        case 'T': {
-          const i = TIMEBASES.indexOf(s.timebase);
-          setTimebase(TIMEBASES[(i + (e.key === 'T' ? -1 : 1) + TIMEBASES.length) % TIMEBASES.length]);
+        case 'T':
+          cycleTimebase(e.key === 'T' ? -1 : 1);
           break;
-        }
+        case 'p':
+        case 'P':
+          setPaperMode(!s.paperMode);
+          break;
         case 'r':
         case 'R':
           update({ reveal: !s.reveal }, s.reveal ? 'Reveal off' : 'Reveal on');
@@ -515,7 +568,7 @@ export default function ReadingStation() {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
     const y = Math.max(RULER_H, Math.min(r.height, e.clientY - r.top));
-    return { x, y, t: Math.min(duration, Math.max(0, t0 + (x / r.width) * s.timebase)) };
+    return { x, y, t: Math.min(duration, Math.max(0, t0 + (x / r.width) * secs)) };
   };
   const onPlotDown = (e: PointerEvent) => {
     if (e.button !== 0 || !(measureMode || e.shiftKey) || !derived) return;
@@ -531,7 +584,7 @@ export default function ReadingStation() {
     setBoxDrag(false);
     suppressClick.current = true;
     // A click without a drag clears the box.
-    setBox((b) => (b && Math.abs(b.tb - b.ta) * (layout.width / s.timebase) < 4 && Math.abs(b.yb - b.ya) < 4 ? null : b));
+    setBox((b) => (b && Math.abs(b.tb - b.ta) * (layout.width / secs) < 4 && Math.abs(b.yb - b.ya) < 4 ? null : b));
   };
 
   const onPlotMove = (e: PointerEvent) => {
@@ -539,7 +592,7 @@ export default function ReadingStation() {
     const r = el.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    const t = t0 + (x / r.width) * s.timebase;
+    const t = t0 + (x / r.width) * secs;
     setCursor({ x, t: Math.min(duration - 1 / 256, Math.max(0, t)) });
     if (boxDrag) {
       const p = plotPoint(e);
@@ -586,13 +639,13 @@ export default function ReadingStation() {
     return v === undefined ? null : v;
   }, [cursor, activeRow, derived, info]);
 
-  const pageState = stateAt(t0 + s.timebase / 2);
+  const pageState = stateAt(t0 + secs / 2);
   const cursorState = cursor ? stateAt(cursor.t) : null;
   const montage = MONTAGES.find((m) => m.id === s.montage)!;
   const scenario = SCENARIOS.find((x) => x.id === s.scenario)!;
-  const onPage = revealAnnotations.filter((a) => a.end > t0 && a.start < t0 + s.timebase);
+  const onPage = revealAnnotations.filter((a) => a.end > t0 && a.start < t0 + secs);
   const description = info
-    ? `EEG tracing, ${montage.label}, page ${safePage + 1} of ${pages}, ${fmt(t0)} to ${fmt(Math.min(duration, t0 + s.timebase))}. ` +
+    ? `EEG tracing, ${montage.label}, page ${safePage + 1} of ${pages}, ${fmt(t0)} to ${fmt(Math.min(duration, t0 + secs))}. ` +
       (s.reveal && pageState ? `Stage: ${STATE_LABELS[pageState]}. ` : '') +
       `Sensitivity ${s.sensitivity} µV/mm, ` +
       `filters LFF ${hz(s.filters.lff)}, HFF ${hz(s.filters.hff)}, notch ${hz(s.filters.notch)}.` +
@@ -604,7 +657,7 @@ export default function ReadingStation() {
   const mapIn2 = hiChannel?.input2 ?? [];
   const scaleBarUv = s.sensitivity * 7; // 7 mm bar
 
-  const newExample = () => (update({ seed: Math.floor(Math.random() * 1e6) }, 'New example generated'), setPage(0));
+  const newExample = () => (update({ seed: Math.floor(Math.random() * 1e6) }, 'New example generated'), setAnchor(0));
   const copyLink = () => {
     navigator.clipboard?.writeText(location.href).then(
       () => setAnnounce('Link to this page copied'),
@@ -626,7 +679,7 @@ export default function ReadingStation() {
             kind: 'radio' as const,
             label: x.label,
             checked: x.id === s.scenario,
-            onSelect: () => (update({ scenario: x.id }), setPage(0)),
+            onSelect: () => (update({ scenario: x.id }), setAnchor(0)),
           })),
         },
         { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
@@ -694,13 +747,23 @@ export default function ReadingStation() {
           })),
         },
         {
-          label: 'Timebase',
+          label: 'Display time',
           items: TIMEBASES.map((tb) => ({
             kind: 'radio' as const,
             label: `${tb} s per page`,
-            checked: tb === s.timebase,
-            shortcut: tb === s.timebase ? 'T' : undefined,
+            checked: !s.paperMode && tb === s.timebase,
+            shortcut: !s.paperMode && tb === s.timebase ? 'T' : undefined,
             onSelect: () => setTimebase(tb),
+          })),
+        },
+        {
+          label: 'Paper speed',
+          items: SPEEDS.map((v) => ({
+            kind: 'radio' as const,
+            label: `${v} mm/s`,
+            checked: s.paperMode && v === s.speed,
+            shortcut: s.paperMode && v === s.speed ? 'T' : undefined,
+            onSelect: () => setSpeed(v),
           })),
         },
         {
@@ -855,12 +918,12 @@ export default function ReadingStation() {
         spec={info?.spectrogram ?? null}
         duration={duration}
         t0={t0}
-        seconds={s.timebase}
+        seconds={secs}
         clockStart={clockStart}
         themeTick={themeTick}
         mode={L.fft}
         onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT spectrogram: global' : 'FFT spectrogram: hemispheric')}
-        onSeek={(t) => goPage(Math.floor(t / s.timebase))}
+        onSeek={(t) => goPage(Math.floor(t / secs))}
       />
     );
   const renderDock = (dock: Dock) => {
@@ -929,7 +992,7 @@ export default function ReadingStation() {
               ◀
             </button>
             <output class="tb-readout pager__pos" data-testid="page-position">
-              {safePage + 1}/{pages} · {fmt(t0)}–{fmt(Math.min(duration, t0 + s.timebase))}
+              {safePage + 1}/{pages} · {fmt(t0)}–{fmt(Math.min(duration, t0 + secs))}
             </output>
             <button type="button" class="btn tb" onClick={() => goPage(safePage + 1)} disabled={safePage >= pages - 1} aria-label="Next page">
               ▶
@@ -938,7 +1001,7 @@ export default function ReadingStation() {
           <div class="recording">
             <label class="tb-select">
               <span>Recording</span>
-              <select value={s.scenario} onChange={(e) => (update({ scenario: (e.target as HTMLSelectElement).value }), setPage(0))}>
+              <select value={s.scenario} onChange={(e) => (update({ scenario: chose(e) }), setAnchor(0))}>
                 {SCENARIOS.map((x) => (
                   <option value={x.id}>{x.label}</option>
                 ))}
@@ -984,23 +1047,27 @@ export default function ReadingStation() {
 
         <span class="tb-sep" aria-hidden="true" />
 
-        <div class="tb-group tb-stepper" role="group" aria-label="Sensitivity">
-          <button type="button" class="btn tb" aria-label="Decrease gain (more µV per mm)" onClick={() => stepSensitivity(-1)} disabled={s.sensitivity === SENSITIVITIES.at(-1)}>
-            −
-          </button>
-          <output class="tb-readout" aria-live="off" data-testid="sensitivity">
-            {s.sensitivity} µV/mm
-          </output>
-          <button type="button" class="btn tb" aria-label="Increase gain (fewer µV per mm)" onClick={() => stepSensitivity(1)} disabled={s.sensitivity === SENSITIVITIES[0]}>
-            +
-          </button>
-        </div>
+        <label class="tb-select" title="Sensitivity (↑ / ↓): lower µV/mm is more gain">
+          <span>Sens</span>
+          <select data-testid="sensitivity" aria-label="Sensitivity" value={s.sensitivity} onChange={(e) => setSensitivity(Number(chose(e)))}>
+            {SENSITIVITIES.map((v) => (
+              <option value={v}>{v} µV/mm</option>
+            ))}
+          </select>
+        </label>
 
         <span class="tb-sep" aria-hidden="true" />
 
-        <div class="tb-group" role="radiogroup" aria-label="Timebase">
+        <div class="tb-group" role="radiogroup" aria-label="Display time">
           {TIMEBASES.map((tb) => (
-            <button type="button" class="btn tb" role="radio" aria-checked={tb === s.timebase} onClick={() => setTimebase(tb)} title={`${tb} seconds per page`}>
+            <button
+              type="button"
+              class="btn tb"
+              role="radio"
+              aria-checked={!s.paperMode && tb === s.timebase}
+              onClick={() => setTimebase(tb)}
+              title={`${tb} seconds per page (T)`}
+            >
               {tb}s
             </button>
           ))}
@@ -1008,9 +1075,28 @@ export default function ReadingStation() {
 
         <span class="tb-sep" aria-hidden="true" />
 
+        <div class="tb-group" role="radiogroup" aria-label="Paper speed">
+          {SPEEDS.map((v) => (
+            <button
+              type="button"
+              class="btn tb"
+              role="radio"
+              aria-checked={s.paperMode && v === s.speed}
+              onClick={() => setSpeed(v)}
+              title={`${v} mm/s: the page holds as many seconds as fit the tracing's width${s.paperMode && v === s.speed ? ` (${secs.toFixed(1)} s now)` : ''}`}
+            >
+              {v}
+              <span class="visually-hidden"> mm/s</span>
+            </button>
+          ))}
+          <span class="tb-unit" aria-hidden="true">mm/s</span>
+        </div>
+
+        <span class="tb-sep" aria-hidden="true" />
+
         <label class="tb-select">
           <span>LFF</span>
-          <select value={s.filters.lff} onChange={(e) => setFilter({ lff: Number((e.target as HTMLSelectElement).value) })}>
+          <select value={s.filters.lff} onChange={(e) => setFilter({ lff: Number(chose(e)) })}>
             {LFF_OPTIONS.map((v) => (
               <option value={v}>{hz(v)}</option>
             ))}
@@ -1018,7 +1104,7 @@ export default function ReadingStation() {
         </label>
         <label class="tb-select">
           <span>HFF</span>
-          <select value={s.filters.hff} onChange={(e) => setFilter({ hff: Number((e.target as HTMLSelectElement).value) })}>
+          <select value={s.filters.hff} onChange={(e) => setFilter({ hff: Number(chose(e)) })}>
             {HFF_OPTIONS.map((v) => (
               <option value={v}>{hz(v)}</option>
             ))}
@@ -1026,7 +1112,7 @@ export default function ReadingStation() {
         </label>
         <label class="tb-select">
           <span>Notch</span>
-          <select value={s.filters.notch} onChange={(e) => setFilter({ notch: Number((e.target as HTMLSelectElement).value) })}>
+          <select value={s.filters.notch} onChange={(e) => setFilter({ notch: Number(chose(e)) })}>
             {NOTCH_OPTIONS.map((v) => (
               <option value={v}>{hz(v)}</option>
             ))}
@@ -1142,8 +1228,8 @@ export default function ReadingStation() {
             {measured && box && !boxDrag && (
               <MeasureReadout
                 rows={measured.map((m) => ({ ...m, label: relabel(channels[m.ci].label, s.labels) }))}
-                x={((Math.max(box.ta, box.tb) - t0) / s.timebase) * layout.width}
-                xLeft={((Math.min(box.ta, box.tb) - t0) / s.timebase) * layout.width}
+                x={((Math.max(box.ta, box.tb) - t0) / secs) * layout.width}
+                xLeft={((Math.min(box.ta, box.tb) - t0) / secs) * layout.width}
                 y={Math.min(box.ya, box.yb)}
                 width={layout.width}
                 height={layout.height}
@@ -1229,7 +1315,8 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['↑ or +', 'Increase gain (lower µV/mm)'],
     ['↓ or −', 'Decrease gain (higher µV/mm)'],
     ['M / Shift+M', 'Next / previous montage'],
-    ['T / Shift+T', 'Cycle timebase (10, 15, 20, 30 s)'],
+    ['T / Shift+T', 'Next / previous display time (or paper speed)'],
+    ['P', 'Switch between display time (s) and paper speed (mm/s)'],
     ['N', 'Toggle the 60 Hz notch'],
     ['G', '0.2 s time lines'],
     ['H', '5 mm amplitude lines'],
