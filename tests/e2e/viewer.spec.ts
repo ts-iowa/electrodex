@@ -69,8 +69,12 @@ test.describe('Reading Station smoke test', () => {
     // Montage menu: open with ArrowDown, move to the second item, choose it with Enter.
     await page.getByRole('menuitem', { name: 'Montage' }).focus();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('menu', { name: 'Montage' })).toBeVisible();
+    const montageMenu = page.getByRole('menu', { name: 'Montage' });
+    await expect(montageMenu).toBeVisible();
+    // The menu moves focus to its first item after it renders; wait for that before moving on.
+    await expect(montageMenu.getByRole('menuitemradio').first()).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(montageMenu.getByRole('menuitemradio').nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(page.getByRole('radio', { name: /Transverse bipolar/ })).toHaveAttribute('aria-checked', 'true');
