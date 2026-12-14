@@ -321,6 +321,7 @@
 
 .headmap__el circle {
   fill: var(--surface);
+  fill-opacity: 0.82;
   stroke-width: 1.6;
   transition: fill var(--dur-1) var(--ease);
 }

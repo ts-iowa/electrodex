@@ -172,8 +172,7 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
   const t1 = s.t0 + s.seconds;
   ctx.font = `600 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
-  let lastLabelEnd = -Infinity;
-  let lane = 0;
+  const laneEnds = [-Infinity, -Infinity, -Infinity];
   (s.annotations ?? []).forEach((a, ai) => {
     if (a.end <= s.t0 || a.start >= t1) return;
     const x0 = Math.max(0, (a.start - s.t0) * pxPerSec);
@@ -200,14 +199,16 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
     // Label in the ruler band; stagger when labels would collide.
     const text = a.label;
     const tw = ctx.measureText(text).width + 10;
-    lane = x0 < lastLabelEnd ? (lane + 1) % 2 : 0;
+    // First lane whose previous label has ended (greedy), else the least crowded.
+    let lane = laneEnds.findIndex((end) => x0 >= end);
+    if (lane < 0) lane = laneEnds.indexOf(Math.min(...laneEnds));
     const ly = RULER_H + 10 + lane * 16;
     ctx.fillStyle = mark;
     roundRect(ctx, x0, ly - 7, tw, 14, 3);
     ctx.fill();
     ctx.fillStyle = cssVar('--on-mark');
     ctx.fillText(text, x0 + 5, ly + 0.5);
-    lastLabelEnd = x0 + tw + 4;
+    laneEnds[lane] = x0 + tw + 4;
   });
 }
 

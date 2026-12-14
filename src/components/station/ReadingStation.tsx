@@ -241,7 +241,13 @@ export default function ReadingStation() {
     derived.fieldElectrodes.forEach((e, k) => (out[e] = derived.field[k][i] ?? 0));
     return out;
   }, [s.field, derived, info, cursor]);
-  const fieldScale = Math.max(10, s.sensitivity * 6);
+  // Auto-scale the map to the largest voltage at the cursor (shown in the legend), never below 2 × sensitivity.
+  const fieldScale = useMemo(() => {
+    const max = field ? Math.max(...Object.values(field).map(Math.abs)) : 0;
+    const target = Math.max(2 * s.sensitivity, max);
+    const steps = [5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500];
+    return steps.find((x) => x >= target) ?? 1000;
+  }, [field, s.sensitivity]);
 
   /* ---------- interaction ---------- */
   const goPage = (p: number) => {
@@ -400,6 +406,7 @@ export default function ReadingStation() {
                 onClick={() => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`))}
               >
                 {m.short}
+                <span class="visually-hidden"> {m.label}</span>
               </button>
             ))}
           </div>

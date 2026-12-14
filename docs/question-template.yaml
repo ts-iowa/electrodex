@@ -1,0 +1,58 @@
+# Electrodex question template.
+# Copy this file to src/content/questions/<id>.yaml and replace everything in <angle brackets>.
+# Lines starting with # are comments and are ignored. See docs/authoring-guide.md.
+
+id: <q-xxx-0001>                 # must match the file name
+version: 1                       # +1 whenever the answer, choices or tracing change
+tier: <resident or fellow>
+modes: [name-that-pattern, exam]
+pattern: <dex-id of the correct answer>
+atlas: <dex-id of the atlas page to link>   # optional
+
+tracing:
+  source: synthetic
+  scenario: <routine-adult | awake-reactivity | sleep-n2-n3>
+  seed: <whole number>
+  engine_version: 0.1.0
+  montage: longitudinal-bipolar
+  start: <seconds>
+  timebase: 10
+
+stem: >-
+  <Short vignette and the question. No patient details.>
+
+choices:
+  - id: a
+    text: <correct answer>
+    correct: true
+  - id: b
+    text: <distractor>
+    why_not: >-
+      <One or two sentences: why this is not the answer.>
+  - id: c
+    text: <distractor>
+    why_not: >-
+      <...>
+  - id: d
+    text: <distractor>
+    why_not: >-
+      <...>
+
+takeaway: "<One line to remember, under 160 characters.>"
+
+explanation: >-
+  <A short paragraph explaining the answer, pointing at what to see on the tracing.>
+
+reveal:                           # optional: highlighted in the feedback
+  - start: <seconds>
+    end: <seconds>
+    label: "<short label>"
+    channels: [<Fp1-F7>, <F7-T7>]
+
+references:
+  - "<Full citation, e.g. Author AB, Author CD. Title. Journal. Year;Vol(Issue):pages. PMID: ...>"
+
+author: <Your name, credentials>
+reviewer: ""
+reviewed: false
+review_date: ""

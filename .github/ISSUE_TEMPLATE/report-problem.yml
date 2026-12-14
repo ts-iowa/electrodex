@@ -1,0 +1,48 @@
+name: Report a problem with a question or page
+description: Something is wrong, unclear or out of date in a quiz question, atlas page or tracing.
+title: "[problem] "
+labels: [content, problem-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please do not include any patient information.
+  - type: input
+    id: item-id
+    attributes:
+      label: Which item?
+      description: The question or page id (for example q-pdr-0001 or posterior-dominant-rhythm). Filled in for you if you used the link on the page.
+      placeholder: q-pdr-0001
+    validations:
+      required: true
+  - type: input
+    id: item-title
+    attributes:
+      label: Title
+      description: The page or question title, if you know it.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options:
+        - Factually wrong or out of date
+        - The marked answer is wrong or debatable
+        - The tracing does not look realistic
+        - Unclear wording
+        - Missing or wrong reference
+        - Accessibility problem
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What is wrong, and what should it say?
+      description: A reference supporting the correction is very helpful.
+    validations:
+      required: true
+  - type: input
+    id: reporter
+    attributes:
+      label: Your role (optional)
+      placeholder: e.g. PGY-3 neurology resident, epilepsy fellow, neurophysiologist
