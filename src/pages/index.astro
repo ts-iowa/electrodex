@@ -12,7 +12,8 @@ import { regionVar } from '../components/station/regions';
 import { MONTAGES } from '../engine/montage';
 
 // Sample page: real engine output, drawn at build time (no JavaScript needed).
-const HERO = { scenario: 'awake-reactivity', seed: 7, start: 9, seconds: 10 };
+// The station link opens the 15 s page (30–45 s) that holds this stretch.
+const HERO = { scenario: 'awake-reactivity', seed: 7, start: 33, seconds: 10, eyesOpen: 39, page: 30 };
 const W = 760;
 const ROW = 38;
 const LABEL_W = 78;
@@ -24,8 +25,8 @@ const rows = channels.map((ch, i) => ({
   d: channelPath({ ...HERO, channel: ch, width: W, height: ROW * 5, uvPerUnit: 1.05, filters: { lff: 1, hff: 35, notch: 60 } }),
 }));
 const H = rows.at(-1)!.y + ROW;
-const eyesOpenX = ((15 - HERO.start) / HERO.seconds) * W;
-const sampleLink = `${url('station/')}?${new URLSearchParams({ scenario: HERO.scenario, seed: String(HERO.seed), montage: 'longitudinal-bipolar', t: '10' })}`;
+const eyesOpenX = ((HERO.eyesOpen - HERO.start) / HERO.seconds) * W;
+const sampleLink = `${url('station/')}?${new URLSearchParams({ scenario: HERO.scenario, seed: String(HERO.seed), montage: 'longitudinal-bipolar', t: String(HERO.page) })}`;
 
 const preview = DEX_ENTRIES.filter((e) => e.generator).slice(0, 8);
 
@@ -115,7 +116,7 @@ const icons: Array<{ href: string; label: string; icon: IconName }> = [
         </figure>
         <div class="sample__foot">
           <p>
-            The posterior dominant rhythm blocks when the eyes open at 0:15. The blink shows in Fp1 and Fp2.
+            The posterior dominant rhythm blocks when the eyes open at 0:39. The blink shows in Fp1 and Fp2.
           </p>
           <a class="btn" href={sampleLink}>Open in the Reading Station</a>
         </div>

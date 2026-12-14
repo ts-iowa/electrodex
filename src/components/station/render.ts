@@ -1,5 +1,6 @@
 import type { DerivedChannel } from '../../engine/pipeline';
 import type { Annotation } from '../../engine/types';
+import { clockAt, fmtClock } from '../../lib/clock';
 import { cssVar } from './regions';
 
 /** CSS pixels per millimetre (CSS reference pixel: 96 per inch). */
@@ -8,7 +9,10 @@ export const PX_PER_MM = 96 / 25.4;
 /** Auxiliary channels (EKG) are drawn at this many times the scalp µV/mm. */
 export const AUX_GAIN = 15;
 
-export const RULER_H = 24;
+/** Ruler band: the date/time stamp (an HTML overlay) on top, second ticks below. */
+export const STAMP_H = 28;
+export const TICKS_H = 18;
+export const RULER_H = STAMP_H + TICKS_H;
 
 export interface Layout {
   width: number;
@@ -46,6 +50,8 @@ export interface DrawState {
   annotations: Annotation[] | null;
   /** Channel indices relevant to each annotation (for the reveal outline). */
   annotationRows?: number[][];
+  /** Wall-clock start of the recording (epoch ms), for the ruler labels. */
+  clockStart: number;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -60,12 +66,6 @@ function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRen
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   return ctx;
-}
-
-function fmtTime(t: number): string {
-  const m = Math.floor(t / 60);
-  const s = Math.floor(t % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 /** Draw grid, ruler, traces and (optionally) the reveal overlay. */
@@ -105,9 +105,15 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   }
   ctx.stroke();
 
-  // Ruler: a chrome strip with the seconds labels
+  // Ruler: a chrome strip. The top part holds the date/time stamp (HTML, centred); the bottom
+  // part has a tick and a clock label for every second.
   ctx.fillStyle = cssVar('--face');
   ctx.fillRect(0, 0, w, RULER_H);
+  ctx.strokeStyle = cssVar('--lo');
+  ctx.beginPath();
+  ctx.moveTo(0, STAMP_H + 0.5);
+  ctx.lineTo(w, STAMP_H + 0.5);
+  ctx.stroke();
   ctx.strokeStyle = cssVar('--lo');
   ctx.beginPath();
   for (let k = 1; k < s.seconds; k++) {
@@ -119,10 +125,12 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.fillStyle = cssVar('--ink');
   ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
+  // Full clock time every 5 s (and at the page start); seconds only in between.
   for (let k = 0; k < s.seconds; k++) {
     const x = k * pxPerSec;
-    const t = s.t0 + k;
-    ctx.fillText(k === 0 || t % 5 === 0 ? fmtTime(t) : String(t % 60).padStart(2, '0'), x + 4, RULER_H / 2);
+    const c = clockAt(s.clockStart, s.t0 + k);
+    const full = k === 0 || c.getSeconds() % 5 === 0;
+    ctx.fillText(full ? fmtClock(c) : String(c.getSeconds()).padStart(2, '0'), x + 4, STAMP_H + TICKS_H / 2 + 1);
   }
   ctx.strokeStyle = cssVar('--lo2');
   ctx.beginPath();

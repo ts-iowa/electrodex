@@ -19,6 +19,30 @@ export function pulse(fs: number, rise: number, fall: number, padBefore = 4, pad
   return { wave, peakIndex: before };
 }
 
+/**
+ * Like `pulse`, but each side is a generalised Gaussian exp(-½|t/σ|^p). A power below 2 gives a
+ * steeper limb and a more pointed apex (a "sharp" wave); 2 is an ordinary Gaussian side.
+ */
+export function shapedPulse(
+  fs: number,
+  rise: number,
+  fall: number,
+  risePower = 2,
+  fallPower = 2,
+): { wave: Float32Array; peakIndex: number } {
+  // Pad each side until the shape has decayed below 0.05 % of its peak.
+  const reach = (sd: number, p: number) => sd * Math.pow(2 * Math.log(2000), 1 / p);
+  const before = Math.ceil(reach(rise, risePower) * fs);
+  const after = Math.ceil(reach(fall, fallPower) * fs);
+  const wave = new Float32Array(before + after + 1);
+  for (let i = 0; i < wave.length; i++) {
+    const t = (i - before) / fs;
+    const [sd, p] = t < 0 ? [rise, risePower] : [fall, fallPower];
+    wave[i] = Math.exp(-0.5 * Math.pow(Math.abs(t) / sd, p));
+  }
+  return { wave, peakIndex: before };
+}
+
 /** Hann-shaped (raised-cosine) window of `duration` seconds. */
 export function hann(fs: number, duration: number): Float32Array {
   const n = Math.max(2, Math.round(duration * fs));

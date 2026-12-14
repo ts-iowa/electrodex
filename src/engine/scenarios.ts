@@ -21,6 +21,7 @@ export const SCENARIOS: Scenario[] = [
     description:
       'Awake with eyes closed and two eye-opening epochs, then drowsiness and N2 sleep. A normal study.',
     duration: 240,
+    startClock: '10:12:40',
     segments: seq(
       ['awake-ec', 22],
       ['awake-eo', 8],
@@ -37,6 +38,7 @@ export const SCENARIOS: Scenario[] = [
     label: 'Awake: eyes open and closed',
     description: 'Relaxed wakefulness with repeated eye opening, to study the PDR and its reactivity.',
     duration: 120,
+    startClock: '14:05:10',
     segments: seq(
       ['awake-ec', 15],
       ['awake-eo', 6],
@@ -55,6 +57,7 @@ export const SCENARIOS: Scenario[] = [
     label: 'Drowsiness to deep sleep',
     description: 'Drowsiness, N2 with spindles and K-complexes, then N3 slow-wave sleep.',
     duration: 180,
+    startClock: '23:46:30',
     segments: seq(['awake-ec', 10], ['drowsy', 40], ['n2', 90], ['n3', 40]),
     generators: all([...NORMAL_BACKGROUND, ...NORMAL_SLEEP]),
   },

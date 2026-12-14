@@ -182,7 +182,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--rail-w);
   gap: 4px;
-  height: clamp(460px, calc(100vh - 290px), 900px);
+  height: clamp(420px, calc(100vh - 395px), 820px);
 }
 
 .station__trace {
@@ -201,7 +201,7 @@
 }
 
 .station__labels-head {
-  height: 24px;
+  /* height: set inline from RULER_H in render.ts */
   display: flex;
   align-items: center;
   padding-left: 8px;
@@ -262,9 +262,42 @@
   inset: 0;
 }
 
+/* Page date and time, large and centred at the top of the tracing (over the ruler band). */
+.station__stamp {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: var(--ink);
+  font: 22px / 1 var(--font-mono);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.station__stamp-time {
+  font-weight: 400;
+  padding: 1px 6px 2px;
+  background: var(--field);
+  box-shadow: var(--sunken);
+}
+
+@media (max-width: 700px) {
+  .station__stamp {
+    font-size: 16px;
+    gap: 10px;
+  }
+}
+
 .station__loading {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--viewer-bg) 60%, transparent);
@@ -479,10 +512,117 @@
   color: var(--ink-2);
 }
 
+/* ---------------------------------------------------------------- FFT spectrogram */
+.spectro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.spectro__frame {
+  display: grid;
+  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  padding: 2px;
+  background: var(--viewer-bg);
+  box-shadow: var(--sunken);
+}
+
+.spectro__axis {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-right: 1px solid var(--lo);
+  color: var(--midline);
+  font-size: 11px;
+}
+
+.spectro__row {
+  position: relative;
+}
+
+.spectro__side {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.spectro__hz {
+  position: absolute;
+  right: 4px;
+  line-height: 1;
+}
+
+.spectro__hz--top {
+  top: 1px;
+}
+
+.spectro__hz--bottom {
+  bottom: 1px;
+}
+
+.spectro__unit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  background: var(--face);
+  color: var(--ink);
+}
+
+.spectro__plot {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.spectro__plot canvas {
+  display: block;
+}
+
+.spectro__key {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  box-shadow: var(--etched);
+}
+
+.spectro__title {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.spectro__bar {
+  height: 12px;
+  box-shadow: var(--sunken);
+}
+
+.spectro__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.spectro__readout {
+  min-height: 18px;
+  padding: 3px 5px 1px;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---------------------------------------------------------------- control strip */
 .station__strip {
   display: grid;
-  grid-template-columns: auto minmax(200px, 1fr) auto;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
   gap: 10px;
   align-items: center;
   padding: 6px 2px 4px;
@@ -495,50 +635,6 @@
 
 .pager__pos {
   min-width: 132px;
-}
-
-.hypno {
-  display: grid;
-  grid-template-columns: 1fr 26px;
-  height: 46px;
-  padding: 2px;
-  background: var(--viewer-bg);
-  box-shadow: var(--sunken);
-}
-
-.hypno svg {
-  width: 100%;
-  height: 42px;
-  cursor: pointer;
-}
-
-.hypno__grid {
-  stroke: var(--grid-major);
-  stroke-width: 0.5;
-  vector-effect: non-scaling-stroke;
-}
-
-.hypno__line {
-  fill: none;
-  stroke: var(--trace);
-  stroke-width: 1.6;
-}
-
-.hypno__window {
-  fill: var(--trace-mark-soft);
-  stroke: var(--trace-mark);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.hypno__labels {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 0 0 2px 4px;
-  font-size: 8px;
-  line-height: 1;
-  color: var(--trace);
 }
 
 .recording {
@@ -612,6 +708,18 @@
   }
   .station__strip {
     grid-template-columns: 1fr;
+  }
+  .spectro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spectro__key {
+    display: grid;
+    grid-template-columns: auto minmax(80px, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .spectro__readout {
+    grid-column: 1 / -1;
   }
   .tb-help {
     margin-left: 0;

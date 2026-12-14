@@ -110,7 +110,8 @@ test.describe('Reading Station smoke test', () => {
           if (d[i] === 255 && d[i + 1] === 255 && d[i + 2] === 255) white++;
           if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 0) black++;
         }
-        return { white: white / n > 0.5, black: black / n > 0.5 };
+        // Most of what is not trace or ruler is background.
+        return { white: white / n > 0.35, black: black / n > 0.35 };
       });
     expect(await paper()).toEqual({ white: true, black: false });
 
@@ -124,5 +125,38 @@ test.describe('Reading Station smoke test', () => {
     await expect(page.getByRole('menuitemradio', { name: 'Green on black' })).toHaveAttribute('aria-checked', 'true');
     await page.reload();
     await expect(html).toHaveAttribute('data-trace', 'phosphor');
+  });
+  test('opens at 15 s per page by default', async ({ page }) => {
+    await page.goto('station/?scenario=awake-reactivity&seed=7&t=30');
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    await expect(page.getByRole('radiogroup', { name: 'Timebase' }).getByRole('radio', { name: '15s' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('page-position')).toContainText('3/8 · 0:30–0:45');
+  });
+
+  test('shows the page date and time and a colour FFT spectrogram that moves the page', async ({ page }) => {
+    await page.goto('station/?scenario=sleep-n2-n3&seed=1&montage=longitudinal-bipolar&t=0');
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    // Large clock stamp at the top: recording starts at 23:46:30 on the viewing day.
+    const stamp = page.getByTestId('page-clock');
+    await expect(stamp).toContainText('23:46:30');
+    await expect(stamp).toHaveAttribute('datetime', /T23:46:30$/);
+    expect(await stamp.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+
+    // The spectrogram is drawn in many colours (not blank).
+    const spectro = page.getByTestId('spectrogram');
+    const colours = () =>
+      spectro.evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext('2d')!.getImageData(0, 0, c.width, Math.floor(c.height * 0.8)).data;
+        const seen = new Set<number>();
+        for (let i = 0; i < d.length; i += 4 * 7) seen.add(((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4));
+        return seen.size;
+      });
+    await expect.poll(colours).toBeGreaterThan(40);
+
+    // Clicking near the end moves to the last page (N3), and the stamp follows.
+    const box = (await spectro.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.95, box.y + 10);
+    await expect(page.getByTestId('page-position')).toContainText('12/12');
+    await expect(stamp).toContainText('23:49:15');
   });
 });
