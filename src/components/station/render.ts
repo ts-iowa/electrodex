@@ -56,6 +56,8 @@ export interface DrawState {
   stages?: Array<{ start: number; end: number; label: string }> | null;
   /** Draw 0.2 s time-grid lines as well as the 1 s lines. */
   fineGrid?: boolean;
+  /** Draw horizontal amplitude lines every 5 mm. */
+  ampGrid?: boolean;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -83,13 +85,15 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.fillStyle = cssVar('--viewer-bg');
   ctx.fillRect(0, 0, w, h);
 
-  // Amplitude grid: horizontal lines every 5 mm (= 5 × sensitivity µV).
+  // Amplitude grid: horizontal lines every 5 mm (= 5 × sensitivity µV), only if asked for.
   ctx.lineWidth = 1;
   ctx.strokeStyle = cssVar('--grid-minor');
   ctx.beginPath();
-  for (let y = RULER_H + 0.5; y < h; y += 5 * PX_PER_MM) {
-    ctx.moveTo(0, Math.round(y) + 0.5);
-    ctx.lineTo(w, Math.round(y) + 0.5);
+  if (s.ampGrid) {
+    for (let y = RULER_H + 0.5; y < h; y += 5 * PX_PER_MM) {
+      ctx.moveTo(0, Math.round(y) + 0.5);
+      ctx.lineTo(w, Math.round(y) + 0.5);
+    }
   }
   // Time grid: 0.2 s minor lines, only if asked for.
   if (s.fineGrid) {

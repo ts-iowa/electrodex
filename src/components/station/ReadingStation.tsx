@@ -56,6 +56,8 @@ interface Settings {
   field: boolean;
   /** 0.2 s time-grid lines (off by default: 1 s lines only). */
   fineGrid: boolean;
+  /** Horizontal amplitude lines every 5 mm (off by default). */
+  ampGrid: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -69,6 +71,7 @@ const DEFAULTS: Settings = {
   reveal: false,
   field: true,
   fineGrid: false,
+  ampGrid: false,
 };
 
 const STORE = 'electrodex:station';
@@ -80,7 +83,7 @@ function loadSettings(): { s: Settings; page: number } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
     // Version 1 saved the old 10 s timebase default; keep the rest of those preferences.
-    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid'];
+    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid'];
     if (saved.v === STORE_VERSION) keys.push('timebase');
     s = { ...s, ...pick(saved, keys) };
     if (saved.filters) s.filters = { ...s.filters, ...saved.filters };
@@ -321,11 +324,12 @@ export default function ReadingStation() {
         annotationRows,
         stages: pageStages,
         fineGrid: s.fineGrid,
+        ampGrid: s.ampGrid,
         clockStart,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, clockStart, themeTick]);
+  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -435,6 +439,10 @@ export default function ReadingStation() {
         case 'g':
         case 'G':
           update({ fineGrid: !s.fineGrid }, s.fineGrid ? '0.2 second grid lines off' : '0.2 second grid lines on');
+          break;
+        case 'h':
+        case 'H':
+          update({ ampGrid: !s.ampGrid }, s.ampGrid ? 'Amplitude grid lines off' : 'Amplitude grid lines on');
           break;
         case 'n':
         case 'N':
@@ -674,9 +682,15 @@ export default function ReadingStation() {
           items: [
             { kind: 'check', label: 'Reveal ground truth', shortcut: 'R', checked: s.reveal, onSelect: () => update({ reveal: !s.reveal }) },
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
-            { kind: 'check', label: '0.2 s grid lines', shortcut: 'G', checked: s.fineGrid, onSelect: () => update({ fineGrid: !s.fineGrid }) },
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
             { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
+          ],
+        },
+        {
+          label: 'Grid',
+          items: [
+            { kind: 'check', label: '0.2 s time lines', shortcut: 'G', checked: s.fineGrid, onSelect: () => update({ fineGrid: !s.fineGrid }) },
+            { kind: 'check', label: '5 mm amplitude lines', shortcut: 'H', checked: s.ampGrid, onSelect: () => update({ ampGrid: !s.ampGrid }) },
           ],
         },
         {
@@ -855,11 +869,13 @@ export default function ReadingStation() {
     );
   };
   const spectroOpen = isOpen(L, 'spectrogram');
-  const chromeH = 268 + (spectroOpen ? 128 : 0) - (L.toolbar ? 0 : 34);
+  // Everything on the page above and below the tracing (site bar, title, menus, toolbar,
+  // spectrogram panel, footer), so the whole station fits the window.
+  const chromeH = 190 + (spectroOpen ? 85 : 0) - (L.toolbar ? 0 : 34);
   const showLeft = L.docks.left.length > 0 || dropZone('left');
   const showRight = L.docks.right.length > 0 || dropZone('right');
   const bodyStyle = {
-    height: `clamp(420px, calc(100vh - ${chromeH}px), ${spectroOpen ? 820 : 920}px)`,
+    height: `clamp(420px, calc(100vh - ${chromeH}px), ${spectroOpen ? 860 : 940}px)`,
     gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)'].filter(Boolean).join(' '),
   };
 
@@ -875,6 +891,45 @@ export default function ReadingStation() {
 
       <div class="win__menu">
         <Menubar menus={menus} label="Reading Station" />
+        <div class="station__nav">
+          <div class="pager">
+            <button type="button" class="btn tb" onClick={() => goPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
+              ◀
+            </button>
+            <output class="tb-readout pager__pos" data-testid="page-position">
+              {safePage + 1}/{pages} · {fmt(t0)}–{fmt(Math.min(duration, t0 + s.timebase))}
+            </output>
+            <button type="button" class="btn tb" onClick={() => goPage(safePage + 1)} disabled={safePage >= pages - 1} aria-label="Next page">
+              ▶
+            </button>
+          </div>
+          <div class="recording">
+            <label class="tb-select">
+              <span>Recording</span>
+              <select value={s.scenario} onChange={(e) => (update({ scenario: (e.target as HTMLSelectElement).value }), setPage(0))}>
+                {SCENARIOS.map((x) => (
+                  <option value={x.id}>{x.label}</option>
+                ))}
+              </select>
+            </label>
+            <label class="tb-select">
+              <span>Seed</span>
+              <input
+                type="number"
+                min="0"
+                max="999999"
+                value={s.seed}
+                onChange={(e) => {
+                  const v = Math.floor(Number((e.target as HTMLInputElement).value));
+                  if (Number.isFinite(v) && v >= 0) update({ seed: v });
+                }}
+              />
+            </label>
+            <button type="button" class="btn" onClick={newExample} title="Generate a new example">
+              New example
+            </button>
+          </div>
+        </div>
       </div>
 
       {L.toolbar && (
@@ -1074,46 +1129,6 @@ export default function ReadingStation() {
 
       {renderDock('bottom')}
 
-      <div class="station__strip">
-        <div class="pager">
-          <button type="button" class="btn tb" onClick={() => goPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
-            ◀
-          </button>
-          <output class="tb-readout pager__pos" data-testid="page-position">
-            {safePage + 1}/{pages} · {fmt(t0)}–{fmt(Math.min(duration, t0 + s.timebase))}
-          </output>
-          <button type="button" class="btn tb" onClick={() => goPage(safePage + 1)} disabled={safePage >= pages - 1} aria-label="Next page">
-            ▶
-          </button>
-        </div>
-        <div class="recording">
-          <label class="tb-select">
-            <span>Recording</span>
-            <select value={s.scenario} onChange={(e) => (update({ scenario: (e.target as HTMLSelectElement).value }), setPage(0))}>
-              {SCENARIOS.map((x) => (
-                <option value={x.id}>{x.label}</option>
-              ))}
-            </select>
-          </label>
-          <label class="tb-select">
-            <span>Seed</span>
-            <input
-              type="number"
-              min="0"
-              max="999999"
-              value={s.seed}
-              onChange={(e) => {
-                const v = Math.floor(Number((e.target as HTMLInputElement).value));
-                if (Number.isFinite(v) && v >= 0) update({ seed: v });
-              }}
-            />
-          </label>
-          <button type="button" class="btn" onClick={newExample} title="Generate a new example">
-            New example
-          </button>
-        </div>
-      </div>
-
       <div class="visually-hidden" aria-live="polite">
         {announce}
       </div>
@@ -1184,7 +1199,8 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['M / Shift+M', 'Next / previous montage'],
     ['T / Shift+T', 'Cycle timebase (10, 15, 20, 30 s)'],
     ['N', 'Toggle the 60 Hz notch'],
-    ['G', '0.2 s grid lines'],
+    ['G', '0.2 s time lines'],
+    ['H', '5 mm amplitude lines'],
     ['B  (or Shift+drag)', 'Measure box: µV peak-to-peak and dominant Hz'],
     ['R', 'Reveal: mark the ground truth and the stage'],
     ['F', 'Field map at the cursor'],
@@ -1198,6 +1214,10 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
           <h2 id="sc-title">Keyboard shortcuts</h2>
         </div>
         <div class="win__body">
+          <p class="station-tip">
+            The recording is synthetic: a 19-channel 10-20 EEG generated in your browser. The same recording and seed always
+            give the same tracing, so the page address shows someone else exactly this page.
+          </p>
           <table class="shortcuts">
             <tbody>
               {rows.map(([k, v]) => (
