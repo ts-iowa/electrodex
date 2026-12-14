@@ -54,7 +54,7 @@ test.describe('Reading Station tools', () => {
   test('0.2 s grid lines are off by default and can be turned on', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
     await page.getByRole('menuitem', { name: 'View' }).click();
-    const item = page.getByRole('menuitemcheckbox', { name: '0.2 s grid lines' });
+    const item = page.getByRole('menuitemcheckbox', { name: '0.2 s time lines' });
     await expect(item).toHaveAttribute('aria-checked', 'false');
     // Count dark pixels in a vertical strip at 0.4 s, between 1 s lines, in the row gap below the ruler.
     const shade = () =>
@@ -69,6 +69,44 @@ test.describe('Reading Station tools', () => {
     const before = await shade();
     await item.click();
     await expect.poll(shade).toBeLessThan(before);
+  });
+
+  test('5 mm amplitude lines are off by default and can be turned on', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    const item = page.getByRole('menuitemcheckbox', { name: '5 mm amplitude lines' });
+    await expect(item).toHaveAttribute('aria-checked', 'false');
+    // Rows of faint grey (the grid colour on white) across the whole width at the left edge.
+    const gridRows = () =>
+      page.getByTestId('eeg-canvas').evaluate((cv: HTMLCanvasElement) => {
+        const ctx = cv.getContext('2d')!;
+        const w = Math.round(cv.width * 0.05);
+        const d = ctx.getImageData(2, 0, w, cv.height).data;
+        let rows = 0;
+        for (let y = Math.round(cv.height * 0.12); y < cv.height; y++) {
+          let grey = 0;
+          for (let x = 0; x < w; x++) {
+            const r = d[(y * w + x) * 4];
+            if (r > 220 && r < 250) grey++;
+          }
+          if (grey > w * 0.6) rows++;
+        }
+        return rows;
+      });
+    expect(await gridRows()).toBe(0);
+    await item.click();
+    await expect.poll(gridRows).toBeGreaterThan(5);
+  });
+
+  test('page, recording and seed controls sit in the menu-bar row', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    const row = page.locator('.win__menu');
+    await expect(row.getByTestId('page-position')).toContainText('1/');
+    await row.getByRole('button', { name: 'Next page' }).click();
+    await expect(page.getByTestId('page-position')).toContainText('2/');
+    await expect(row.getByRole('combobox', { name: 'Recording' })).toBeVisible();
+    await expect(row.getByRole('spinbutton', { name: 'Seed' })).toHaveValue('1020');
+    await expect(page.locator('.station__strip')).toHaveCount(0);
   });
 
   test('the sleep stage is shown only with Reveal', async ({ page }) => {

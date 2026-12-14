@@ -5,10 +5,13 @@ import { clockAt, fmtClock } from '../../lib/clock';
 import type { FftMode } from './layout';
 import { cssVar } from './regions';
 
-/** Height of each hemisphere's band, the gap between them, and the time axis (CSS px). */
-const ROW_H = 38;
-const GAP = 3;
-const AXIS_H = 15;
+/**
+ * Height of each hemisphere's band, the gap between them, and the time axis (CSS px). Kept low
+ * (about 50 px in all) so the tracing keeps most of the screen.
+ */
+const ROW_H = 17;
+const GAP = 2;
+const AXIS_H = 13;
 const BAND_H = 2 * ROW_H + GAP;
 const HEIGHT = BAND_H + AXIS_H;
 
@@ -113,7 +116,7 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     ctx.fillRect(0, axisY, w, AXIS_H);
     ctx.strokeStyle = cssVar('--lo2');
     ctx.fillStyle = cssVar('--ink');
-    ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
+    ctx.font = `400 10px ${cssVar('--font-mono') || 'monospace'}`;
     ctx.textBaseline = 'middle';
     const every = duration > 15 * 60 ? 300 : 60;
     const start = clockAt(clockStart, 0);
@@ -125,7 +128,7 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
       ctx.lineTo(x, axisY + 4);
       const label = fmtClock(clockAt(clockStart, t)).slice(0, 5);
       const tw = ctx.measureText(label).width;
-      ctx.fillText(label, Math.min(Math.max(2, x - tw / 2), w - tw - 2), axisY + AXIS_H / 2 + 2);
+      ctx.fillText(label, Math.min(Math.max(2, x - tw / 2), w - tw - 2), axisY + AXIS_H / 2 + 1);
     }
     ctx.stroke();
   }, [spec, images, width, duration, t0, seconds, clockStart, themeTick, mode]);
@@ -174,12 +177,10 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
           {(mode === 'merged' ? (['Global'] as const) : (['Left', 'Right'] as const)).map((side) => (
             <div class="spectro__row" style={{ height: `${mode === 'merged' ? BAND_H : ROW_H}px` }}>
               <span class="spectro__side">{side}</span>
-              <span class="spectro__hz spectro__hz--top">{Math.round(fmax)}</span>
-              <span class="spectro__hz spectro__hz--bottom">{Math.round(fmin)}</span>
             </div>
           ))}
           <div class="spectro__unit" style={{ height: `${AXIS_H}px` }}>
-            Hz
+            {Math.round(fmin)}–{Math.round(fmax)} Hz
           </div>
         </div>
         <div
@@ -216,14 +217,13 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
             {mode === 'merged' ? 'Hemispheric' : 'Global'}
           </button>
         </div>
-        <div class="spectro__bar" style={{ background: gradient }} aria-hidden="true" />
-        <div class="spectro__scale mono">
+        <div class="spectro__scale mono" title="Power spectral density, dB re 1 µV²/Hz">
           <span>{spec ? `${spec.lo.toFixed(0)}` : '--'}</span>
-          <span>dB re µV²/Hz</span>
-          <span>{spec ? `${spec.hi.toFixed(0)}` : '--'}</span>
+          <span class="spectro__bar" style={{ background: gradient }} aria-hidden="true" />
+          <span>{spec ? `${spec.hi.toFixed(0)}` : '--'} dB</span>
         </div>
-        <output class="spectro__readout mono">
-          {hover ? `${hover.side} · ${fmtClock(clockAt(clockStart, hover.t))} · ${hover.f.toFixed(1)} Hz · ${hover.db.toFixed(0)} dB` : '2 s Hann FFT, 1 s step'}
+        <output class="spectro__readout mono" title="2 s Hann-windowed FFT every 1 s; power in dB re 1 µV²/Hz">
+          {hover ? `${hover.side} · ${fmtClock(clockAt(clockStart, hover.t))} · ${hover.f.toFixed(1)} Hz · ${hover.db.toFixed(0)} dB` : '2 s Hann FFT · dB re µV²/Hz'}
         </output>
       </div>
     </div>

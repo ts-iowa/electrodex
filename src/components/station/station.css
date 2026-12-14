@@ -640,9 +640,10 @@
 }
 
 .spectro__mode {
-  min-height: 18px;
-  padding: 0 6px;
-  font-size: 11px;
+  min-height: 15px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 1;
 }
 
 .spectro__frame {
@@ -656,7 +657,7 @@
 .spectro__axis {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   border-right: 1px solid var(--lo);
   color: var(--midline);
   font-size: 11px;
@@ -673,20 +674,6 @@
   transform: translateY(-50%);
 }
 
-.spectro__hz {
-  position: absolute;
-  right: 4px;
-  line-height: 1;
-}
-
-.spectro__hz--top {
-  top: 1px;
-}
-
-.spectro__hz--bottom {
-  bottom: 1px;
-}
-
 .spectro__unit {
   display: flex;
   align-items: center;
@@ -694,6 +681,7 @@
   padding-right: 4px;
   background: var(--face);
   color: var(--ink);
+  font-size: 10px;
 }
 
 .spectro__plot {
@@ -711,47 +699,48 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 6px 8px;
+  gap: 2px;
+  padding: 2px 6px;
   box-shadow: var(--etched);
+  min-width: 0;
 }
 
 .spectro__title {
   font-weight: 700;
-  font-size: 12px;
-}
-
-.spectro__bar {
-  height: 12px;
-  box-shadow: var(--sunken);
+  font-size: 11px;
 }
 
 .spectro__scale {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.spectro__bar {
+  flex: 1;
+  height: 7px;
+  box-shadow: var(--sunken);
 }
 
 .spectro__readout {
-  min-height: 18px;
-  padding: 3px 5px 1px;
-  background: var(--field);
-  box-shadow: var(--sunken);
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* ---------------------------------------------------------------- control strip */
-.station__strip {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: space-between;
-  gap: 10px;
+/* Page navigation and recording choice share the menu-bar row, right of the menus. */
+.station__nav {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 6px 2px 4px;
+  gap: 4px 12px;
+  margin-left: auto;
+  padding-right: 2px;
 }
 
 .pager {
@@ -766,11 +755,25 @@
 .recording {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .recording input {
-  width: 84px;
+  width: 72px;
+}
+
+.station__nav .btn,
+.station__nav select,
+.station__nav input {
+  min-height: 20px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 12px;
+}
+
+.station-tip {
+  margin: 0 0 10px;
+  font-size: 12px;
 }
 
 /* ---------------------------------------------------------------- dialog */
@@ -832,20 +835,19 @@
   .station__rail {
     display: none;
   }
-  .station__strip {
-    grid-template-columns: 1fr;
+  .station__nav {
+    margin-left: 0;
+    width: 100%;
+    padding: 2px;
   }
   .spectro {
     grid-template-columns: minmax(0, 1fr);
   }
   .spectro__key {
     display: grid;
-    grid-template-columns: auto minmax(80px, 1fr) auto;
+    grid-template-columns: auto minmax(120px, 1fr) auto;
     align-items: center;
-    gap: 4px 10px;
-  }
-  .spectro__readout {
-    grid-column: 1 / -1;
+    gap: 2px 10px;
   }
   .tb-help {
     margin-left: 0;
