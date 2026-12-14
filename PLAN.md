@@ -156,9 +156,10 @@ and status bars on a dithered desktop, with pixel icons and pixel fonts (Departu
 chrome, Pixelify Sans for headings, the system Verdana/Tahoma for running text). Original styling:
 no real operating-system logos, names or artwork. Two skins:
 
-- **Day shift (light):** beige chrome, white chart paper with a faint green grid, black ink traces,
-  red-pen annotations.
-- **Night shift (dark):** dark chrome, green-phosphor traces on a black CRT, amber annotations.
+- **Day shift (light, the default for everyone):** beige chrome, black traces on a white background
+  with a faint grey grid, red-pen annotations.
+- **Night shift (dark, chosen by the user):** dark chrome, green traces on a black background, amber
+  annotations. The operating-system dark mode does not switch to it.
 
 This replaces the first "Paper + Reading Room" concept (soft cards, serif text, scrolling trace
 dividers), which read as a generic modern template.

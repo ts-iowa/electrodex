@@ -2,8 +2,8 @@
  * Electrodex design tokens: a mid-90s acquisition-workstation look.
  *
  * Two skins:
- *   day    "Day shift"    beige bevelled chrome, white chart paper, black ink, red-pen marks
- *   night  "Night shift"  dark chrome, green-phosphor tracing on a black CRT, amber marks
+ *   day    "Day shift"    beige bevelled chrome, black traces on white (the default skin)
+ *   night  "Night shift"  dark chrome, green traces on black, amber marks (chosen by the user)
  *
  * Chrome is built from bevels (--hi, --lo, --lo2 around a --face) rather than shadows or
  * rounded corners. Sunken fields (--field) hold lists, inputs and documents.
@@ -73,15 +73,15 @@
   --on-mark: #ffffff;
   --note-bg: #fff6c2; /* "sticky note" warnings */
 
-  /* Viewer: chart paper */
-  --viewer-bg: #fffef7;
-  --trace: #121212;
+  /* Viewer: black ink on white paper (the default) */
+  --viewer-bg: #ffffff;
+  --trace: #000000;
   --trace-glow: transparent;
   --trace-width: 1;
   --trace-highlight: #1838a0;
-  --grid-minor: rgba(40, 120, 100, 0.13);
-  --grid-major: rgba(40, 120, 100, 0.26);
-  --grid-second: rgba(30, 100, 80, 0.42);
+  --grid-minor: rgba(0, 0, 0, 0.07);
+  --grid-major: rgba(0, 0, 0, 0.14);
+  --grid-second: rgba(0, 0, 0, 0.26);
   --cursor: rgba(168, 29, 14, 0.8);
   --field-neg: #2166ac;
   --field-pos: #b35806;
@@ -143,8 +143,8 @@
   --on-mark: #140e00;
   --note-bg: #2e2508;
 
-  /* Viewer: green-phosphor CRT */
-  --viewer-bg: #030806;
+  /* Viewer: green-phosphor traces on black */
+  --viewer-bg: #000000;
   --trace: #6ff29a;
   --trace-glow: rgba(70, 255, 140, 0.26);
   --trace-width: 1.1;

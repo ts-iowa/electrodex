@@ -40,8 +40,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
-    <meta name="theme-color" content="#d6d2c6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#2b2f33" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#d6d2c6" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -52,9 +51,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         // Earlier skin names.
         if (t === 'paper') t = 'day';
         if (t === 'reading-room') t = 'night';
-        if (t !== 'day' && t !== 'night') {
-          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
-        }
+        // Day shift (black traces on white) is the default; Night shift only when chosen.
+        if (t !== 'day' && t !== 'night') t = 'day';
         document.documentElement.dataset.theme = t;
       })();
     </script>
