@@ -14,6 +14,7 @@ import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/di
 import { electrodeName, regionVar, relabel, type LabelStyle } from './regions';
 import Spectrogram from './Spectrogram';
 import JumpBar, { type JumpEvent } from './JumpBar';
+import EventBar from './EventBar';
 import DockPanel, { type PanelAction } from './DockPanel';
 import {
   DEFAULT_LAYOUT,
@@ -40,7 +41,7 @@ import {
   type StationLayout,
   type StoredLayouts,
 } from './layout';
-import { AUX_GAIN, PX_PER_MM, RULER_H, STAMP_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
+import { AUX_GAIN, EVENTS_H, PX_PER_MM, RULER_H, STAMP_H, TICKS_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
 
 export const SENSITIVITIES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100];
@@ -177,8 +178,13 @@ export default function ReadingStation() {
   // Marks of the recording on screen; `key` says which recording they belong to.
   const [ev, setEv] = useState<{ key: string; list: ReviewEvent[] }>({ key: '', list: [] });
   const events = ev.list;
-  // The marks deleted last (one, or all of them), so the deletion can be undone.
-  const [removed, setRemoved] = useState<{ key: string; list: ReviewEvent[] } | null>(null);
+  // Undo / redo: earlier and later versions of the list (adds, deletes, moves), per recording.
+  const [hist, setHist] = useState<{ key: string; undo: ReviewEvent[][]; redo: ReviewEvent[][] }>({ key: '', undo: [], redo: [] });
+  // The selected mark (outlined; Delete removes it) and the one whose editor is open.
+  const [selMark, setSelMark] = useState<string | null>(null);
+  const [editMark, setEditMark] = useState<string | null>(null);
+  // A short note after a change, with Undo.
+  const [toast, setToast] = useState<{ msg: string; n: number } | null>(null);
   const [box, setBox] = useState<{ ta: number; tb: number; ya: number; yb: number } | null>(null);
   const [boxDrag, setBoxDrag] = useState(false);
   const suppressClick = useRef(false);
@@ -283,7 +289,13 @@ export default function ReadingStation() {
   useEffect(() => {
     if (!ready) return;
     const key = eventKey(s.scenario, s.seed);
-    if (ev.key !== key) setEv({ key, list: readEvents(key, oldEventKey(s.scenario, s.seed)) }), setRemoved(null);
+    if (ev.key !== key) {
+      setEv({ key, list: readEvents(key, oldEventKey(s.scenario, s.seed)) });
+      setHist({ key, undo: [], redo: [] });
+      setSelMark(null);
+      setEditMark(null);
+      setToast(null);
+    }
   }, [ready, s.scenario, s.seed]);
   useEffect(() => {
     if (!ev.key) return;
@@ -451,11 +463,11 @@ export default function ReadingStation() {
         ampGrid: s.ampGrid,
         clockStart,
         events,
-        hoverEvent: markHit?.id ?? null,
+        hoverEvent: markHit?.id ?? selMark,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, themeTick]);
+  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, selMark, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -502,46 +514,109 @@ export default function ReadingStation() {
   const clockOf = (t: number) => fmtClock(clockAt(clockStart, t));
   // A click that placed a mark is not also the first half of a double-click that adds one.
   const lastAdd = useRef(0);
+  /** Replace the list, keeping the old one for Undo, and say what happened. */
+  const commit = (next: ReviewEvent[], msg: string, undoable = true) => {
+    const prev = events;
+    setEv((p) => ({ ...p, list: [...next].sort((x, y) => x.t - y.t) }));
+    setHist((h) => (h.key === ev.key ? { key: h.key, undo: [...h.undo.slice(-49), prev], redo: [] } : { key: ev.key, undo: [prev], redo: [] }));
+    setAnnounce(msg);
+    if (undoable) setToast((tt) => ({ msg, n: (tt?.n ?? 0) + 1 }));
+    // A button that deleted the last mark is disabled or gone after the redraw; a disabled
+    // element gets no key events, so let go of it and Ctrl+Z still reaches the page.
+    requestAnimationFrame(() => {
+      const a = document.activeElement as HTMLElement | null;
+      if (a && a !== document.body && (!a.isConnected || a.matches(':disabled'))) a.blur();
+    });
+  };
   const addEvent = (t: number) => {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     let n = events.length + 1;
     while (events.some((x) => x.label === `Mark ${n}`)) n++;
     const label = `Mark ${n}`;
-    setEv((p) => ({ ...p, list: [...p.list, { id, t: Math.round(t * 100) / 100, label }].sort((a, b) => a.t - b.t) }));
+    const at = Math.round(Math.min(duration, Math.max(0, t)) * 100) / 100;
+    commit([...events, { id, t: at, label }], `${label} added at ${clockOf(at)}`, false);
     setMarkMode(false);
-    setAnnounce(`${label} added at ${clockOf(t)}`);
+    setSelMark(id);
+    setEditMark(id);
   };
   const removeEvent = (id: string) => {
     const e = events.find((x) => x.id === id);
     if (!e) return;
-    setEv((p) => ({ ...p, list: p.list.filter((x) => x.id !== id) }));
-    setRemoved({ key: ev.key, list: [e] });
-    setAnnounce(`${e.label || 'Mark'} deleted. Ctrl+Z puts it back.`);
+    commit(events.filter((x) => x.id !== id), `${e.label || 'Mark'} deleted`);
+    if (selMark === id) setSelMark(null);
+    if (editMark === id) setEditMark(null);
   };
   const clearEvents = () => {
     if (!events.length) return;
-    setRemoved({ key: ev.key, list: events });
-    setEv((p) => ({ ...p, list: [] }));
-    setAnnounce(`${events.length} mark${events.length > 1 ? 's' : ''} deleted. Ctrl+Z puts them back.`);
+    commit([], `${events.length} mark${events.length > 1 ? 's' : ''} deleted`);
+    setSelMark(null);
+    setEditMark(null);
   };
-  const canUndo = !!removed && removed.key === ev.key && removed.list.length > 0;
-  const undoRemove = () => {
+  const moveEvent = (id: string, t: number) => {
+    const e = events.find((x) => x.id === id);
+    if (!e) return;
+    const at = Math.round(Math.min(duration, Math.max(0, t)) * 100) / 100;
+    if (at === e.t) return;
+    commit(events.map((x) => (x.id === id ? { ...x, t: at } : x)), `${e.label || 'Mark'} moved to ${clockOf(at)}`, false);
+  };
+  const editEvent = (id: string, patch: Partial<Pick<ReviewEvent, 'label' | 'note'>>) =>
+    setEv((p) => ({
+      ...p,
+      list: p.list.map((x) =>
+        x.id === id
+          ? { ...x, ...(patch.label !== undefined ? { label: patch.label.slice(0, 80) } : {}), ...(patch.note !== undefined ? { note: patch.note.slice(0, NOTE_MAX) } : {}) }
+          : x,
+      ),
+    }));
+  const renameEvent = (id: string, label: string) => editEvent(id, { label });
+  const commentEvent = (id: string, note: string) => editEvent(id, { note });
+  const canUndo = hist.key === ev.key && hist.undo.length > 0;
+  const canRedo = hist.key === ev.key && hist.redo.length > 0;
+  const undoMarks = () => {
     if (!canUndo) return;
-    const back = removed!.list;
-    setEv((p) => ({ ...p, list: [...p.list, ...back.filter((b) => !p.list.some((x) => x.id === b.id))].sort((a, b) => a.t - b.t) }));
-    setRemoved(null);
-    setAnnounce(back.length > 1 ? `${back.length} marks restored` : `${back[0].label || 'Mark'} restored`);
+    const prev = hist.undo[hist.undo.length - 1];
+    setHist((h) => ({ key: h.key, undo: h.undo.slice(0, -1), redo: [...h.redo, events] }));
+    setEv((p) => ({ ...p, list: prev }));
+    setToast(null);
+    setAnnounce('Undone: marks as they were');
   };
-  const renameEvent = (id: string, label: string) =>
-    setEv((p) => ({ ...p, list: p.list.map((x) => (x.id === id ? { ...x, label: label.slice(0, 80) } : x)) }));
-  const commentEvent = (id: string, note: string) =>
-    setEv((p) => ({ ...p, list: p.list.map((x) => (x.id === id ? { ...x, note: note.slice(0, NOTE_MAX) } : x)) }));
+  const redoMarks = () => {
+    if (!canRedo) return;
+    const next = hist.redo[hist.redo.length - 1];
+    setHist((h) => ({ key: h.key, undo: [...h.undo, events], redo: h.redo.slice(0, -1) }));
+    setEv((p) => ({ ...p, list: next }));
+    setAnnounce('Redone');
+  };
+  const selectEvent = (id: string | null, edit?: boolean) => {
+    setSelMark(id);
+    if (edit !== undefined) setEditMark(edit ? id : null);
+    else if (id !== editMark) setEditMark(null);
+  };
+  /** Download the marks as a CSV file (clock time, seconds, name, comment). */
+  const exportEvents = () => {
+    const q = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const rows = [['time', 'seconds', 'name', 'comment'].join(','), ...events.map((x) => [clockOf(x.t), x.t.toFixed(2), q(x.label), q(x.note ?? '')].join(','))];
+    const url = URL.createObjectURL(new Blob([rows.join('\r\n') + '\r\n'], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `marks-${s.scenario}-${s.seed}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setAnnounce(`${events.length} marks exported`);
+  };
   /** Previous (-1) or next (+1) mark off this page. */
   const stepEvent = (dir: 1 | -1) => {
     const e = dir > 0 ? events.find((x) => x.t >= t0 + secs - 1e-6) : [...events].reverse().find((x) => x.t < t0 - 1e-6);
     if (!e) return setAnnounce(dir > 0 ? 'No later marks' : 'No earlier marks');
     goTime(e.t, `${e.label} at ${clockOf(e.t)}`);
+    selectEvent(e.id);
   };
+  // The toast goes after a few seconds.
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [toast]);
   const toggleMarkMode = () => {
     const on = !markMode;
     setMarkMode(on);
@@ -601,7 +676,10 @@ export default function ReadingStation() {
     return el.value;
   };
 
-  useEffect(() => {
+  // The window listener is added once and always calls this render's handler, so a key pressed
+  // straight after a change (before effects run again) sees the new state.
+  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       // In a dropdown, ↑ ↓ pick an option but ← → still turn the page.
@@ -609,10 +687,11 @@ export default function ReadingStation() {
       if (target?.tagName === 'SELECT' && !pagingKey) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (target?.closest?.('[role="menubar"]')) return;
-      // Ctrl+Z (Cmd+Z): put back the marks just deleted.
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
-        if (canUndo) undoRemove(), e.preventDefault();
-        return;
+      // Ctrl+Z (Cmd+Z) undoes a change to the marks; Ctrl+Shift+Z or Ctrl+Y redoes it.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) return void (canUndo && (undoMarks(), e.preventDefault()));
+        if ((k === 'z' && e.shiftKey) || k === 'y') return void (canRedo && (redoMarks(), e.preventDefault()));
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       let handled = true;
@@ -694,8 +773,9 @@ export default function ReadingStation() {
           break;
         case 'Delete':
         case 'Backspace':
-          // The mark under the pointer.
-          if (markHit) removeEvent(markHit.id);
+          // The selected mark, else the one under the pointer.
+          if (selMark && events.some((x) => x.id === selMark)) removeEvent(selMark);
+          else if (markHit) removeEvent(markHit.id);
           else handled = false;
           break;
         case '[':
@@ -709,15 +789,21 @@ export default function ReadingStation() {
           setPinnedRow(null);
           setBox(null);
           setMarkMode(false);
+          setEditMark(null);
+          setSelMark(null);
           break;
         default:
           handled = false;
       }
       if (handled) e.preventDefault();
     };
+    onKeyRef.current = onKey;
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => onKeyRef.current(e);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
   const toggleMeasure = () => {
     const on = !measureMode;
@@ -965,8 +1051,11 @@ export default function ReadingStation() {
             { kind: 'check', label: 'Add mark (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
             { kind: 'action', label: 'Previous mark', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
             { kind: 'action', label: 'Next mark', shortcut: ']', disabled: !events.some((x) => x.t >= t0 + secs - 1e-6), onSelect: () => stepEvent(1) },
-            { kind: 'action', label: 'Undo delete mark', shortcut: 'Ctrl+Z', disabled: !canUndo, onSelect: undoRemove },
+            { kind: 'action', label: 'Undo mark change', shortcut: 'Ctrl+Z', disabled: !canUndo, onSelect: undoMarks },
+            { kind: 'action', label: 'Redo mark change', shortcut: 'Ctrl+Y', disabled: !canRedo, onSelect: redoMarks },
+            { kind: 'action', label: 'Delete selected mark', shortcut: 'Del', disabled: !selMark, onSelect: () => selMark && removeEvent(selMark) },
             { kind: 'action', label: 'Delete all marks', disabled: !events.length, onSelect: clearEvents },
+            { kind: 'action', label: 'Export marks (CSV)', disabled: !events.length, onSelect: exportEvents },
             { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
           ],
         },
@@ -1123,9 +1212,10 @@ export default function ReadingStation() {
     ) : id === 'events' ? (
       <>
         <div class="events__head">
-          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add a mark there (E over the tracing, or double-click it)">
+          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add a mark there (or click the event bar, press E over the tracing, or double-click it)">
             + Add mark
           </button>
+          <span class="events__count mono">{events.length ? `${events.length} mark${events.length > 1 ? 's' : ''}` : ''}</span>
           <span class="events__nav">
             <button type="button" class="btn tb" onClick={() => stepEvent(-1)} disabled={!events.some((x) => x.t < t0 - 1e-6)} aria-label="Previous mark" title="Previous mark ([)">
               ◀
@@ -1137,15 +1227,22 @@ export default function ReadingStation() {
         </div>
         {events.length === 0 ? (
           <p class="readout__hint">
-            No marks yet. Press E with the pointer on the tracing, double-click it, or use + Add mark. Marks show on the jump bar and are kept for this recording.
+            No marks yet. Click the event bar under the time ruler, press E with the pointer on the tracing, double-click the tracing, or use + Add mark. Marks are kept for this recording.
           </p>
         ) : (
           <ol class="events__list" aria-label="Marks" data-testid="event-list">
             {events.map((x) => {
               const here = x.t >= t0 - 1e-6 && x.t < t0 + secs;
+              const sel = selMark === x.id;
               return (
-                <li class={`events__item${here ? ' is-here' : ''}`} key={x.id}>
-                  <button type="button" class="events__time mono" onClick={() => goTime(x.t, `${x.label} at ${clockOf(x.t)}`)} title="Go to this mark" aria-label={`Go to ${x.label}, ${clockOf(x.t)}`}>
+                <li class={`events__item${here ? ' is-here' : ''}${sel ? ' is-selected' : ''}`} key={x.id}>
+                  <button
+                    type="button"
+                    class="events__time mono"
+                    onClick={() => (goTime(x.t, `${x.label} at ${clockOf(x.t)}`), selectEvent(x.id))}
+                    title="Go to this mark and select it"
+                    aria-label={`Go to ${x.label}, ${clockOf(x.t)}`}
+                  >
                     {clockOf(x.t)}
                   </button>
                   <input
@@ -1155,6 +1252,7 @@ export default function ReadingStation() {
                     list="event-names"
                     maxLength={80}
                     aria-label={`Name of the mark at ${clockOf(x.t)}`}
+                    onFocus={() => selectEvent(x.id)}
                     onInput={(e) => renameEvent(x.id, (e.target as HTMLInputElement).value)}
                     onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                   />
@@ -1165,32 +1263,40 @@ export default function ReadingStation() {
                     maxLength={NOTE_MAX}
                     placeholder="Comment: what is this mark for?"
                     aria-label={`Comment on ${x.label || 'the mark'} at ${clockOf(x.t)}`}
+                    onFocus={() => selectEvent(x.id)}
                     onInput={(e) => commentEvent(x.id, (e.target as HTMLTextAreaElement).value)}
                     onKeyDown={(e) => e.key === 'Escape' && (e.target as HTMLTextAreaElement).blur()}
                   />
-                  <button type="button" class="panel__btn" onClick={() => removeEvent(x.id)} aria-label={`Delete ${x.label || 'mark'}`} title="Delete this mark (or Delete key with the pointer on its line)">
-                    ×
+                  <button type="button" class="btn tb events__del" onClick={() => removeEvent(x.id)} aria-label={`Delete ${x.label || 'mark'}`} title="Delete this mark (Ctrl+Z undoes it)">
+                    Delete
                   </button>
                 </li>
               );
             })}
           </ol>
         )}
-        {(events.length > 0 || canUndo) && (
+        {(events.length > 0 || canUndo || canRedo) && (
           <div class="events__foot">
-            {canUndo && (
-              <button type="button" class="btn tb" onClick={undoRemove} title="Put back the marks just deleted (Ctrl+Z)">
-                Undo delete
-              </button>
-            )}
-            {events.length > 0 && (
-              <button type="button" class="btn tb events__clear" onClick={clearEvents} title="Delete every mark on this recording (Ctrl+Z undoes it)">
-                Delete all
-              </button>
-            )}
+            <button type="button" class="btn tb" onClick={undoMarks} disabled={!canUndo} title="Undo the last change to the marks (Ctrl+Z)">
+              Undo
+            </button>
+            <button type="button" class="btn tb" onClick={redoMarks} disabled={!canRedo} title="Redo (Ctrl+Y)">
+              Redo
+            </button>
+            <span class="events__spacer" />
+            <button type="button" class="btn tb" onClick={exportEvents} disabled={!events.length} title="Download the marks as a CSV file">
+              Export
+            </button>
+            <button type="button" class="btn tb events__clear" onClick={clearEvents} disabled={!events.length} title="Delete every mark on this recording (Ctrl+Z undoes it)">
+              Delete all
+            </button>
           </div>
         )}
-        {events.length > 0 && <p class="readout__hint">Point at a mark's line on the tracing and press Delete, or right-click it, to remove it.</p>}
+        {events.length > 0 && (
+          <p class="readout__hint">
+            On the event bar: click a mark to edit it, drag it to move it, × to delete it. Delete removes the selected mark.
+          </p>
+        )}
         <datalist id="event-names">
           {EVENT_NAMES.map((n) => (
             <option value={n} />
@@ -1459,7 +1565,10 @@ export default function ReadingStation() {
         <div class="station__trace">
           <div class="station__labels">
             <div class="station__labels-head mono" style={{ height: `${RULER_H}px` }}>
-              {montage.short}
+              <span>{montage.short}</span>
+              <span class="station__labels-marks" style={{ height: `${EVENTS_H}px` }} title="Event bar: click it to add a mark">
+                Marks
+              </span>
             </div>
             {channels.map((c, i) => {
               const v = c.aux ? '--midline' : regionVar(c.input1[0] ?? '');
@@ -1493,18 +1602,21 @@ export default function ReadingStation() {
             onClick={(e) => {
               if (suppressClick.current) return void (suppressClick.current = false);
               if (markMode && derived) return void ((lastAdd.current = performance.now()), addEvent(plotPoint(e as unknown as PointerEvent).t));
+              // A click on a mark's line selects it and opens its editor.
+              if (!measureMode && markHit) return void selectEvent(markHit.id, true);
+              if (editMark || selMark) selectEvent(null, false);
               if (!measureMode && hoverRow !== null) setPinnedRow(pinnedRow === hoverRow ? null : hoverRow);
             }}
             onDblClick={(e) => !measureMode && derived && !markHit && performance.now() - lastAdd.current > 700 && addEvent(plotPoint(e as unknown as PointerEvent).t)}
             onContextMenu={(e) => {
-              // Right-click on a mark's line deletes it.
+              // Right-click on a mark's line: select it and open its editor (with Delete).
               if (!markHit) return;
               e.preventDefault();
-              removeEvent(markHit.id);
+              selectEvent(markHit.id, true);
             }}
             data-measure={measureMode || markMode ? 'true' : undefined}
             data-mark-hover={markHit ? 'true' : undefined}
-            title={markMode ? 'Click to add a mark here (Esc to cancel)' : markHit ? `${markHit.label || 'Mark'}${markHit.note ? `: ${markHit.note}` : ''}\n(Delete key or right-click to remove)` : undefined}
+            title={markMode ? 'Click to add a mark here (Esc to cancel)' : markHit ? `${markHit.label || 'Mark'}${markHit.note ? `: ${markHit.note}` : ''}\nClick to edit · Delete key to remove` : undefined}
           >
             {info && (
               <time class="station__stamp" dateTime={isoLocal(clockAt(clockStart, t0))} style={{ height: `${STAMP_H}px` }} data-testid="page-clock">
@@ -1545,6 +1657,40 @@ export default function ReadingStation() {
                 onClose={() => setBox(null)}
               />
             )}
+            {info && derived && (
+              <EventBar
+                marks={events}
+                t0={t0}
+                seconds={secs}
+                width={layout.width}
+                height={layout.height}
+                top={STAMP_H + TICKS_H}
+                barHeight={EVENTS_H}
+                selected={selMark}
+                editing={editMark}
+                names={EVENT_NAMES}
+                noteMax={NOTE_MAX}
+                clockOf={clockOf}
+                onAdd={addEvent}
+                onSelect={selectEvent}
+                onMove={moveEvent}
+                onEdit={editEvent}
+                onDelete={removeEvent}
+              />
+            )}
+            {toast && (
+              <div class="evtoast win" role="status" data-testid="mark-toast">
+                <span>{toast.msg}</span>
+                {canUndo && (
+                  <button type="button" class="btn tb" onClick={undoMarks}>
+                    Undo
+                  </button>
+                )}
+                <button type="button" class="panel__btn" onClick={() => setToast(null)} aria-label="Dismiss" title="Dismiss">
+                  ×
+                </button>
+              </div>
+            )}
             <div class="station__scalebar" aria-hidden="true" style={{ height: `${7 * PX_PER_MM}px` }}>
               <span>{scaleBarUv} µV</span>
             </div>
@@ -1555,7 +1701,7 @@ export default function ReadingStation() {
       </div>
 
       {info && (
-        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} clockStart={clockStart} onSeek={(t) => goTime(t)} />
+        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
       )}
 
       {renderDock('bottom')}
@@ -1634,9 +1780,10 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['G', '0.2 s time lines'],
     ['H', '5 mm amplitude lines'],
     ['B  (or Shift+drag)', 'Measure box: µV peak-to-peak and dominant Hz'],
-    ['E  (or double-click)', 'Add a mark at the pointer'],
-    ['Delete  (or right-click)', "Delete the mark whose line is under the pointer"],
-    ['Ctrl+Z', 'Undo the last mark deletion'],
+    ['E  (or double-click)', 'Add a mark at the pointer (or click the event bar)'],
+    ['Click a mark', 'Select it and edit its name and comment; drag its chip to move it'],
+    ['Delete', 'Delete the selected mark (or the one under the pointer)'],
+    ['Ctrl+Z / Ctrl+Y', 'Undo / redo a change to the marks'],
     ['[ / ]', 'Previous / next mark'],
     ['R', 'Reveal: mark the ground truth and the stage'],
     ['F', 'Field map at the cursor'],

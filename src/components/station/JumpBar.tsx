@@ -23,12 +23,15 @@ interface Props {
   events: JumpEvent[];
   clockStart: number;
   onSeek: (t: number) => void;
+  /** The selected mark, and a click on a mark's tick (which also goes there). */
+  selected?: string | null;
+  onPick?: (id: string) => void;
 }
 
 /** Snap distance to a mark tick (CSS px). */
 const SNAP = 5;
 
-export default function JumpBar({ duration, t0, seconds, events, clockStart, onSeek }: Props) {
+export default function JumpBar({ duration, t0, seconds, events, clockStart, onSeek, selected, onPick }: Props) {
   const [hover, setHover] = useState<{ t: number; ev: JumpEvent | null } | null>(null);
   const pct = (t: number) => `${(Math.max(0, Math.min(duration, t)) / (duration || 1)) * 100}%`;
 
@@ -67,7 +70,9 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
           onPointerDown={(e) => {
             if (e.button !== 0 || !duration) return;
             (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-            onSeek(locate(e as unknown as PointerEvent).t);
+            const h = locate(e as unknown as PointerEvent);
+            onSeek(h.t);
+            if (h.ev) onPick?.(h.ev.id);
           }}
           onPointerMove={(e) => {
             if (!duration) return;
@@ -83,7 +88,7 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
             aria-hidden="true"
           />
           {events.map((v) => (
-            <span class={`jump__event${hover?.ev?.id === v.id ? ' is-hover' : ''}`} style={{ left: pct(v.t) }} aria-hidden="true" data-testid="jump-event" />
+            <span class={`jump__event${hover?.ev?.id === v.id ? ' is-hover' : ''}${selected === v.id ? ' is-selected' : ''}`} style={{ left: pct(v.t) }} aria-hidden="true" data-testid="jump-event" />
           ))}
         </div>
       </div>

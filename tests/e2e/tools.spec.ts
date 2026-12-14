@@ -164,27 +164,98 @@ test.describe('Reading Station tools', () => {
     await expect(page.getByTestId('page-position')).toContainText('0:20–0:40');
   });
 
-  test('marks: add, name, find on the jump bar and in the Marks panel, keep, delete, undo', async ({ page }) => {
+  test('marks: the event bar adds, edits, moves and deletes them', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('electrodex:marks') || k.startsWith('electrodex:events')).forEach((k) => localStorage.removeItem(k)));
     const plot = page.locator('.station__plot');
     const box = (await plot.boundingBox())!;
-    // E with the pointer on the tracing, and a double-click.
-    await plot.hover({ position: { x: box.width * 0.25, y: 200 } });
-    await page.keyboard.press('e');
-    await plot.dblclick({ position: { x: box.width * 0.75, y: 260 } });
-    await expect(page.getByTestId('jump-event')).toHaveCount(2);
-    await expect(page.getByTestId('jump-readout')).toContainText('2 marks');
+    const bar = page.getByTestId('event-bar');
+    const chips = page.getByTestId('event-chip');
+    const ticks = page.getByTestId('jump-event');
+    const editor = page.getByTestId('mark-editor');
 
-    // The Marks panel lists them; a name can be typed.
+    // A click on the event bar adds a mark there and opens its editor: name and comment.
+    const bb = (await bar.boundingBox())!;
+    await bar.click({ position: { x: bb.width * 0.25, y: bb.height / 2 } });
+    await expect(editor).toBeVisible();
+    await editor.getByLabel('Name').fill('Spike');
+    await editor.getByPlaceholder('What is this mark for?').fill('Left temporal? Check the transverse montage');
+    await editor.getByRole('button', { name: 'Done' }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(chips).toHaveCount(1);
+    await expect(chips.first()).toContainText('Spike');
+
+    // E at the pointer and a double-click on the tracing add more.
+    await plot.hover({ position: { x: box.width * 0.5, y: 220 } });
+    await page.keyboard.press('e');
+    await page.keyboard.press('Escape');
+    await plot.dblclick({ position: { x: box.width * 0.75, y: 260 } });
+    await page.keyboard.press('Escape');
+    await expect(ticks).toHaveCount(3);
+    await expect(page.getByTestId('jump-readout')).toContainText('3 marks');
+
+    // Drag a chip to move its mark.
+    const c0 = (await chips.first().boundingBox())!;
+    await page.mouse.move(c0.x + 12, c0.y + c0.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(c0.x + 60, c0.y + c0.height / 2, { steps: 5 });
+    await page.mouse.move(c0.x + 112, c0.y + c0.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await chips.first().boundingBox())!.x).toBeGreaterThan(c0.x + 80);
+
+    // Delete, four ways, each undone with Ctrl+Z.
+    // 1. The × on a chip.
+    await bar.getByRole('button', { name: 'Delete Mark 3' }).click();
+    await expect(ticks).toHaveCount(2);
+    await expect(page.getByTestId('mark-toast')).toContainText('Mark 3 deleted');
+    await page.getByTestId('mark-toast').getByRole('button', { name: 'Undo' }).click();
+    await expect(ticks).toHaveCount(3);
+    // 2. Select a chip (click) and press Delete.
+    await bar.getByRole('button', { name: /^Mark 2 at/ }).click();
+    await expect(editor).toBeVisible();
+    await bar.getByRole('button', { name: /^Mark 2 at/ }).press('Delete');
+    await expect(ticks).toHaveCount(2);
+    await expect(editor).toHaveCount(0);
+    await page.keyboard.press('Control+z');
+    await expect(ticks).toHaveCount(3);
+    // 3. Right-click a chip: Delete mark.
+    await bar.getByRole('button', { name: /^Mark 2 at/ }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Delete mark' }).click();
+    await expect(ticks).toHaveCount(2);
+    await page.keyboard.press('Control+z');
+    // 4. Click a mark's line on the tracing: its editor, with Delete mark.
+    const c2 = (await bar.getByRole('button', { name: /^Mark 2 at/ }).boundingBox())!;
+    await page.mouse.click(c2.x - 4 + 1, box.y + 300);
+    await expect(editor).toBeVisible();
+    await editor.getByRole('button', { name: 'Delete mark' }).click();
+    await expect(ticks).toHaveCount(2);
+    // Redo and undo from the keyboard.
+    await page.keyboard.press('Control+z');
+    await expect(ticks).toHaveCount(3);
+    await page.keyboard.press('Control+y');
+    await expect(ticks).toHaveCount(2);
+    await page.keyboard.press('Control+z');
+    await expect(ticks).toHaveCount(3);
+  });
+
+  test('marks: the Marks panel lists, names, finds, exports and deletes them; they are kept', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('electrodex:marks')).forEach((k) => localStorage.removeItem(k)));
+    const plot = page.locator('.station__plot');
+    const box = (await plot.boundingBox())!;
+    await plot.dblclick({ position: { x: box.width * 0.25, y: 200 } });
+    await page.keyboard.press('Escape');
+    await plot.dblclick({ position: { x: box.width * 0.75, y: 260 } });
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('jump-event')).toHaveCount(2);
+
     await page.getByRole('menuitem', { name: 'View' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Marks', exact: true }).click();
     const list = page.getByTestId('event-list');
     await expect(list.getByRole('listitem')).toHaveCount(2);
     await list.getByRole('combobox').first().fill('Spike');
-    // And a comment saying what it is for.
     await list.getByRole('textbox', { name: /^Comment on Spike/ }).fill('Left temporal? Check the transverse montage');
-    await expect(page.getByTestId('eeg-canvas')).toBeVisible();
+    await expect(page.getByTestId('event-chip').first()).toContainText('Spike');
 
     // Jump bar: click near the end, then come back through the list.
     const jump = page.getByTestId('jump-bar');
@@ -194,36 +265,30 @@ test.describe('Reading Station tools', () => {
     await list.getByRole('button', { name: /^Go to Spike/ }).click();
     await expect(page.getByTestId('page-position')).toContainText(/^1\//);
 
-    // Kept for this recording.
+    // Export as CSV.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('marks-routine-adult-1020.csv');
+    const csv = await (await file.createReadStream())!.toArray();
+    expect(Buffer.concat(csv).toString()).toContain('"Spike","Left temporal? Check the transverse montage"');
+
+    // Kept for this recording, with its comment.
     await page.reload();
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
     await expect(page.getByTestId('event-list').getByRole('combobox').first()).toHaveValue('Spike');
     await expect(page.getByRole('textbox', { name: /^Comment on Spike/ })).toHaveValue('Left temporal? Check the transverse montage');
-    await page.getByRole('button', { name: 'Delete Spike' }).click();
+
+    // Delete from the list; Delete all; Undo puts them back.
+    await page.getByTestId('event-list').getByRole('button', { name: 'Delete Spike' }).click();
     await expect(page.getByTestId('jump-event')).toHaveCount(1);
-    // Ctrl+Z puts it back.
-    await page.keyboard.press('Control+z');
+    await page.locator('.events__foot').getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
-
-    // On the tracing: Delete with the pointer on a mark's line, or right-click it.
-    await page.getByRole('button', { name: /^Go to Spike/ }).click();
-    const b2 = (await plot.boundingBox())!;
-    await plot.hover({ position: { x: b2.width * 0.25, y: 300 } });
-    await expect(plot).toHaveAttribute('data-mark-hover', 'true');
-    await page.keyboard.press('Delete');
-    await expect(page.getByTestId('jump-event')).toHaveCount(1);
-    await plot.click({ position: { x: b2.width * 0.75, y: 300 }, button: 'right' });
-    await expect(page.getByTestId('jump-event')).toHaveCount(0);
-    await expect(page.getByTestId('event-list')).toHaveCount(0);
-
-    // Delete all, then undo.
-    await page.keyboard.press('Control+z');
-    await expect(page.getByTestId('jump-event')).toHaveCount(1);
     await page.getByRole('button', { name: 'Delete all' }).click();
     await expect(page.getByTestId('jump-event')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Undo delete' }).click();
-    await expect(page.getByTestId('jump-event')).toHaveCount(1);
+    await page.keyboard.press('Control+z');
+    await expect(page.getByTestId('jump-event')).toHaveCount(2);
   });
 
   test('arrow keys keep paging after a dropdown choice', async ({ page }) => {

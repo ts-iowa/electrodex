@@ -421,6 +421,11 @@ export interface SlowWaveParams {
   positiveDurMax: number;
   /** Chance a wave is a broad, frontally maximal one (type I); otherwise a smaller local one. */
   broadChance: number;
+  /**
+   * Share of time (relative to `occupancy`) of a second, overlapping stream of smaller local
+   * waves: summed with the main stream, it makes the delta polymorphic and nearly continuous.
+   */
+  overlap: number;
   /** Chance of faster (theta) activity riding on a wave, making it notched or compound. */
   ridingChance: number;
   /** Speed (m/s) at which each wave travels over the scalp from its origin. */
@@ -436,8 +441,11 @@ const HEAD_RADIUS = 0.09; // m
  *   - Each wave is a surface-negative half-wave (0.2–0.6 s) and a usually smaller, often longer
  *     positive one (0.3–1 s), with slopes, peakedness and sizes drawn afresh every time; some
  *     carry 3–7 Hz activity on top (notched and compound waves).
- *   - Waves come at irregular intervals with pauses between them, in runs of larger and smaller
- *     waves (amplitude drifts from wave to wave rather than jumping).
+ *   - Waves come one after another at irregular intervals with only brief pauses, in runs of
+ *     larger and smaller waves (amplitude drifts from wave to wave rather than jumping), and a
+ *     second stream of smaller local waves overlaps them, so N3 is nearly continuous,
+ *     polymorphic delta.
+ *   - No annotations: the stage (N3) is the ground truth, not each wave.
  *   - Each has its own field: about half are broad and maximal frontally (Fz, F3/F4; type I),
  *     the rest smaller and more local, from anywhere over the frontal and central regions and
  *     now and then posteriorly (type II). The two sides differ by up to a quarter.
@@ -455,7 +463,7 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
     'Polymorphic, irregular 0.5–2 Hz delta waves of deep NREM sleep, frontally predominant, high voltage, with theta riding on them.',
   kind: 'background',
   defaults: {
-    occupancy: { n2: 0.06, n3: 0.8 },
+    occupancy: { n2: 0.05, n3: 0.92 },
     amplitudeMin: 90,
     amplitudeMax: 170,
     n2Scale: 0.65,
@@ -466,6 +474,7 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
     positiveDurMin: 0.3,
     positiveDurMax: 1,
     broadChance: 0.55,
+    overlap: 0.6,
     ridingChance: 0.35,
     speedMin: 1.5,
     speedMax: 5,
@@ -480,31 +489,33 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
       f[i] = 1;
       return f;
     });
-    let logAmp = 0; // drifts from wave to wave: runs of larger and smaller waves
-    let run = null as { start: number; end: number } | null;
-    const closeRun = () => {
-      if (run && run.end - run.start > 0.4) {
-        ctx.annotate({ start: run.start, end: run.end, pattern: 'slow-wave-sleep', label: 'Slow waves', electrodes: ['Fz', 'F3', 'F4'] });
+    // Two streams of waves at once, so they overlap and sum as they do on the scalp: the main one
+    // (broad frontal and local waves, with only brief pauses) and a second of smaller local waves.
+    // Their sum is the polymorphic delta of N3: no two waves alike, no steady rhythm.
+    const stream = (share: number, broadChance: number, scale: number) => {
+      let logAmp = 0; // drifts from wave to wave: runs of larger and smaller waves
+      let t = 1 + rng.uniform(0, 1);
+      while (t < timeline.duration - 2) {
+        const i0 = Math.round(t * fs);
+        const o = occ[i0] * share;
+        const dn = rng.uniform(p.negativeMin, p.negativeMax);
+        const dp = rng.uniform(p.positiveDurMin, p.positiveDurMax);
+        if (o <= 0 || !rng.chance(Math.min(1, o))) {
+          // A brief pause: whatever else is going on (theta, spindles) shows through.
+          t += rng.uniform(0.1, 0.6);
+          continue;
+        }
+        logAmp = 0.65 * logAmp + 0.35 * rng.normal(0, 0.45);
+        const broad = rng.chance(broadChance);
+        let amp = rng.uniform(p.amplitudeMin, p.amplitudeMax) * Math.exp(logAmp) * size[i0] * scale;
+        if (!broad) amp *= rng.uniform(0.45, 0.75);
+        addWave(t, dn, dp, amp, broad);
+        // Next wave: straight on, or after a short overlap or gap.
+        t += dn + dp + rng.uniform(-0.15, 0.2);
       }
-      run = null;
     };
-    let t = 1;
-    while (t < timeline.duration - 2) {
+    const addWave = (t: number, dn: number, dp: number, amp: number, broad: boolean) => {
       const i0 = Math.round(t * fs);
-      const o = occ[i0];
-      const dn = rng.uniform(p.negativeMin, p.negativeMax);
-      const dp = rng.uniform(p.positiveDurMin, p.positiveDurMax);
-      if (o <= 0 || !rng.chance(o)) {
-        // A pause: whatever else is going on (theta, smaller delta, spindles) shows through.
-        closeRun();
-        t += rng.uniform(0.2, 0.8);
-        continue;
-      }
-      logAmp = 0.65 * logAmp + 0.35 * rng.normal(0, 0.45);
-      const broad = rng.chance(p.broadChance);
-      let amp = rng.uniform(p.amplitudeMin, p.amplitudeMax) * Math.exp(logAmp) * size[i0];
-      if (!broad) amp *= rng.uniform(0.45, 0.75);
-
       // Waveform: negative half, then positive half; each with its own slopes and shape.
       const neg = halfWave(fs, dn, rng.uniform(0.3, 0.7), rng.uniform(0.75, 1.5));
       const pos = halfWave(fs, dp, rng.uniform(0.2, 0.6), rng.uniform(0.75, 1.4));
@@ -550,24 +561,13 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
         const delay = Math.round(((angleBetween(o3, e.pos) * HEAD_RADIUS) / speed) * fs);
         ctx.add(singles[i], g === 1 ? w : scaled(w, g), start + delay);
       });
-
-      // Ground truth: runs of waves that would count towards N3 (≥ 75 µV peak to peak frontally).
-      const frontal = Math.max(field[FZ], field[F3] * left, field[F4] * right);
-      const pp = amp * (1 + posAmp) * frontal;
-      const tEnd = t + dn + dp;
-      if (pp >= 75) run = run ? { start: run.start, end: tEnd } : { start: t, end: tEnd };
-      else closeRun();
-      // Next wave: straight on, or after a short overlap or gap.
-      t = tEnd + rng.uniform(-0.12, 0.25);
-    }
-    closeRun();
+    };
+    stream(1, p.broadChance, 1);
+    stream(p.overlap, 0, 0.8);
   },
 };
 
 const RECORDED_INDEX = ELECTRODES.map((_, i) => i);
-const FZ = ELECTRODES.findIndex((e) => e.name === 'Fz');
-const F3 = ELECTRODES.findIndex((e) => e.name === 'F3');
-const F4 = ELECTRODES.findIndex((e) => e.name === 'F4');
 
 function scaled(w: Float32Array, g: number): Float32Array {
   const out = new Float32Array(w.length);

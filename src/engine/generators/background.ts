@@ -321,10 +321,10 @@ export const thetaActivity = bandGenerator(
 export const deltaActivity = bandGenerator(
   'delta-activity',
   'Delta activity',
-  'Irregular, frontally predominant 1–3 Hz delta between the slow waves of NREM sleep (the slow waves themselves come from the slow-waves generator).',
+  'Irregular, frontally predominant 0.5–4 Hz delta between the slow waves of NREM sleep (the slow waves themselves come from the slow-waves generator).',
   {
-    rms: 15, frequency: 1.6, bandwidth: 1,
-    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.45, n3: 0.9,
+    rms: 15, frequency: 1.2, bandwidth: 1.5,
+    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.35, n3: 1.1,
     left: 'F3', right: 'F4', width: 34, diffuse: 0.5,
   },
 );

@@ -70,8 +70,10 @@ come in short runs of 3–7 at 4–6 Hz (under 2 s); about one in five occurrenc
 N3 is built wave by wave (`slow-waves`), not as filtered noise, so it is polymorphic and irregular
 rather than a sine wave. Each slow wave is a surface-negative half-wave (0.2–0.6 s) and a usually
 smaller, often longer positive one (0.3–1 s), with its slopes, peakedness and size drawn afresh;
-about a third carry 3–7 Hz activity (notched and compound waves). Waves come at irregular intervals
-with short pauses, in runs that wax and wane. About half are broad and maximal frontally (type I),
+about a third carry 3–7 Hz activity (notched and compound waves). Waves follow one another at
+irregular intervals with only brief pauses, in runs that wax and wane, and a second stream of
+smaller local waves overlaps them, so N3 is nearly continuous polymorphic delta. Slow waves are not
+annotated one by one: the stage (N3) is the ground truth. About half are broad and maximal frontally (type I),
 the rest smaller and local (type II; Siclari et al. 2014), and each travels from a mostly
 prefrontal origin at 1.5–5 m/s, so posterior electrodes lag by up to about 0.1 s (Massimini et al.
 2004). In F4-A1 the waves are about 75–200 µV peak to peak and fill well over the AASM's 20 % of

@@ -132,6 +132,11 @@ describe('N3 slow waves', () => {
     expect(bestLag / fs).toBeLessThan(0.12);
   });
 
+  it('are not annotated one by one (the stage is the ground truth)', () => {
+    const rec = synthesize(all('n3'), 1);
+    expect(rec.annotations.filter((a) => a.pattern === 'slow-wave-sleep' || a.pattern === 'slow-waves')).toHaveLength(0);
+  });
+
   it('leave theta mixed in: N3 keeps at least the theta of N2', () => {
     for (const seed of [1, 2]) {
       const theta = (rec: Recording) => rms(filt(diff(rec, 'C3', 'A1'), rec.fs, 4, 7));

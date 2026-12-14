@@ -12,7 +12,9 @@ export const AUX_GAIN = 15;
 /** Ruler band: the date/time stamp (an HTML overlay) on top, second ticks below. */
 export const STAMP_H = 28;
 export const TICKS_H = 18;
-export const RULER_H = STAMP_H + TICKS_H;
+/** Event bar: the strip under the second ticks where the reader's marks sit (EventBar.tsx). */
+export const EVENTS_H = 22;
+export const RULER_H = STAMP_H + TICKS_H + EVENTS_H;
 
 export interface Layout {
   width: number;
@@ -60,7 +62,7 @@ export interface DrawState {
   ampGrid?: boolean;
   /** The reader's marks (s), drawn as violet lines with a name tag. */
   events?: Array<{ id?: string; t: number; label: string }>;
-  /** The mark under the pointer: drawn solid and thicker, as the one Delete would remove. */
+  /** The mark under the pointer, or else the selected one: drawn solid and thicker. */
   hoverEvent?: string | null;
 }
 
@@ -140,8 +142,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.beginPath();
   for (const t of innerSecs) {
     const x = Math.round(xAt(t)) + 0.5;
-    ctx.moveTo(x, RULER_H - 6);
-    ctx.lineTo(x, RULER_H);
+    ctx.moveTo(x, STAMP_H + TICKS_H - 6);
+    ctx.lineTo(x, STAMP_H + TICKS_H);
   }
   ctx.stroke();
   ctx.fillStyle = cssVar('--ink');
@@ -165,6 +167,14 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.fillText(l.text, l.x, STAMP_H + TICKS_H / 2 + 1);
     lastRight = l.right;
   });
+  // Event bar band: a sunken strip under the ticks.
+  ctx.fillStyle = cssVar('--field');
+  ctx.fillRect(0, STAMP_H + TICKS_H, w, EVENTS_H);
+  ctx.strokeStyle = cssVar('--lo');
+  ctx.beginPath();
+  ctx.moveTo(0, STAMP_H + TICKS_H + 0.5);
+  ctx.lineTo(w, STAMP_H + TICKS_H + 0.5);
+  ctx.stroke();
   ctx.strokeStyle = cssVar('--lo2');
   ctx.beginPath();
   ctx.moveTo(0, RULER_H + 0.5);
@@ -219,7 +229,6 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.globalAlpha = 1;
   });
 
-  if (pageEvents.length) drawEventTags(ctx, L, s, pageEvents, pxPerSec);
 }
 
 /** Marks: a dashed violet line from the ruler down (under the traces); the hovered one solid. */
@@ -242,35 +251,6 @@ function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, 
   ctx.restore();
 }
 
-/** Marks: a name tag at the top of each line (over the traces), clipped to the plot. */
-function drawEventTags(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ t: number; label: string }>, pxPerSec: number) {
-  ctx.save();
-  ctx.font = `700 11px ${cssVar('--font-mono') || 'monospace'}`;
-  ctx.textBaseline = 'middle';
-  const h = 16;
-  let lastRight = -Infinity;
-  let row = 0;
-  for (const e of events) {
-    const x = Math.round((e.t - s.t0) * pxPerSec);
-    const text = e.label || 'Mark';
-    const tw = Math.min(160, ctx.measureText(text).width) + 8;
-    // Tags that would overlap the one before drop to a second row.
-    row = x < lastRight + 4 && row === 0 ? 1 : 0;
-    const left = Math.min(x, L.width - tw);
-    const y = RULER_H + 3 + row * (h + 2);
-    ctx.fillStyle = cssVar('--trace-event');
-    ctx.fillRect(left, y, tw, h);
-    ctx.fillStyle = cssVar('--on-trace-event');
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(left, y, tw, h);
-    ctx.clip();
-    ctx.fillText(text, left + 4, y + h / 2 + 1);
-    ctx.restore();
-    if (row === 0) lastRight = left + tw;
-  }
-  ctx.restore();
-}
 
 function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {
   const mark = cssVar('--trace-mark');
