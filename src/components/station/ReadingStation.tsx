@@ -484,6 +484,7 @@ export default function ReadingStation() {
         clockStart,
         events,
         hoverEvent: markHit?.id ?? selMark,
+        notes: info.notes,
       }),
     );
     return () => cancelAnimationFrame(id);
@@ -905,10 +906,12 @@ export default function ReadingStation() {
     if (!box || !derived || !info) return null;
     const top = Math.min(box.ya, box.yb);
     const bot = Math.max(box.ya, box.yb);
-    let rows = layout.rows.map((y, i) => [y, i] as const).filter(([y]) => y >= top && y <= bot).map(([, i]) => i);
+    // The photic stimulator channel is a marker, not a signal: never measured.
+    const signal = layout.rows.map((y, i) => [y, i] as const).filter(([, i]) => !channels[i]?.marker);
+    let rows = signal.filter(([y]) => y >= top && y <= bot).map(([, i]) => i);
     if (!rows.length) {
       const mid = (top + bot) / 2;
-      rows = [layout.rows.reduce((best, y, i) => (Math.abs(y - mid) < Math.abs(layout.rows[best] - mid) ? i : best), 0)];
+      rows = [signal.reduce((best, cur) => (Math.abs(cur[0] - mid) < Math.abs(best[0] - mid) ? cur : best), signal[0])[1]];
     }
     const fMin = Math.max(0.5, s.filters.lff);
     const fMax = s.filters.hff ? Math.min(s.filters.hff, 40) : 40;
@@ -926,7 +929,7 @@ export default function ReadingStation() {
   }, [measured, boxDrag]);
 
   const cursorValue = useMemo(() => {
-    if (!cursor || activeRow === null || !derived || !info) return null;
+    if (!cursor || activeRow === null || !derived || !info || channels[activeRow]?.marker) return null;
     const v = derived.data[activeRow]?.[Math.round(cursor.t * info.fs)];
     return v === undefined ? null : v;
   }, [cursor, activeRow, derived, info]);
@@ -936,11 +939,13 @@ export default function ReadingStation() {
   const montage = MONTAGES.find((m) => m.id === s.montage)!;
   const scenario = SCENARIOS.find((x) => x.id === s.scenario)!;
   const onPage = revealAnnotations.filter((a) => a.end > t0 && a.start < t0 + secs);
+  const notesOnPage = (info?.notes ?? []).filter((n) => n.t >= t0 - 1e-6 && n.t < t0 + secs);
   const description = info
     ? `EEG tracing, ${montage.label}, page ${safePage + 1} of ${pages}, ${fmt(t0)} to ${fmt(Math.min(duration, t0 + secs))}. ` +
       (s.reveal && pageState ? `Stage: ${STATE_LABELS[pageState]}. ` : '') +
       `Sensitivity ${s.sensitivity} µV/mm, ` +
       `filters LFF ${hz(s.filters.lff)}, HFF ${hz(s.filters.hff)}, notch ${hz(s.filters.notch)}.` +
+      (notesOnPage.length ? ` Technologist's notes: ${notesOnPage.map((n) => `${n.text} at ${n.t.toFixed(1)} s`).join('; ')}.` : '') +
       (s.reveal && onPage.length ? ` Marked on this page: ${onPage.map((a) => `${a.label} at ${a.start.toFixed(1)} s`).join('; ')}.` : '')
     : 'Loading tracing';
 
@@ -1627,7 +1632,7 @@ export default function ReadingStation() {
                   onBlur={() => setHoverRow(null)}
                   onClick={() => setPinnedRow(pinnedRow === i ? null : i)}
                   aria-pressed={pinnedRow === i}
-                  title={c.aux ? `EKG (drawn at ${AUX_GAIN}× the scalp µV/mm)` : `${relabel(c.label, s.labels)}: click to pin highlight`}
+                  title={c.marker ? 'Photic stimulator: a pulse for each flash' : c.aux ? `${c.label} (drawn at ${AUX_GAIN}× the scalp µV/mm)` : `${relabel(c.label, s.labels)}: click to pin highlight`}
                 >
                   {relabel(c.label, s.labels)}
                 </button>

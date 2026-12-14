@@ -10,8 +10,10 @@ export interface MontageChannel {
   /** Electrodes at input 1 and input 2 (for highlighting on the head map). */
   input1: string[];
   input2: string[];
-  /** Auxiliary channels (EKG) are drawn at their own scale. */
+  /** Auxiliary channels (EKG, Photic) are drawn at their own scale. */
   aux?: boolean;
+  /** On/off marker channel (the photic stimulator): unfiltered, drawn as pulses. */
+  marker?: boolean;
 }
 
 export interface Montage {
@@ -36,6 +38,9 @@ const chain = (...names: string[]): MontageChannel[] => {
 };
 
 const ekgChannel: MontageChannel = { label: 'EKG', terms: [['EKG', 1]], input1: [], input2: [], aux: true };
+/** The photic stimulator: shown only in recordings that have it (see `derive` in pipeline.ts). */
+const photicChannel: MontageChannel = { label: 'Photic', terms: [['Photic', 1]], input1: [], input2: [], aux: true, marker: true };
+const AUX_GROUP = [ekgChannel, photicChannel];
 
 const LEFT = ['Fp1', 'F7', 'F3', 'T7', 'C3', 'P7', 'P3', 'O1'];
 const RIGHT = ['Fp2', 'F8', 'F4', 'T8', 'C4', 'P8', 'P4', 'O2'];
@@ -68,7 +73,7 @@ export const MONTAGES: Montage[] = [
       chain('Fz', 'Cz', 'Pz'),
       chain('Fp2', 'F4', 'C4', 'P4', 'O2'),
       chain('Fp2', 'F8', 'T8', 'P8', 'O2'),
-      [ekgChannel],
+      AUX_GROUP,
     ],
   },
   {
@@ -81,7 +86,7 @@ export const MONTAGES: Montage[] = [
       chain('A1', 'T7', 'C3', 'Cz', 'C4', 'T8', 'A2'),
       chain('P7', 'P3', 'Pz', 'P4', 'P8'),
       chain('P7', 'O1', 'O2', 'P8'),
-      [ekgChannel],
+      AUX_GROUP,
     ],
   },
   {
@@ -102,7 +107,7 @@ export const MONTAGES: Montage[] = [
         },
         [LEFT, RIGHT, MID],
       ),
-      [ekgChannel],
+      AUX_GROUP,
     ],
   },
   {
@@ -111,7 +116,7 @@ export const MONTAGES: Montage[] = [
     short: 'Cz',
     groups: [
       ...referential(() => [['Cz', 1]], () => 'Cz', [LEFT, RIGHT, ['Fz', 'Pz']]),
-      [ekgChannel],
+      AUX_GROUP,
     ],
   },
   {
@@ -120,7 +125,7 @@ export const MONTAGES: Montage[] = [
     short: 'Avg',
     groups: [
       ...referential(() => avgTerms, () => 'Avg', [LEFT, RIGHT, MID]),
-      [ekgChannel],
+      AUX_GROUP,
     ],
   },
   {
@@ -133,7 +138,7 @@ export const MONTAGES: Montage[] = [
         () => 'Lap',
         [LEFT, RIGHT, MID],
       ),
-      [ekgChannel],
+      AUX_GROUP,
     ],
   },
 ];

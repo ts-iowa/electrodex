@@ -8,6 +8,7 @@ import { applyMontage, getMontage, montageChannels } from '../engine/montage';
 import { synthesize } from '../engine/synth';
 import type { Recording, Scenario } from '../engine/types';
 import { NORMAL_BACKGROUND, NORMAL_SLEEP } from '../engine/generators';
+import { getScenario } from '../engine/scenarios';
 
 const cache = new Map<string, Recording>();
 
@@ -68,7 +69,7 @@ export function channelPath(o: TraceOptions): string {
 }
 
 /** A short scenario centred on one state, for Dex portraits and hero art. */
-export function portraitScenario(state: 'awake-ec' | 'drowsy' | 'n2' | 'n3'): Scenario {
+export function portraitScenario(state: 'awake-ec' | 'awake-eo' | 'drowsy' | 'n2' | 'n3'): Scenario {
   return {
     id: `portrait-${state}`,
     label: `Portrait (${state})`,
@@ -80,15 +81,47 @@ export function portraitScenario(state: 'awake-ec' | 'drowsy' | 'n2' | 'n3'): Sc
 }
 
 const TRANSIENTS = new Set(['vertex-wave', 'posts', 'sleep-spindle', 'k-complex']);
-const BIG = new Set(['k-complex', 'delta-activity', 'slow-waves']);
+const BIG = new Set(['k-complex', 'delta-activity', 'slow-waves', 'hyperventilation-response']);
+
+/**
+ * Portrait from a full scenario: at `start` if given, else centred on the first ground-truth mark
+ * of the entry that involves either of the channel's electrodes (trying a few seeds).
+ */
+function scenarioPortrait(
+  entry: { number: number; id?: string; generator: string; channel: string; scenario: string; start?: number },
+  width: number,
+  height: number,
+): string {
+  const scenario = getScenario(entry.scenario);
+  const seconds = 4;
+  let seed = 500 + entry.number;
+  let start = entry.start ?? 6;
+  if (entry.start === undefined) {
+    const els = entry.channel.split('-');
+    for (let k = 0; k < 12; k++) {
+      const rec = recording(scenario, seed + k);
+      const hit = rec.annotations.find(
+        (a) => a.pattern === (entry.id ?? entry.generator) && !/blocked/i.test(a.label) && (!a.electrodes || a.electrodes.some((e) => els.includes(e))) && a.start > 3,
+      );
+      if (hit) {
+        seed += k;
+        start = Math.max(0, (hit.start + hit.end) / 2 - seconds / 2);
+        break;
+      }
+    }
+  }
+  return channelPath({ scenario, seed, channel: entry.channel, start, seconds, width, height, uvPerUnit: BIG.has(entry.generator) ? 4 : 1.8, filters: { lff: 1, hff: 35, notch: 60 } });
+}
 
 /** Build-time "portrait" for a Dex card: a few seconds of the entry's pattern on one channel. */
 export function dexPortrait(
-  entry: { number: number; generator?: string; state?: 'awake-ec' | 'drowsy' | 'n2' | 'n3'; channel?: string },
+  entry: { number: number; id?: string; generator?: string; state?: 'awake-ec' | 'awake-eo' | 'drowsy' | 'n2' | 'n3'; channel?: string; scenario?: string; start?: number },
   width = 280,
   height = 72,
 ): string | null {
-  if (!entry.generator || !entry.state || !entry.channel) return null;
+  if (!entry.generator || !entry.channel) return null;
+  if (entry.scenario) return scenarioPortrait(entry as Required<Pick<typeof entry, 'generator' | 'channel' | 'scenario'>> & typeof entry, width, height);
+  if (!entry.state) return null;
   const scenario = portraitScenario(entry.state);
   let seed = 500 + entry.number;
   const seconds = 4;

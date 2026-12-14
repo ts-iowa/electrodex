@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECORDED, SCALP } from '../../src/engine/electrodes';
+import { AUX, RECORDED, SCALP } from '../../src/engine/electrodes';
 import { gaussianField } from '../../src/engine/fields';
 import { MONTAGES, applyMontage, averageReference, getMontage, montageChannels } from '../../src/engine/montage';
 import { synthesize } from '../../src/engine/synth';
@@ -24,14 +24,14 @@ describe('montage definitions', () => {
   it('every montage only uses recorded channels', () => {
     for (const m of MONTAGES) {
       for (const ch of montageChannels(m)) {
-        for (const [e] of ch.terms) expect([...RECORDED, 'EKG']).toContain(e);
+        for (const [e] of ch.terms) expect([...RECORDED, ...AUX]).toContain(e);
       }
     }
   });
 
-  it('double banana has the 18 standard derivations plus EKG', () => {
+  it('double banana has the 18 standard derivations plus EKG and Photic', () => {
     const labels = montageChannels(getMontage('longitudinal-bipolar')).map((c) => c.label);
-    expect(labels).toHaveLength(19);
+    expect(labels).toHaveLength(20);
     expect(labels).toContain('Fp1-F7');
     expect(labels).toContain('P8-O2');
     expect(labels).toContain('Cz-Pz');

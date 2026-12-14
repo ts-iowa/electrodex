@@ -183,6 +183,7 @@ const dexById = new Map();
       if (e.section && !sections.has(e.section)) fc.error([...p, 'section'], `Dex entry “${e.id}” is in section “${e.section}”, which is not listed under “sections:”.${suggest(e.section, [...sections])}`);
       if (e.significance && !SIGNIFICANCE.includes(e.significance)) fc.error([...p, 'significance'], `Significance must be one of ${list(SIGNIFICANCE)}, but entry “${e.id}” says “${e.significance}”.${suggest(e.significance, SIGNIFICANCE)}`);
       if (e.generator && !registry.generators.includes(e.generator)) fc.error([...p, 'generator'], `Dex entry “${e.id}” names a signal generator “${e.generator}” that does not exist.${suggest(e.generator, registry.generators)}`);
+      if (e.scenario && !registry.scenarios.includes(e.scenario)) fc.error([...p, 'scenario'], `Dex entry “${e.id}” draws its portrait from a recording “${e.scenario}” that does not exist. Choose one of ${list(registry.scenarios)}.${suggest(e.scenario, registry.scenarios)}`);
       if (e.id) {
         dexIds.add(e.id);
         dexById.set(e.id, e);

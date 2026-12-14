@@ -286,6 +286,15 @@ export interface BandParams {
   patchy?: number;
   /** How much stronger the patchy sources are at the front of the head than at the back (0 = even). */
   patchyFront?: number;
+  /**
+   * Irregularity (0..1). Band-limited noise with a narrow band looks like an even, sinusoidal
+   * rhythm. Real light-sleep theta is "low-amplitude, mixed-frequency": waves of uneven length
+   * and size, a few at a time, mixed with delta and faster activity, and different from one
+   * region to the next. Irregularity widens the band (tilted toward the slow end, so it blends
+   * into delta) and gates every source on and off on its own at about 1 Hz, so the activity
+   * comes in brief, uneven groups instead of trains. The gates keep the RMS, so `rms` still holds.
+   */
+  irregular?: number;
 }
 
 const PATCHES = headPoints(26, 118);
@@ -328,8 +337,24 @@ function bandGenerator(
         { 'awake-ec': p.awakeEc, 'awake-eo': p.awakeEo, drowsy: p.drowsy, n2: p.n2, n3: p.n3 },
         fs, n, 6,
       );
-      const shape = band(p.frequency, p.bandwidth);
-      const [a, b] = shapedNoisePair(n, fs, rng, shape);
+      const irr = p.irregular ?? 0;
+      const bw = p.bandwidth * (1 + 0.6 * irr);
+      const shape = irr > 0
+        ? (f: number) => Math.exp(-0.5 * ((f - p.frequency) / bw) ** 2) * Math.pow(p.frequency / Math.max(f, 0.5), irr)
+        : band(p.frequency, p.bandwidth);
+      // Gates (irregular activity only): independent slow noise, half-wave rectified around a
+      // small offset and normalised to unit RMS, so each source fires in brief, uneven groups.
+      const gateRng = rng.fork('gates');
+      const gated = (x: Float32Array) => {
+        if (irr <= 0) return x;
+        const z = shapedNoise(n, fs, gateRng, band(0, 0.9));
+        let s = 0;
+        for (let i = 0; i < n; i++) s += (z[i] = Math.max(0, z[i] + 0.35)) ** 2;
+        const k = s > 0 ? 1 / Math.sqrt(s / n) : 0;
+        for (let i = 0; i < n; i++) x[i] *= 1 - irr + irr * z[i] * k;
+        return x;
+      };
+      const [a, b] = shapedNoisePair(n, fs, rng, shape).map(gated);
       const [c] = shapedNoisePair(n, fs, rng, shape);
       for (let i = 0; i < n; i++) {
         const k = p.rms * g[i];
@@ -359,9 +384,10 @@ function bandGenerator(
         // Slow activity: make the noise at a quarter of the rate and interpolate (much quicker).
         const down = p.frequency + 2 * p.bandwidth < fs / 16 ? 4 : 1;
         for (let j = 0; j < PATCH_SIGNALS; j += 2) {
-          const [u, v] = down === 1
+          const [u, v] = (down === 1
             ? shapedNoisePair(n, fs, rng, shape)
-            : shapedNoisePair(Math.ceil(n / down) + 4, fs / down, rng, shape).map((x) => upsample(x, down, n));
+            : shapedNoisePair(Math.ceil(n / down) + 4, fs / down, rng, shape).map((x) => upsample(x, down, n))
+          ).map(gated);
           for (let i = 0; i < n; i++) {
             u[i] *= k * g[i];
             v[i] *= k * g[i];
@@ -388,11 +414,11 @@ export const betaActivity = bandGenerator(
 export const thetaActivity = bandGenerator(
   'theta-activity',
   'Theta activity',
-  'Diffuse 4–7 Hz activity: scant when awake, increasing in drowsiness and persisting through NREM sleep, where it rides on the delta.',
+  'Irregular, polymorphic 4–7 Hz activity in brief, uneven groups (not trains): scant when awake, increasing in drowsiness and persisting through NREM sleep as part of the low-amplitude mixed-frequency background, riding on the delta in N3.',
   {
     rms: 7, frequency: 5.5, bandwidth: 1.6,
     awakeEc: 0.34, awakeEo: 0.28, drowsy: 1.3, n2: 1.5, n3: 0.6,
-    left: 'C3', right: 'C4', width: 34, diffuse: 0.4, patchy: 0.75,
+    left: 'C3', right: 'C4', width: 34, diffuse: 0.4, patchy: 0.75, irregular: 0.8,
   },
 );
 

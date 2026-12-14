@@ -4,6 +4,8 @@
 # Numbers and codes are permanent once published: add new entries at the end of a section's
 # range rather than renumbering. `generator` names the signal-engine generator that draws the
 # pattern (blank until one exists). `phase` is the roadmap phase in which the entry opens.
+# `state` and `channel` (and, for patterns that need a procedure, `scenario` and `start`) pick
+# the stretch of engine output drawn as the card's portrait.
 
 sections:
   - id: normal-background
@@ -28,10 +30,10 @@ sections:
 entries:
   - { number: 1, code: PDR, id: posterior-dominant-rhythm, name: Posterior dominant rhythm, section: normal-background, significance: normal, generator: posterior-dominant-rhythm, state: awake-ec, channel: P8-O2 }
   - { number: 2, code: BET, id: beta-activity, name: Beta activity, section: normal-background, significance: normal, generator: beta-activity, state: awake-ec, channel: Fp1-F3 }
-  - { number: 3, code: MU, id: mu-rhythm, name: Mu rhythm, section: normal-background, significance: normal }
-  - { number: 4, code: LAM, id: lambda-waves, name: Lambda waves, section: normal-background, significance: normal }
-  - { number: 5, code: PHO, id: photic-driving, name: Photic driving, section: normal-background, significance: normal }
-  - { number: 6, code: HV, id: hyperventilation-response, name: Hyperventilation response, section: normal-background, significance: normal }
+  - { number: 3, code: MU, id: mu-rhythm, name: Mu rhythm, section: normal-background, significance: normal, generator: mu-rhythm, state: awake-eo, channel: C3-P3, scenario: mu-rhythm }
+  - { number: 4, code: LAM, id: lambda-waves, name: Lambda waves, section: normal-background, significance: normal, generator: lambda-waves, state: awake-eo, channel: P3-O1, scenario: visual-scanning }
+  - { number: 5, code: PHO, id: photic-driving, name: Photic driving, section: normal-background, significance: normal, generator: photic-driving, state: awake-ec, channel: P4-O2, scenario: photic-stimulation, start: 94 }
+  - { number: 6, code: HV, id: hyperventilation-response, name: Hyperventilation response, section: normal-background, significance: normal, generator: hyperventilation-response, state: awake-ec, channel: F3-C3, scenario: hyperventilation, start: 203 }
   - { number: 7, code: DRW, id: drowsiness, name: Drowsiness (N1), section: sleep, significance: normal, generator: slow-eye-movements, state: drowsy, channel: F7-T7 }
   - { number: 8, code: VTX, id: vertex-wave, name: Vertex wave, section: sleep, significance: normal, generator: vertex-wave, state: n2, channel: Cz-Pz }
   - { number: 9, code: POS, id: posts, name: POSTS, section: sleep, significance: normal, generator: posts, state: n2, channel: P8-O2 }

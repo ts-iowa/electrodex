@@ -1,4 +1,5 @@
 import { NORMAL_BACKGROUND, NORMAL_SLEEP } from './generators';
+import { photicSchedule } from './generators/activation';
 import type { Scenario } from './types';
 import type { Segment, State } from './timeline';
 
@@ -60,6 +61,62 @@ export const SCENARIOS: Scenario[] = [
     startClock: '23:46:30',
     segments: seq(['awake-ec', 10], ['drowsy', 40], ['n2', 90], ['n3', 40]),
     generators: all([...NORMAL_BACKGROUND, ...NORMAL_SLEEP]),
+  },
+  {
+    id: 'mu-rhythm',
+    label: 'Awake: hand movement (mu rhythm)',
+    description:
+      'Relaxed wakefulness, mostly with eyes open, in someone with a mu rhythm. The technologist asks for right- and left-hand movements.',
+    duration: 90,
+    startClock: '11:20:05',
+    segments: seq(['awake-ec', 12], ['awake-eo', 30], ['awake-ec', 12], ['awake-eo', 36]),
+    generators: [
+      ...all(NORMAL_BACKGROUND),
+      {
+        id: 'mu-rhythm',
+        params: {
+          movements: [
+            { start: 24, end: 30, hand: 'right' },
+            { start: 63, end: 69, hand: 'left' },
+            { start: 79, end: 85, hand: 'right' },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    id: 'visual-scanning',
+    label: 'Awake: scanning a picture (lambda waves)',
+    description:
+      'Eyes open, scanning a detailed picture, then looking at a blank card, then scanning again. Lambda waves follow the saccades.',
+    duration: 105,
+    startClock: '13:41:20',
+    segments: seq(['awake-ec', 12], ['awake-eo', 43], ['awake-ec', 12], ['awake-eo', 28], ['awake-ec', 10]),
+    generators: [
+      ...all(NORMAL_BACKGROUND),
+      { id: 'lambda-waves', params: { scanning: [[13, 40], [68, 94]] } },
+    ],
+  },
+  {
+    id: 'photic-stimulation',
+    label: 'Photic stimulation',
+    description: 'Eyes closed; 10 s trains of flashes from 1 to 30 Hz, 8 s apart, with a Photic stimulator channel.',
+    duration: 245,
+    startClock: '10:31:00',
+    segments: seq(['awake-ec', 245]),
+    generators: [
+      ...all(NORMAL_BACKGROUND),
+      { id: 'photic-driving', params: { trains: photicSchedule(20, [1, 3, 5, 7, 9, 11, 13, 15, 18, 21, 25, 30]) } },
+    ],
+  },
+  {
+    id: 'hyperventilation',
+    label: 'Hyperventilation',
+    description: 'Eyes closed; 3 minutes of hyperventilation after a 30 s baseline, then 90 s of recovery.',
+    duration: 300,
+    startClock: '10:22:30',
+    segments: seq(['awake-ec', 300]),
+    generators: [...all(NORMAL_BACKGROUND), { id: 'hyperventilation-response', params: { start: 30, duration: 180 } }],
   },
 ];
 

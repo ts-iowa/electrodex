@@ -16,8 +16,12 @@ export interface DexEntry {
   section: string;
   significance: 'normal' | 'benign-variant' | 'artifact' | 'abnormal';
   generator?: string;
-  state?: 'awake-ec' | 'drowsy' | 'n2' | 'n3';
+  state?: 'awake-ec' | 'awake-eo' | 'drowsy' | 'n2' | 'n3';
   channel?: string;
+  /** Portrait from this engine scenario (patterns that need a procedure: photic, HV, ...). */
+  scenario?: string;
+  /** Portrait start (s) in that scenario; else centred on the first ground-truth mark of the entry. */
+  start?: number;
 }
 
 const data = parse(raw) as { sections: DexSection[]; entries: DexEntry[] };

@@ -7,6 +7,8 @@ import {
   thetaActivity,
 } from './background';
 import { ekg, eyeBlinks, slowEyeMovements } from './physiologic';
+import { hyperventilationResponse, photicDriving } from './activation';
+import { lambdaWaves, muRhythm } from './awake';
 import { kComplex, posts, sleepSpindle, slowWaves, vertexWave } from './sleep';
 
 /**
@@ -30,6 +32,10 @@ export const GENERATORS: Record<string, PatternGenerator<any>> = Object.fromEntr
     eyeBlinks,
     slowEyeMovements,
     ekg,
+    muRhythm,
+    lambdaWaves,
+    photicDriving,
+    hyperventilationResponse,
   ].map((g) => [g.id, g]),
 );
 

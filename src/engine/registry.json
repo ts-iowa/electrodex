@@ -1,7 +1,15 @@
 {
   "$comment": "IDs that content files may refer to. Kept in sync with the engine by tests/unit/registry.test.ts; the content validator reads this file.",
-  "engineVersion": "0.3.0",
-  "scenarios": ["routine-adult", "awake-reactivity", "sleep-n2-n3"],
+  "engineVersion": "0.4.0",
+  "scenarios": [
+    "routine-adult",
+    "awake-reactivity",
+    "sleep-n2-n3",
+    "mu-rhythm",
+    "visual-scanning",
+    "photic-stimulation",
+    "hyperventilation"
+  ],
   "montages": [
     "longitudinal-bipolar",
     "transverse-bipolar",
@@ -23,6 +31,10 @@
     "slow-waves",
     "eye-blink",
     "slow-eye-movements",
-    "ekg"
+    "ekg",
+    "mu-rhythm",
+    "lambda-waves",
+    "photic-driving",
+    "hyperventilation-response"
   ]
 }

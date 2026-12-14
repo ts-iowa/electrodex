@@ -56,12 +56,14 @@ test.describe('Reading Station tools', () => {
     await page.getByRole('menuitem', { name: 'View' }).click();
     const item = page.getByRole('menuitemcheckbox', { name: '0.2 s time lines' });
     await expect(item).toHaveAttribute('aria-checked', 'false');
-    // Count dark pixels in a vertical strip at 0.4 s, between 1 s lines, in the row gap below the ruler.
+    // Darkest pixel at 0.4 s (between 1 s lines), in the small gap under the last channel, just
+    // above the technologist's notes strip (17 CSS px) along the bottom.
     const shade = () =>
       page.getByTestId('eeg-canvas').evaluate((cv: HTMLCanvasElement) => {
         const ctx = cv.getContext('2d')!;
         const x = Math.round(cv.width * (0.4 / 15));
-        const d = ctx.getImageData(x - 1, Math.round(cv.height * 0.98), 3, 1).data;
+        const y = cv.height - Math.round((17 + 3) * (cv.height / cv.clientHeight));
+        const d = ctx.getImageData(x - 1, y, 3, 1).data;
         let min = 255;
         for (let i = 0; i < d.length; i += 4) min = Math.min(min, d[i]);
         return min;

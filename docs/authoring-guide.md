@@ -109,8 +109,12 @@ tracing:
 (`?scenario=…&seed=…&montage=…&t=…`; `t` is the start).
 
 Recordings available now: `routine-adult` (awake, eye opening, drowsy, N2), `awake-reactivity`
-(repeated eye opening and closing), `sleep-n2-n3` (drowsy, N2, N3). Normal-variant recordings arrive in
-Phase 1.
+(repeated eye opening and closing), `sleep-n2-n3` (drowsy, N2, N3), `mu-rhythm` (eyes open, with
+right- and left-hand movements), `visual-scanning` (scanning a picture, then a blank card: lambda
+waves), `photic-stimulation` (10 s flash trains from 1 to 30 Hz, with a Photic channel) and
+`hyperventilation` (3 minutes of HV and the recovery). The technologist's notes (eyes open, HV
+start, photic rate, hand movements) run along the bottom of the tracing. Normal-variant
+recordings arrive later in Phase 1.
 
 Montage ids: `longitudinal-bipolar`, `transverse-bipolar`, `referential-ear`, `referential-cz`,
 `average`, `laplacian`.

@@ -16,6 +16,16 @@ export interface Annotation {
 }
 
 /**
+ * A technologist's note on the recording ("Eyes open", "HV start", "Photic 9 Hz"): procedural
+ * events a real recording carries and the reader always sees. Not ground truth about the EEG.
+ */
+export interface TechNote {
+  /** Seconds from the start of the recording. */
+  t: number;
+  text: string;
+}
+
+/**
  * A multichannel recording. Scalp and ear channels are referential to an ideal common
  * reference, so every montage can be derived from them. Real clips (Phase 1) use the same
  * shape: their common reference cancels out of bipolar and average-reference montages.
@@ -30,6 +40,8 @@ export interface Recording {
   /** One array per channel, in µV. */
   data: Float32Array[];
   annotations: Annotation[];
+  /** Technologist's notes, in time order. */
+  notes: TechNote[];
   segments: Segment[];
   meta: RecordingMeta;
 }
@@ -56,9 +68,14 @@ export interface SynthContext {
   readonly rng: Rng;
   /** Add `signal` (µV) projected through `field` to the scalp, starting at sample `offset`. */
   add(field: Field, signal: Float32Array, offset?: number): void;
-  /** Add a signal (µV) to an auxiliary channel such as "EKG". */
+  /**
+   * Add a signal to an auxiliary channel: "EKG" (µV), or "Photic" (the stimulator: 1 while a
+   * flash fires, else 0). A recording carries "Photic" only if a generator writes to it.
+   */
   addAux(channel: string, signal: Float32Array, offset?: number): void;
   annotate(a: Annotation): void;
+  /** Add a technologist's note (a procedure the generator models: "HV start", "Photic 9 Hz"). */
+  note(t: number, text: string): void;
 }
 
 /**

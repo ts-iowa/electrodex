@@ -16,6 +16,8 @@ export const TICKS_H = 18;
 /** Event bar: the strip under the second ticks where the reader's marks sit (EventBar.tsx). */
 export const EVENTS_H = 22;
 export const RULER_H = STAMP_H + TICKS_H + EVENTS_H;
+/** Notes strip: the technologist's notes ("Eyes open", "HV start"), along the bottom of the tracing. */
+export const NOTES_H = 17;
 
 export interface Layout {
   width: number;
@@ -28,7 +30,7 @@ export interface Layout {
 /** Vertical layout: equal rows with half-row gaps between montage chains. */
 export function layoutRows(channels: DerivedChannel[], width: number, height: number): Layout {
   const gaps = channels.reduce((g, c, i) => g + (i > 0 && c.group !== channels[i - 1].group ? 1 : 0), 0);
-  const usable = height - RULER_H - 8;
+  const usable = height - RULER_H - NOTES_H - 8;
   const rowH = usable / (channels.length + gaps * 0.45);
   const rows: number[] = [];
   let y = RULER_H + rowH / 2 + 4;
@@ -65,6 +67,8 @@ export interface DrawState {
   events?: Array<{ id?: string; t: number; label: string; color?: MarkColor }>;
   /** The mark under the pointer, or else the selected one: drawn solid and thicker. */
   hoverEvent?: string | null;
+  /** The technologist's notes (always shown): a dotted line and a tag in the notes strip. */
+  notes?: Array<{ t: number; text: string }>;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -185,6 +189,7 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   // Reveal overlay (under the traces)
   if (s.annotations) drawReveal(ctx, L, s, pxPerSec);
   if (s.stages) drawStages(ctx, L, s, pxPerSec);
+  drawNotes(ctx, L, s, pxPerSec);
   const pageEvents = (s.events ?? []).filter((e) => e.t >= s.t0 - 1e-6 && e.t < s.t0 + s.seconds);
   if (pageEvents.length) drawEventLines(ctx, L, s, pageEvents, pxPerSec);
 
@@ -200,7 +205,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 
   const path = (ci: number, scale: number) => {
     const x = s.data[ci];
-    const y0 = L.rows[ci];
+    // A marker channel (0 or 1) sits a little below its row line and pulses upward.
+    const y0 = L.rows[ci] + (s.channels[ci].marker ? L.rowH * 0.2 : 0);
     ctx.beginPath();
     for (let k = 0; k <= count; k++) {
       const v = x[i0 + k];
@@ -214,9 +220,9 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 
   s.channels.forEach((c, ci) => {
     if (!s.data[ci] || s.data[ci].length === 0) return;
-    const scale = c.aux ? pxPerUv / AUX_GAIN : pxPerUv;
+    const scale = c.marker ? -L.rowH * 0.45 : c.aux ? pxPerUv / AUX_GAIN : pxPerUv;
     const hi = s.highlight.has(ci);
-    if (glow && glow !== 'transparent') {
+    if (glow && glow !== 'transparent' && !c.marker) {
       path(ci, scale);
       ctx.strokeStyle = glow;
       ctx.lineWidth = 3.2;
@@ -230,6 +236,52 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.globalAlpha = 1;
   });
 
+}
+
+/**
+ * Technologist's notes: a dotted line through the traces and a tag in the strip along the bottom.
+ * A tag that would run into the one before it moves right; one with no room left is dropped.
+ */
+function drawNotes(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {
+  const y0 = L.height - NOTES_H;
+  ctx.save();
+  ctx.fillStyle = cssVar('--face');
+  ctx.fillRect(0, y0, L.width, NOTES_H);
+  ctx.strokeStyle = cssVar('--lo');
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, y0 + 0.5);
+  ctx.lineTo(L.width, y0 + 0.5);
+  ctx.stroke();
+  const page = (s.notes ?? []).filter((n) => n.t >= s.t0 - 1e-6 && n.t < s.t0 + s.seconds);
+  ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.textBaseline = 'middle';
+  let lastRight = -Infinity;
+  for (const n of page) {
+    const x = Math.round((n.t - s.t0) * pxPerSec) + 0.5;
+    ctx.strokeStyle = cssVar('--ink-2');
+    ctx.globalAlpha = 0.55;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, RULER_H);
+    ctx.lineTo(x, y0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    const tw = ctx.measureText(n.text).width;
+    const tx = Math.max(x + 3, lastRight + 8);
+    if (tx + tw > L.width - 2) continue;
+    ctx.fillStyle = cssVar('--ink');
+    ctx.fillText(n.text, tx, y0 + NOTES_H / 2 + 1);
+    // A short tick ties a shifted tag to its line.
+    ctx.strokeStyle = cssVar('--ink-2');
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y0 + 5);
+    ctx.stroke();
+    lastRight = tx + tw;
+  }
+  ctx.restore();
 }
 
 /** Marks: a dashed line in the mark's colour from the ruler down (under the traces); the hovered one solid. */

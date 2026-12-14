@@ -43,7 +43,51 @@ will drive quiz feedback.
 
 Current generators: 1/f background noise with mains interference, posterior dominant rhythm (with a
 reactivity parameter and an alpha-squeak hook), beta, theta, delta, vertex waves, sleep spindles,
-K-complexes, POSTS, N3 slow waves, eye blinks, slow roving eye movements and an EKG channel.
+K-complexes, POSTS, N3 slow waves, eye blinks, slow roving eye movements, an EKG channel, and the
+rest of Dex section 1: mu rhythm, lambda waves (with the saccades that trigger them), photic
+driving and the hyperventilation response.
+
+**Model on real tracings.** [waveform-reference.md](waveform-reference.md) describes each pattern
+technically (frequency, shape, durations, amplitude, field, timing, state, reactivity) from real
+tracings and published sources, and records what has been compared with real examples. Read a
+pattern's entry before changing its generator, and update it afterwards.
+
+**Technologist's notes and procedures.** `ctx.note(t, text)` adds a note the reader always sees
+(the Reading Station draws them in a strip along the bottom of the tracing). The engine notes each
+eye opening and closure itself; generators that model a procedure note it (`Moves right hand`,
+`Scans a picture`, `Photic 9 Hz`, `HV start`). Procedures are generator parameters set in the
+scenario: `movements` (mu), `scanning` (lambda), `trains` (photic; `photicSchedule()` builds a
+standard one) and `start`/`duration` (HV). The photic stimulator is an auxiliary channel,
+`Photic` (1 while a flash fires): a recording carries it only if a generator writes to it, and the
+montages show it, unfiltered, only then.
+
+**Mu rhythm** (`mu-rhythm`): arciform 7–11 Hz (a second harmonic sharpens the surface-negative
+peaks and rounds the troughs) from small fields at C3 and C4, each side in its own trains of a few
+seconds; not blocked by eye opening; each hand movement blocks the opposite side to 8 % and the
+same side to 55 %, from just before the movement until a second after. Not part of
+`NORMAL_BACKGROUND` (only some adults have a visible mu).
+
+**Lambda waves** (`lambda-waves`): while the patient scans a picture, a saccade every 0.16–0.8 s
+(gaze shown at F7/F8 and Fp1/Fp2 through the corneoretinal dipole), each followed about 0.1 s
+later (85 % of the time) by a POSTS-shaped, surface-positive occipital transient sized by the
+saccade. None with a still gaze.
+
+**Photic driving** (`photic-driving`): each flash adds a flash evoked potential (P100) and a
+damped ringing at the patient's alpha frequency, so trains near the PDR frequency drive best and
+those near half of it drive at the second harmonic, with no driving between trains.
+
+**Hyperventilation response** (`hyperventilation-response`): bilaterally synchronous, frontally
+predominant rhythmic slowing that appears 40–80 s into HV in brief runs, grows and slows from about
+5 to 2.6 Hz by the end, and decays with a 12 s time constant after HV stops.
+
+**Light-sleep theta** is irregular (`irregular` in the band generators): a wider band tilted
+toward delta, and each source gated on and off at about 1 Hz, so it comes in brief, uneven groups
+like the low-amplitude mixed-frequency background of real N2, not in trains of even theta.
+
+`tests/unit/normal-background.test.ts` checks the mu field, frequency, shape and reactivity; that
+lambda waves are occipital, positive, synchronous and only present while scanning; that photic
+driving is locked to the flashes, occipital and best near alpha (with harmonic driving at 5 Hz);
+the build-up, frontal predominance and resolution of HV; and the irregularity of light-sleep theta.
 
 K-complexes follow the AASM definition: a well-delineated negative sharp wave immediately followed
 by a positive component, at least 0.5 s in all, maximal frontally. The negative wave (N550) has a

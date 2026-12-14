@@ -43,7 +43,9 @@ describe('synthetic engine determinism', () => {
     for (const s of SCENARIOS) {
       for (const g of s.generators) expect(GENERATORS[g.id], g.id).toBeDefined();
       const r = synthesize(s, 99, { duration: 12 });
-      expect(r.channels).toHaveLength(22);
+      // 19 scalp + A1/A2 + EKG, and the photic stimulator only where there is photic stimulation.
+      const photic = s.generators.some((g) => g.id === 'photic-driving');
+      expect(r.channels).toHaveLength(photic ? 23 : 22);
       for (const ch of r.data) expect(ch.every(Number.isFinite)).toBe(true);
     }
   });

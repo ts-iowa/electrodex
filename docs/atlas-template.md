@@ -14,7 +14,7 @@ stats:
 confused_with: [<dex-id>, <dex-id>]
 examples:
   - caption: <What the learner should notice>
-    scenario: <routine-adult | awake-reactivity | sleep-n2-n3>
+    scenario: <routine-adult | awake-reactivity | sleep-n2-n3 | mu-rhythm | visual-scanning | photic-stimulation | hyperventilation>
     seed: <whole number>
     montage: longitudinal-bipolar
     start: <seconds>

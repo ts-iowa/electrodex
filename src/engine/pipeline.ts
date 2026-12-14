@@ -1,6 +1,6 @@
 import { SCALP } from './electrodes';
 import { applyFilters, type FilterSettings } from './filters';
-import { applyMontage, averageReference, getMontage, montageChannels } from './montage';
+import { applyMontage, averageReference, getMontage } from './montage';
 import type { Recording } from './types';
 
 export interface DerivedChannel {
@@ -8,6 +8,8 @@ export interface DerivedChannel {
   input1: string[];
   input2: string[];
   aux: boolean;
+  /** On/off marker channel (Photic): values 0..1, unfiltered. */
+  marker: boolean;
   /** Index of the group (chain) this channel belongs to, for spacing. */
   group: number;
 }
@@ -27,18 +29,21 @@ export function derive(rec: Recording, montageId: string, filters: FilterSetting
   const m = getMontage(montageId);
   const raw = applyMontage(rec, m);
   const channels: DerivedChannel[] = [];
+  const data: Float32Array[] = [];
+  let k = 0;
   m.groups.forEach((g, gi) =>
-    g.forEach((ch) =>
-      channels.push({ label: ch.label, input1: ch.input1, input2: ch.input2, aux: !!ch.aux, group: gi }),
-    ),
+    g.forEach((ch) => {
+      const x = raw[k++];
+      // An auxiliary channel the recording does not have (Photic, usually) is left out.
+      if (!x && ch.aux) return;
+      channels.push({ label: ch.label, input1: ch.input1, input2: ch.input2, aux: !!ch.aux, marker: !!ch.marker, group: gi });
+      if (!x) data.push(new Float32Array(0));
+      // The stimulator marker is shown as recorded.
+      else if (ch.marker) data.push(x);
+      // Auxiliary channels (EKG) keep a fixed 0.5 Hz LFF; HFF and notch follow the display.
+      else data.push(applyFilters(x, ch.aux ? { ...filters, lff: 0.5 } : filters, rec.fs));
+    }),
   );
-  const flat = montageChannels(m);
-  const data = raw.map((x, i) => {
-    if (!x) return new Float32Array(0);
-    // Auxiliary channels (EKG) keep a fixed 0.5 Hz LFF; HFF and notch follow the display.
-    const s = flat[i].aux ? { ...filters, lff: 0.5 } : filters;
-    return applyFilters(x, s, rec.fs);
-  });
   const field = withField ? averageReference(rec).map((x) => applyFilters(x, filters, rec.fs)) : [];
   return { montageId, channels, data, field, fieldElectrodes: [...SCALP] };
 }

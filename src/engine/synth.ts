@@ -4,13 +4,13 @@ import { getGenerator } from './generators';
 import { Rng } from './rng';
 import { getScenario } from './scenarios';
 import { Timeline } from './timeline';
-import type { Annotation, Recording, Scenario, SynthContext } from './types';
+import type { Annotation, Recording, Scenario, SynthContext, TechNote } from './types';
 
 /**
  * Engine version. Bump it whenever a change alters the samples produced for an existing
  * (scenario, seed): question files record it so a changed tracing can be re-reviewed.
  */
-export const ENGINE_VERSION = '0.3.0';
+export const ENGINE_VERSION = '0.4.0';
 
 export const DEFAULT_FS = 256;
 
@@ -36,6 +36,8 @@ export function synthesize(scenarioOrId: Scenario | string, seed: number, opts: 
   const scalp = RECORDED.map(() => new Float32Array(n));
   const aux = AUX.map(() => new Float32Array(n));
   const annotations: Annotation[] = [];
+  const notes: TechNote[] = [];
+  const auxUsed = new Set<string>(['EKG']);
   const root = new Rng(seed);
   const seen = new Map<string, number>();
 
@@ -64,6 +66,7 @@ export function synthesize(scenarioOrId: Scenario | string, seed: number, opts: 
       addAux(channel: string, signal: Float32Array, offset = 0) {
         const idx = (AUX as readonly string[]).indexOf(channel);
         if (idx < 0) throw new Error(`Unknown auxiliary channel "${channel}"`);
+        auxUsed.add(channel);
         const ch = aux[idx];
         const i0 = Math.max(0, offset);
         const i1 = Math.min(n, offset + signal.length);
@@ -72,17 +75,31 @@ export function synthesize(scenarioOrId: Scenario | string, seed: number, opts: 
       annotate(a: Annotation) {
         if (a.end > 0 && a.start < duration) annotations.push(a);
       },
+      note(t: number, text: string) {
+        if (t >= 0 && t < duration) notes.push({ t, text });
+      },
     };
     gen.generate(ctx, params);
   }
 
+  // The technologist notes each eye opening and closure.
+  for (let i = 1; i < segments.length; i++) {
+    const [a, b] = [segments[i - 1].state, segments[i].state];
+    if (a === 'awake-ec' && b === 'awake-eo') notes.push({ t: segments[i].start, text: 'Eyes open' });
+    if (a === 'awake-eo' && b === 'awake-ec') notes.push({ t: segments[i].start, text: 'Eyes closed' });
+  }
+
   annotations.sort((a, b) => a.start - b.start);
+  notes.sort((a, b) => a.t - b.t);
+  // Keep EKG always, and other auxiliary channels (Photic) only when a generator used them.
+  const auxKept = AUX.map((c, i) => [c, aux[i]] as const).filter(([c]) => auxUsed.has(c));
   return {
     fs,
     n,
-    channels: [...RECORDED, ...AUX],
-    data: [...scalp, ...aux],
+    channels: [...RECORDED, ...auxKept.map(([c]) => c)],
+    data: [...scalp, ...auxKept.map(([, d]) => d)],
     annotations,
+    notes,
     segments,
     meta: {
       source: 'synthetic',

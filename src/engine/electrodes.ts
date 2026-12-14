@@ -77,8 +77,11 @@ export const SCALP = ELECTRODES.filter((e) => e.region !== 'ear').map((e) => e.n
 /** All electrodes the engine records: 19 scalp + A1/A2. */
 export const RECORDED = ELECTRODES.map((e) => e.name);
 
-/** Auxiliary (non-EEG) channels the engine records alongside the scalp. */
-export const AUX = ['EKG'] as const;
+/**
+ * Auxiliary (non-EEG) channels the engine can record alongside the scalp. EKG is always
+ * recorded; the photic stimulator channel only in recordings with photic stimulation.
+ */
+export const AUX = ['EKG', 'Photic'] as const;
 
 const byName = new Map(ELECTRODES.map((e) => [e.name, e]));
 const byClassic = new Map(ELECTRODES.map((e) => [e.classic, e]));
