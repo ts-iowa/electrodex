@@ -1,6 +1,6 @@
 {
   "$comment": "IDs that content files may refer to. Kept in sync with the engine by tests/unit/registry.test.ts; the content validator reads this file.",
-  "engineVersion": "0.1.0",
+  "engineVersion": "0.2.0",
   "scenarios": ["routine-adult", "awake-reactivity", "sleep-n2-n3"],
   "montages": [
     "longitudinal-bipolar",

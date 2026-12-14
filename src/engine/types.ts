@@ -40,6 +40,8 @@ export interface RecordingMeta {
   scenario?: string;
   seed?: number;
   engineVersion?: string;
+  /** Wall-clock start time, "HH:MM:SS" (24 h). The date is the day the recording is viewed. */
+  startClock?: string;
   license?: string;
   provenance?: string;
 }
@@ -86,6 +88,8 @@ export interface Scenario {
   description: string;
   /** Total length in seconds. */
   duration: number;
+  /** Wall-clock time the recording starts, "HH:MM:SS" (24 h). Shown on the tracing. */
+  startClock?: string;
   segments: Segment[];
   generators: GeneratorUse[];
 }

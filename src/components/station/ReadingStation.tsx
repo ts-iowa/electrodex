@@ -10,7 +10,9 @@ import Menubar, { type Menu } from './Menubar';
 import { iconRects } from '../../lib/pixel-icons';
 import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/display';
 import { regionVar, relabel, type LabelStyle } from './regions';
-import { AUX_GAIN, PX_PER_MM, drawCursor, drawTraces, layoutRows, type Layout } from './render';
+import Spectrogram from './Spectrogram';
+import { AUX_GAIN, PX_PER_MM, RULER_H, STAMP_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
+import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
 
 export const SENSITIVITIES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100];
 export const TIMEBASES = [10, 15, 20, 30];
@@ -176,6 +178,8 @@ export default function ReadingStation() {
   const t0 = safePage * s.timebase;
   const channels = derived?.channels ?? [];
   const layout: Layout = useMemo(() => layoutRows(channels, size.w, size.h), [channels, size.w, size.h]);
+  // Wall-clock start: the scenario's start time on the day the recording is viewed.
+  const clockStart = useMemo(() => recordingStart(info?.meta.startClock), [info]);
   const activeRow = hoverRow ?? pinnedRow;
 
   const highlightRows = useMemo(() => {
@@ -227,10 +231,11 @@ export default function ReadingStation() {
         highlight: highlightRows,
         annotations: s.reveal ? revealAnnotations : null,
         annotationRows,
+        clockStart,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, themeTick]);
+  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, clockStart, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -605,7 +610,9 @@ export default function ReadingStation() {
       <div class="station__body">
         <div class="station__trace">
           <div class="station__labels">
-            <div class="station__labels-head mono">{montage.short}</div>
+            <div class="station__labels-head mono" style={{ height: `${RULER_H}px` }}>
+              {montage.short}
+            </div>
             {channels.map((c, i) => {
               const v = c.aux ? '--midline' : regionVar(c.input1[0] ?? '');
               return (
@@ -634,6 +641,12 @@ export default function ReadingStation() {
             onPointerLeave={() => (setCursor(null), setHoverRow(null))}
             onClick={() => hoverRow !== null && setPinnedRow(pinnedRow === hoverRow ? null : hoverRow)}
           >
+            {info && (
+              <time class="station__stamp" dateTime={isoLocal(clockAt(clockStart, t0))} style={{ height: `${STAMP_H}px` }} data-testid="page-clock">
+                <span class="station__stamp-date">{fmtDate(clockAt(clockStart, t0))}</span>
+                <span class="station__stamp-time">{fmtClock(clockAt(clockStart, t0))}</span>
+              </time>
+            )}
             <canvas ref={traceCanvas} class="station__canvas" role="img" aria-label={description} data-testid="eeg-canvas" style={{ width: `${size.w}px`, height: `${size.h}px` }} />
             <canvas ref={overlayCanvas} class="station__canvas station__canvas--overlay" aria-hidden="true" style={{ width: `${size.w}px`, height: `${size.h}px` }} />
             {(busy || !derived) && !error && (
@@ -690,7 +703,7 @@ export default function ReadingStation() {
             <dl class="readout">
               <div>
                 <dt>Time</dt>
-                <dd class="mono" data-testid="cursor-time">{cursor ? `${cursor.t.toFixed(2)} s` : '--'}</dd>
+                <dd class="mono" data-testid="cursor-time">{cursor ? `${fmtClock(clockAt(clockStart, cursor.t), 2)} · ${cursor.t.toFixed(2)} s` : '--'}</dd>
               </div>
               <div>
                 <dt>Channel</dt>
@@ -713,6 +726,16 @@ export default function ReadingStation() {
         </aside>
       </div>
 
+      <Spectrogram
+        spec={info?.spectrogram ?? null}
+        duration={duration}
+        t0={t0}
+        seconds={s.timebase}
+        clockStart={clockStart}
+        themeTick={themeTick}
+        onSeek={(t) => goPage(Math.floor(t / s.timebase))}
+      />
+
       <div class="station__strip">
         <div class="pager">
           <button type="button" class="btn tb" onClick={() => goPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
@@ -725,7 +748,6 @@ export default function ReadingStation() {
             ▶
           </button>
         </div>
-        <Hypnogram info={info} t0={t0} seconds={s.timebase} onSeek={(t) => goPage(Math.floor(t / s.timebase))} />
         <div class="recording">
           <label class="tb-select">
             <span>Recording</span>
@@ -772,45 +794,6 @@ export default function ReadingStation() {
       </div>
 
       {help && <Shortcuts onClose={() => setHelp(false)} />}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ hypnogram strip */
-
-const LEVEL: Record<State, number> = { 'awake-eo': 0, 'awake-ec': 1, drowsy: 2, n2: 3, n3: 4 };
-
-function Hypnogram({ info, t0, seconds, onSeek }: { info: RecordingInfo | null; t0: number; seconds: number; onSeek: (t: number) => void }) {
-  const W = 1000;
-  const H = 46;
-  if (!info) return <div class="hypno" />;
-  const dur = info.n / info.fs;
-  const x = (t: number) => (t / dur) * W;
-  const y = (st: State) => 6 + LEVEL[st] * 8.5;
-  let d = '';
-  info.segments.forEach((g, i) => {
-    d += `${i === 0 ? 'M' : 'L'}${x(g.start).toFixed(1)},${y(g.state)} L${x(g.end).toFixed(1)},${y(g.state)} `;
-  });
-  const onClick = (e: MouseEvent) => {
-    const r = (e.currentTarget as SVGElement).getBoundingClientRect();
-    onSeek(((e.clientX - r.left) / r.width) * dur);
-  };
-  return (
-    <div class="hypno">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onClick={onClick as any} role="img" aria-label="Recording overview: sleep-wake states over time. Click to jump.">
-        {[0, 1, 2, 3, 4].map((l) => (
-          <line x1="0" x2={W} y1={6 + l * 8.5} y2={6 + l * 8.5} class="hypno__grid" />
-        ))}
-        <rect x={x(t0)} y="0" width={Math.max(3, x(seconds))} height={H} class="hypno__window" />
-        <path d={d} class="hypno__line" vector-effect="non-scaling-stroke" />
-      </svg>
-      <div class="hypno__labels mono" aria-hidden="true">
-        <span>EO</span>
-        <span>EC</span>
-        <span>N1</span>
-        <span>N2</span>
-        <span>N3</span>
-      </div>
     </div>
   );
 }

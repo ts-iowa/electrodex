@@ -45,11 +45,25 @@ Current generators: 1/f background noise with mains interference, posterior domi
 reactivity parameter and an alpha-squeak hook), beta, theta, delta, vertex waves, sleep spindles,
 K-complexes, POSTS, eye blinks, slow roving eye movements and an EKG channel.
 
+K-complexes follow the AASM definition: a well-delineated negative sharp wave immediately followed
+by a positive component, at least 0.5 s in all, maximal frontally. The negative wave (N550) has a
+steep, pointed leading limb and is about 0.3 s wide at half height; the broad positive wave (P900)
+peaks 0.4–0.5 s later at 50–70 % of its size. The field is centred between Fz and Cz, nearer Fz,
+symmetric and widespread. `tests/unit/kcomplex.test.ts` measures these properties, unfiltered and
+through the default display filters, and checks that K-complexes stay broader and more frontal than
+vertex waves.
+
 ## Display pipeline
 
 `pipeline.ts` applies a montage (`montage.ts`) and display filters (`filters.ts`: RBJ biquads, applied
 causally like clinical review software) to a recording. The worker (`worker.ts`) keeps the recording
 and returns filtered channel data as transferable arrays (`client.ts` is the main-thread wrapper).
+
+`spectrogram.ts` computes the review spectrogram (compressed spectral array) shown under the tracing:
+a 2 s Hann-windowed FFT (`fft.ts`) every second, of detrended longitudinal-bipolar chains, averaged
+per hemisphere, as power spectral density in dB re 1 µV²/Hz from 1 to 20 Hz. It ignores the display
+montage and filters. The colour scale (a "turbo" rainbow, dark blue to red) runs from the 5th to the
+99th percentile of the recording.
 
 ## Versioning
 

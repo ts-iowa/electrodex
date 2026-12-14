@@ -5,6 +5,7 @@
  */
 import type { FilterSettings } from './filters';
 import { derive } from './pipeline';
+import { computeSpectrogram } from './spectrogram';
 import { synthesize } from './synth';
 import type { Recording } from './types';
 
@@ -20,7 +21,11 @@ self.onmessage = (ev: MessageEvent<Msg>) => {
     if (msg.type === 'generate') {
       current = synthesize(msg.scenario, msg.seed);
       const { data: _data, ...meta } = current;
-      self.postMessage({ type: 'generated', id: msg.id, recording: meta });
+      const spectrogram = computeSpectrogram(current);
+      self.postMessage(
+        { type: 'generated', id: msg.id, recording: { ...meta, spectrogram } },
+        { transfer: [spectrogram.left.buffer, spectrogram.right.buffer] },
+      );
     } else if (msg.type === 'derive') {
       if (!current) throw new Error('No recording loaded');
       const d = derive(current, msg.montage, msg.filters);

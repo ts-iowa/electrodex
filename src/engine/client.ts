@@ -1,9 +1,10 @@
 import type { FilterSettings } from './filters';
 import type { Derived } from './pipeline';
+import type { Spectrogram } from './spectrogram';
 import type { Recording } from './types';
 
-/** Recording without its sample arrays (those stay in the worker). */
-export type RecordingInfo = Omit<Recording, 'data'>;
+/** Recording without its sample arrays (those stay in the worker), plus its spectrogram. */
+export type RecordingInfo = Omit<Recording, 'data'> & { spectrogram: Spectrogram };
 
 /**
  * Main-thread handle on the signal worker. Falls back to running the engine on the main
@@ -46,9 +47,10 @@ export class SignalClient {
   async generate(scenario: string, seed: number): Promise<RecordingInfo> {
     if (this.worker) return this.call<RecordingInfo>({ type: 'generate', scenario, seed });
     const { synthesize } = await import('./synth');
+    const { computeSpectrogram } = await import('./spectrogram');
     this.local = synthesize(scenario, seed);
     const { data: _d, ...info } = this.local;
-    return info;
+    return { ...info, spectrogram: computeSpectrogram(this.local) };
   }
 
   async derive(montage: string, filters: FilterSettings): Promise<Derived> {

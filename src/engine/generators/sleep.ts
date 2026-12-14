@@ -1,7 +1,7 @@
 import { combineFields, gaussianField } from '../fields';
 import type { StateTable } from '../timeline';
 import type { PatternGenerator, SynthContext } from '../types';
-import { addInto, burst, pulse } from './shapes';
+import { addInto, burst, pulse, shapedPulse } from './shapes';
 
 type Rates = Partial<StateTable>;
 
@@ -121,43 +121,74 @@ export const sleepSpindle: PatternGenerator<SpindleParams> = {
 
 export interface KComplexParams {
   rates: Rates;
+  /** Peak of the negative component at the field maximum (µV, referential). */
   amplitudeMin: number;
   amplitudeMax: number;
+  /** Positive component as a fraction of the negative peak. */
+  positiveMin: number;
+  positiveMax: number;
   /** Probability that a spindle rides on the end of the K-complex. */
   spindleChance: number;
+  /** Probability of the small positive deflection that often precedes the negative wave. */
+  precursorChance: number;
+  /** Angular spread of the field (degrees); K-complexes are widespread. */
   width: number;
 }
 
+/**
+ * K-complex (AASM scoring manual): a well-delineated, negative, sharp wave immediately followed
+ * by a positive component standing out from the background, total duration ≥ 0.5 s, usually
+ * maximal in frontal derivations. Bilaterally synchronous and symmetric; often followed by a
+ * spindle.
+ *
+ * Shape, in seconds from the negative peak:
+ *   - optional small positive deflection about 0.2 s before (≤ 12 % of the peak);
+ *   - negative wave (N550) with a steep leading limb (onset to peak ≈ 0.2 s, pointed apex) and a
+ *     slower return, ≈ 0.3 s wide at half height (unfiltered);
+ *   - broad positive wave (P900) peaking 0.4–0.5 s after the negative peak, 50–70 % of its size,
+ *     back at baseline ≈ 1.2–1.4 s after the onset of the complex.
+ * The field is centred between Fz and Cz, nearer Fz, so Fz ≥ Cz > Pz, unlike the vertex wave,
+ * which is narrower, briefer and maximal at Cz.
+ */
 export const kComplex: PatternGenerator<KComplexParams> = {
   id: 'k-complex',
   label: 'K-complex',
   description:
-    'High-voltage diphasic wave (sharp negative then slower positive, ≥ 0.5 s), frontocentral maximum, often followed by a spindle.',
+    'Well-delineated sharp negative wave immediately followed by a slower positive wave, at least 0.5 s in all, maximal frontally (Fz), often followed by a spindle.',
   kind: 'transient',
   defaults: {
     rates: { n2: 1.6, n3: 0.6 },
     amplitudeMin: 150,
-    amplitudeMax: 260,
+    amplitudeMax: 250,
+    positiveMin: 0.5,
+    positiveMax: 0.7,
     spindleChance: 0.5,
-    width: 34,
+    precursorChance: 0.4,
+    width: 44,
   },
   generate(ctx, p) {
     const { fs, rng, timeline } = ctx;
-    const field = gaussianField({ polar: 25, azimuth: 0 }, p.width);
+    const field = gaussianField({ polar: 30, azimuth: 0 }, p.width);
     for (const t of timeline.events(rng, p.rates, 6, 2)) {
       const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
-      const neg = pulse(fs, rng.uniform(0.06, 0.09), rng.uniform(0.11, 0.15));
-      const pos = pulse(fs, 0.16, rng.uniform(0.22, 0.3));
-      const len = neg.wave.length + Math.round(1.4 * fs);
-      const w = new Float32Array(len);
-      addInto(w, neg.wave, 0, -amp);
-      const posPeak = neg.peakIndex + Math.round(rng.uniform(0.38, 0.48) * fs);
-      addInto(w, pos.wave, posPeak - pos.peakIndex, amp * rng.uniform(0.45, 0.65));
-      const start = Math.round(t * fs) - neg.peakIndex;
-      ctx.add(field, w, start);
-      const end = t + 0.9;
-      ctx.annotate({ start: t - 0.2, end, pattern: 'k-complex', label: 'K-complex', electrodes: ['Fz', 'Cz'] });
-      if (rng.chance(p.spindleChance)) addSpindle(ctx, t + rng.uniform(0.6, 0.8), SPINDLE_DEFAULTS);
+      // Negative component (N550): steep, pointed rise (power 1.5), smoother Gaussian
+      // return; about 0.3 s wide at half height.
+      const neg = shapedPulse(fs, rng.uniform(0.07, 0.09), rng.uniform(0.16, 0.2), 1.5, 2);
+      // Positive component (P900): broad and slower, with a long tail.
+      const pos = shapedPulse(fs, rng.uniform(0.15, 0.18), rng.uniform(0.27, 0.33));
+      const posDelay = Math.round(rng.uniform(0.42, 0.52) * fs);
+      const lead = Math.round(0.35 * fs); // room for the precursor
+      const w = new Float32Array(lead + Math.max(neg.wave.length - neg.peakIndex, posDelay + pos.wave.length - pos.peakIndex) + 1);
+      const peak = lead; // sample of the negative peak within w
+      addInto(w, neg.wave, peak - neg.peakIndex, -amp);
+      addInto(w, pos.wave, peak + posDelay - pos.peakIndex, amp * rng.uniform(p.positiveMin, p.positiveMax));
+      if (rng.chance(p.precursorChance)) {
+        const pre = shapedPulse(fs, 0.05, 0.05);
+        addInto(w, pre.wave, peak - Math.round(rng.uniform(0.2, 0.25) * fs) - pre.peakIndex, amp * rng.uniform(0.06, 0.12));
+      }
+      ctx.add(field, w, Math.round(t * fs) - peak);
+      ctx.annotate({ start: t - 0.25, end: t + 1.15, pattern: 'k-complex', label: 'K-complex', electrodes: ['Fz', 'Cz'] });
+      if (rng.chance(p.spindleChance)) addSpindle(ctx, t + rng.uniform(0.45, 0.75), SPINDLE_DEFAULTS);
     }
   },
 };
