@@ -1,0 +1,50 @@
+---
+/**
+ * A desktop window: title bar (icon, title, pinstripes, optional tag), an optional menu or
+ * toolbar row, the body and an optional status bar. The title is the window's heading.
+ *
+ *   <Window title="The Dex" icon="dex" level={1}>
+ *     <Fragment slot="menu">…</Fragment>
+ *     …body…
+ *     <Fragment slot="status"><span>27 entries</span></Fragment>
+ *   </Window>
+ */
+import PixelIcon from './PixelIcon.astro';
+import type { IconName } from '../lib/pixel-icons';
+
+interface Props {
+  title: string;
+  icon?: IconName;
+  /** Short text at the right end of the title bar. */
+  tag?: string;
+  /** Heading level of the title (default 2). */
+  level?: 1 | 2 | 3;
+  id?: string;
+  class?: string;
+  /** Remove the body padding (for full-bleed content such as charts). */
+  flush?: boolean;
+}
+
+const { title, icon, tag, level = 2, id, class: cls, flush = false } = Astro.props;
+const Heading = `h${level}` as 'h1' | 'h2' | 'h3';
+const titleId = `${id ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-title`;
+---
+
+<section class:list={['win', cls]} id={id} aria-labelledby={titleId}>
+  <div class="win__title">
+    {icon && <PixelIcon name={icon} size={16} />}
+    <Heading id={titleId}>{title}</Heading>
+    {tag && <span class="win__tag">{tag}</span>}
+  </div>
+  {Astro.slots.has('menu') && <div class="win__menu"><slot name="menu" /></div>}
+  <div class:list={['win__body', { 'win__body--flush': flush }]}>
+    <slot />
+  </div>
+  {Astro.slots.has('status') && <div class="win__status"><slot name="status" /></div>}
+</section>
+
+<style>
+  .win__body--flush {
+    padding: 0;
+  }
+</style>

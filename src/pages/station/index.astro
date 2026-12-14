@@ -4,48 +4,26 @@ import ReadingStation from '../../components/station/ReadingStation';
 import '../../components/station/station.css';
 ---
 
-<Base title="Reading Station" description="A live EEG reading station in your browser: switch montages, sensitivity, timebase and filters on a synthetic 10-20 recording." wide>
-  <div class="station-page">
-    <header class="station-page__head">
-      <div>
-        <p class="eyebrow"><b>01</b> · Reading Station</p>
-        <h1>Read it live.</h1>
-      </div>
-      <p class="station-page__lede">
-        A 19-channel 10-20 recording generated in your browser. Change the montage, gain, timebase and filters
-        the way you would at a review station. Press <kbd>?</kbd> for shortcuts.
-      </p>
-    </header>
-    <ReadingStation client:load />
-    <noscript>
-      <p class="draft-banner">The Reading Station draws live signal and needs JavaScript.</p>
-    </noscript>
-  </div>
+<Base title="Reading Station" description="An EEG review station in your browser: change montage, sensitivity, timebase and filters on a synthetic 19-channel 10-20 recording." wide>
+  <ReadingStation client:load />
+  <noscript>
+    <p class="note">The Reading Station draws the tracing in your browser and needs JavaScript.</p>
+  </noscript>
+  <p class="station-tip">
+    The recording is synthetic: a 19-channel 10-20 EEG generated in your browser. The same recording and seed always
+    give the same tracing, so the page address shows someone else exactly this page. Press <kbd>?</kbd> for keyboard
+    shortcuts.
+  </p>
 </Base>
 
 <style>
-  .station-page {
-    padding: var(--space-4) clamp(0.75rem, 2vw, 1.5rem) 0;
-  }
-  .station-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-6);
-    margin-bottom: var(--space-3);
-  }
-  .station-page__head h1 {
-    font-size: var(--step-4);
-    margin: 0;
-  }
-  .station-page__head .eyebrow {
-    margin: 0 0 var(--space-1);
-  }
-  .station-page__lede {
-    max-width: 62ch;
-    margin: 0;
-    color: var(--ink-2);
-    font-size: var(--step--1);
+  .station-tip {
+    margin: 10px 2px 0;
+    padding: 4px 8px;
+    max-width: 110ch;
+    background: var(--face);
+    box-shadow: var(--raised);
+    font-size: 12px;
+    display: inline-block;
   }
 </style>

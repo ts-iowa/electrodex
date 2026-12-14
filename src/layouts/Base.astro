@@ -1,15 +1,12 @@
 ---
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-mono/600.css';
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource-variable/source-serif-4/index.css';
-import '@fontsource-variable/source-serif-4/wght-italic.css';
+import '@fontsource/departure-mono/400.css';
+import '@fontsource/pixelify-sans/500.css';
+import '@fontsource/pixelify-sans/600.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
-import ThemeToggle from '../components/ThemeToggle.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import SkinSwitch from '../components/SkinSwitch.astro';
+import type { IconName } from '../lib/pixel-icons';
 import { REPO_URL, url } from '../lib/url';
 
 interface Props {
@@ -21,21 +18,21 @@ interface Props {
 
 const {
   title,
-  description = 'Electrodex is a free EEG pattern atlas and quiz with a live, manipulable EEG viewer, for neurology residents and clinical neurophysiology fellows.',
+  description = 'Electrodex is a free EEG pattern atlas and quiz with a live, adjustable EEG viewer, for neurology residents and clinical neurophysiology fellows.',
   wide = false,
 } = Astro.props;
-const fullTitle = title ? `${title} · Electrodex EEG` : 'Electrodex: EEG pattern atlas & quiz';
+const fullTitle = title ? `${title} · Electrodex EEG` : 'Electrodex: EEG pattern atlas and quiz';
 const path = Astro.url.pathname;
-const nav = [
-  { href: url('station/'), label: 'Reading Station', ch: '01' },
-  { href: url('dex/'), label: 'The Dex', ch: '02' },
-  { href: url('about/'), label: 'About', ch: '03' },
+const nav: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: url('station/'), label: 'Reading Station', icon: 'station' },
+  { href: url('dex/'), label: 'The Dex', icon: 'dex' },
+  { href: url('about/'), label: 'About', icon: 'about' },
 ];
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="paper">
+<html lang="en" data-theme="day">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,8 +40,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
-    <meta name="theme-color" content="#f5f0e6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111824" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#d6d2c6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2b2f33" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -52,8 +49,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       (function () {
         var t;
         try { t = localStorage.getItem('electrodex:theme'); } catch (e) {}
-        if (t !== 'paper' && t !== 'reading-room') {
-          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'reading-room' : 'paper';
+        // Earlier skin names.
+        if (t === 'paper') t = 'day';
+        if (t === 'reading-room') t = 'night';
+        if (t !== 'day' && t !== 'night') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
         }
         document.documentElement.dataset.theme = t;
       })();
@@ -75,128 +75,117 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class:list={['site-header__inner', wide ? 'is-wide' : 'wrap']}>
-        <a href={url('')} class="site-header__home" aria-label="Electrodex home">
-          <Logo size={30} />
-        </a>
-        <nav aria-label="Main">
-          <ul>
-            {
-              nav.map((n) => (
-                <li>
-                  <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>
-                    <span class="ch" aria-hidden="true">{n.ch}</span>
-                    {n.label}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </nav>
-        <ThemeToggle />
-      </div>
+    <header class="menubar">
+      <a href={url('')} class="menubar__home" aria-label="Electrodex home">
+        <Logo size={16} />
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          {
+            nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>
+                  <PixelIcon name={n.icon} size={16} />
+                  {n.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <SkinSwitch />
     </header>
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1" class:list={[wide ? 'main--wide' : 'wrap']}>
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="wrap site-footer__inner">
-        <p class="site-footer__disclaimer">
-          <strong>Educational use only.</strong> Electrodex is not a medical device and must not be used for
-          clinical decisions. Tracings on this site are synthetic unless a page says otherwise.
-        </p>
-        <p class="eyebrow">
-          Code MIT · Content CC BY-NC-SA 4.0 · No accounts, cookies or analytics ·{" "}
-          <a href={REPO_URL}>Source on GitHub</a>
-        </p>
-      </div>
+    <footer class="statusbar">
+      <p class="statusbar__cell statusbar__cell--grow">
+        <strong>For education only.</strong> Not a medical device; do not use it for clinical decisions. Tracings are
+        synthetic unless a page says otherwise.
+      </p>
+      <p class="statusbar__cell">Code MIT · Content CC BY-NC-SA 4.0</p>
+      <p class="statusbar__cell">No accounts, cookies or analytics</p>
+      <p class="statusbar__cell"><a href={REPO_URL}>Source on GitHub</a></p>
     </footer>
   </body>
 </html>
 
 <style>
-  .site-header {
+  .menubar {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line);
-  }
-  .site-header__inner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-5);
-    height: 60px;
+    gap: 2px 8px;
+    min-height: 28px;
+    padding: 2px 6px;
+    background: var(--face);
+    box-shadow: inset 0 1px 0 var(--hi), inset 0 -1px 0 var(--lo), 0 1px 0 var(--lo2);
   }
-  .site-header__inner.is-wide {
-    padding-inline: clamp(0.75rem, 2vw, 1.5rem);
-  }
-  .site-header__home {
+  .menubar__home {
+    display: inline-flex;
+    padding: 3px 8px 3px 4px;
     text-decoration: none;
+    color: var(--ink);
   }
   nav {
-    margin-left: auto;
+    margin-right: auto;
   }
   nav ul {
     display: flex;
-    gap: var(--space-1);
+    flex-wrap: wrap;
     list-style: none;
     margin: 0;
     padding: 0;
   }
   nav a {
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.4em;
-    padding: 0.45rem 0.7rem;
-    border-radius: var(--radius-2);
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    color: var(--ink);
     text-decoration: none;
-    font-weight: 500;
-    font-size: var(--step--1);
-    color: var(--ink-2);
+    font-size: 13px;
   }
   nav a:hover {
-    color: var(--ink);
-    background: var(--surface-2);
+    background: var(--select-bg);
+    color: var(--select-ink);
   }
   nav a[aria-current='page'] {
+    box-shadow: var(--pressed);
+    background: var(--face-2);
     color: var(--ink);
-    box-shadow: inset 0 -2px 0 var(--mark);
-    border-radius: var(--radius-2) var(--radius-2) 0 0;
   }
-  .ch {
-    font-family: var(--font-mono);
-    font-size: var(--step--2);
-    color: var(--mark);
+  .main--wide {
+    padding: 10px clamp(6px, 1vw, 12px) 0;
   }
-  main:focus {
-    outline: none;
-  }
-  .site-footer {
-    margin-top: var(--space-8);
-    border-top: 1px solid var(--line);
-    background: var(--bg-sunk);
-    padding-block: var(--space-6);
-    font-size: var(--step--1);
-    color: var(--ink-2);
-  }
-  .site-footer__disclaimer {
-    max-width: 70ch;
-  }
-  .site-footer strong {
+  .statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 24px;
+    padding: 3px;
+    background: var(--face);
+    box-shadow: inset 0 1px 0 var(--hi), 0 -1px 0 var(--lo2);
+    font-size: 11px;
     color: var(--ink);
+  }
+  .statusbar__cell {
+    margin: 0;
+    padding: 3px 8px;
+    box-shadow: var(--etched);
+  }
+  .statusbar__cell--grow {
+    flex: 1 1 360px;
   }
   @media (max-width: 720px) {
-    .site-header__inner {
-      gap: var(--space-2);
-    }
     nav a {
-      padding: 0.4rem 0.45rem;
+      padding: 3px 6px;
+      font-size: 12px;
     }
-    .ch,
-    :global(.logo__word) {
+    nav :global(.px-icon) {
       display: none;
     }
   }

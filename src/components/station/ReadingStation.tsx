@@ -6,6 +6,8 @@ import type { Derived } from '../../engine/pipeline';
 import { SCENARIOS } from '../../engine/scenarios';
 import { STATE_LABELS, type State } from '../../engine/timeline';
 import HeadMap from './HeadMap';
+import Menubar, { type Menu } from './Menubar';
+import { iconRects } from '../../lib/pixel-icons';
 import { regionVar, relabel, type LabelStyle } from './regions';
 import { AUX_GAIN, PX_PER_MM, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 
@@ -102,6 +104,8 @@ export default function ReadingStation() {
     setReady(true);
     const onTheme = () => setThemeTick((x) => x + 1);
     window.addEventListener('electrodex:theme', onTheme);
+    // The canvas ruler uses the pixel font: redraw once it has loaded.
+    document.fonts?.ready.then(onTheme);
     return () => {
       window.removeEventListener('electrodex:theme', onTheme);
       client.current?.dispose();
@@ -280,6 +284,7 @@ export default function ReadingStation() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (target?.closest?.('[role="menubar"]')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       let handled = true;
       switch (e.key) {
@@ -390,178 +395,274 @@ export default function ReadingStation() {
   const mapIn2 = hiChannel?.input2 ?? [];
   const scaleBarUv = s.sensitivity * 7; // 7 mm bar
 
+  const newExample = () => (update({ seed: Math.floor(Math.random() * 1e6) }, 'New example generated'), setPage(0));
+  const copyLink = () => {
+    navigator.clipboard?.writeText(location.href).then(
+      () => setAnnounce('Link to this page copied'),
+      () => setAnnounce('Could not copy the link'),
+    );
+  };
+  const setFilter = (patch: Partial<FilterSettings>) => update({ filters: { ...s.filters, ...patch } });
+
+  const menus: Menu[] = [
+    {
+      label: 'File',
+      groups: [
+        { items: [{ kind: 'action', label: 'New example', onSelect: newExample }] },
+        {
+          label: 'Recording',
+          items: SCENARIOS.map((x) => ({
+            kind: 'radio' as const,
+            label: x.label,
+            checked: x.id === s.scenario,
+            onSelect: () => (update({ scenario: x.id }), setPage(0)),
+          })),
+        },
+        { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
+      ],
+    },
+    {
+      label: 'View',
+      groups: [
+        {
+          label: 'Timebase',
+          items: TIMEBASES.map((tb) => ({
+            kind: 'radio' as const,
+            label: `${tb} s per page`,
+            checked: tb === s.timebase,
+            shortcut: tb === s.timebase ? 'T' : undefined,
+            onSelect: () => setTimebase(tb),
+          })),
+        },
+        {
+          items: [
+            { kind: 'action', label: 'Bigger traces', shortcut: '↑', disabled: s.sensitivity === SENSITIVITIES[0], onSelect: () => stepSensitivity(1) },
+            { kind: 'action', label: 'Smaller traces', shortcut: '↓', disabled: s.sensitivity === SENSITIVITIES.at(-1), onSelect: () => stepSensitivity(-1) },
+          ],
+        },
+        {
+          items: [
+            { kind: 'check', label: 'Reveal ground truth', shortcut: 'R', checked: s.reveal, onSelect: () => update({ reveal: !s.reveal }) },
+            { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
+            { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Montage',
+      groups: [
+        {
+          label: 'Montage',
+          items: MONTAGES.map((m) => ({
+            kind: 'radio' as const,
+            label: m.label,
+            checked: m.id === s.montage,
+            shortcut: m.short,
+            onSelect: () => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`)),
+          })),
+        },
+      ],
+    },
+    {
+      label: 'Filters',
+      groups: [
+        { label: 'Low-frequency filter', items: LFF_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `LFF ${hz(v)}`, checked: v === s.filters.lff, onSelect: () => setFilter({ lff: v }) })) },
+        { label: 'High-frequency filter', items: HFF_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `HFF ${hz(v)}`, checked: v === s.filters.hff, onSelect: () => setFilter({ hff: v }) })) },
+        { label: 'Notch', items: NOTCH_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `Notch ${hz(v)}`, checked: v === s.filters.notch, shortcut: v === 60 ? 'N' : undefined, onSelect: () => setFilter({ notch: v }) })) },
+      ],
+    },
+    {
+      label: 'Help',
+      groups: [
+        {
+          items: [
+            { kind: 'action', label: 'Keyboard shortcuts…', shortcut: '?', onSelect: () => setHelp(true) },
+            { kind: 'action', label: 'About Electrodex', onSelect: () => (location.href = new URL('../about/', location.href).href) },
+          ],
+        },
+      ],
+    },
+  ];
+
+  const status = error ? 'Error' : busy || !derived ? 'Generating…' : 'Ready';
+
   /* ---------- view ---------- */
   return (
-    <div class="station" ref={rootRef} data-ready={derived && !busy ? 'true' : 'false'}>
-      <div class="station__console" role="toolbar" aria-label="Display settings">
-        <div class="ctl ctl--montage">
-          <span class="ctl__label" id="lbl-montage">Montage</span>
-          <div class="seg" role="radiogroup" aria-labelledby="lbl-montage">
-            {MONTAGES.map((m) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={m.id === s.montage}
-                title={m.label}
-                onClick={() => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`))}
-              >
-                {m.short}
-                <span class="visually-hidden"> {m.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+    <div class="station win" ref={rootRef} data-ready={derived && !busy ? 'true' : 'false'}>
+      <div class="win__title">
+        <StationIcon />
+        <h1 id="station-title">Reading Station</h1>
+        <span class="win__tag">
+          {scenario?.label} · seed {s.seed}
+        </span>
+      </div>
 
-        <div class="ctl">
-          <span class="ctl__label" id="lbl-sens">Sensitivity</span>
-          <div class="stepper" role="group" aria-labelledby="lbl-sens">
-            <button type="button" aria-label="Decrease gain (more µV per mm)" onClick={() => stepSensitivity(-1)} disabled={s.sensitivity === SENSITIVITIES.at(-1)}>
-              −
+      <div class="win__menu">
+        <Menubar menus={menus} label="Reading Station" />
+      </div>
+
+      <div class="station__toolbar" role="toolbar" aria-label="Display settings">
+        <div class="tb-group" role="radiogroup" aria-label="Montage">
+          {MONTAGES.map((m) => (
+            <button
+              type="button"
+              class="btn tb"
+              role="radio"
+              aria-checked={m.id === s.montage}
+              title={m.label}
+              onClick={() => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`))}
+            >
+              {m.short}
+              <span class="visually-hidden"> {m.label}</span>
             </button>
-            <output aria-live="off" data-testid="sensitivity">
-              {s.sensitivity}
-              <small> µV/mm</small>
-            </output>
-            <button type="button" aria-label="Increase gain (fewer µV per mm)" onClick={() => stepSensitivity(1)} disabled={s.sensitivity === SENSITIVITIES[0]}>
-              +
+          ))}
+        </div>
+
+        <span class="tb-sep" aria-hidden="true" />
+
+        <div class="tb-group tb-stepper" role="group" aria-label="Sensitivity">
+          <button type="button" class="btn tb" aria-label="Decrease gain (more µV per mm)" onClick={() => stepSensitivity(-1)} disabled={s.sensitivity === SENSITIVITIES.at(-1)}>
+            −
+          </button>
+          <output class="tb-readout" aria-live="off" data-testid="sensitivity">
+            {s.sensitivity} µV/mm
+          </output>
+          <button type="button" class="btn tb" aria-label="Increase gain (fewer µV per mm)" onClick={() => stepSensitivity(1)} disabled={s.sensitivity === SENSITIVITIES[0]}>
+            +
+          </button>
+        </div>
+
+        <span class="tb-sep" aria-hidden="true" />
+
+        <div class="tb-group" role="radiogroup" aria-label="Timebase">
+          {TIMEBASES.map((tb) => (
+            <button type="button" class="btn tb" role="radio" aria-checked={tb === s.timebase} onClick={() => setTimebase(tb)} title={`${tb} seconds per page`}>
+              {tb}s
             </button>
-          </div>
+          ))}
         </div>
 
-        <div class="ctl">
-          <span class="ctl__label" id="lbl-tb">Timebase</span>
-          <div class="seg" role="radiogroup" aria-labelledby="lbl-tb">
-            {TIMEBASES.map((tb) => (
-              <button type="button" role="radio" aria-checked={tb === s.timebase} onClick={() => setTimebase(tb)} title={`${tb} seconds per page`}>
-                {tb}
-                <small>s</small>
-              </button>
-            ))}
-          </div>
-        </div>
+        <span class="tb-sep" aria-hidden="true" />
 
-        <label class="ctl">
-          <span class="ctl__label">LFF</span>
-          <select value={s.filters.lff} onChange={(e) => update({ filters: { ...s.filters, lff: Number((e.target as HTMLSelectElement).value) } })}>
+        <label class="tb-select">
+          <span>LFF</span>
+          <select value={s.filters.lff} onChange={(e) => setFilter({ lff: Number((e.target as HTMLSelectElement).value) })}>
             {LFF_OPTIONS.map((v) => (
               <option value={v}>{hz(v)}</option>
             ))}
           </select>
         </label>
-        <label class="ctl">
-          <span class="ctl__label">HFF</span>
-          <select value={s.filters.hff} onChange={(e) => update({ filters: { ...s.filters, hff: Number((e.target as HTMLSelectElement).value) } })}>
+        <label class="tb-select">
+          <span>HFF</span>
+          <select value={s.filters.hff} onChange={(e) => setFilter({ hff: Number((e.target as HTMLSelectElement).value) })}>
             {HFF_OPTIONS.map((v) => (
               <option value={v}>{hz(v)}</option>
             ))}
           </select>
         </label>
-        <label class="ctl">
-          <span class="ctl__label">Notch</span>
-          <select value={s.filters.notch} onChange={(e) => update({ filters: { ...s.filters, notch: Number((e.target as HTMLSelectElement).value) } })}>
+        <label class="tb-select">
+          <span>Notch</span>
+          <select value={s.filters.notch} onChange={(e) => setFilter({ notch: Number((e.target as HTMLSelectElement).value) })}>
             {NOTCH_OPTIONS.map((v) => (
               <option value={v}>{hz(v)}</option>
             ))}
           </select>
         </label>
 
-        <div class="ctl ctl--toggles">
-          <span class="ctl__label">Overlay</span>
-          <div class="seg">
-            <button type="button" aria-pressed={s.reveal} onClick={() => update({ reveal: !s.reveal })} title="Mark the generator's ground truth on the tracing (R)">
-              Reveal
-            </button>
-            <button type="button" aria-pressed={s.field} onClick={() => update({ field: !s.field })} title="Scalp voltage map at the cursor (F)">
-              Field
-            </button>
-            <button type="button" aria-pressed={s.labels === 'classic'} onClick={() => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' })} title="Show classic names T3/T4/T5/T6 instead of ACNS T7/T8/P7/P8 (L)">
-              T3/T5
-            </button>
-          </div>
+        <span class="tb-sep" aria-hidden="true" />
+
+        <div class="tb-group" role="group" aria-label="Overlays">
+          <button type="button" class="btn tb" aria-pressed={s.reveal} onClick={() => update({ reveal: !s.reveal })} title="Mark the generator's ground truth on the tracing (R)">
+            Reveal
+          </button>
+          <button type="button" class="btn tb" aria-pressed={s.field} onClick={() => update({ field: !s.field })} title="Scalp voltage map at the cursor (F)">
+            Field
+          </button>
+          <button type="button" class="btn tb" aria-pressed={s.labels === 'classic'} onClick={() => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' })} title="Show classic names T3/T4/T5/T6 instead of ACNS T7/T8/P7/P8 (L)">
+            T3/T5
+          </button>
         </div>
 
-        <button type="button" class="ctl ctl--help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="Keyboard shortcuts (?)">
-          <kbd>?</kbd>
+        <button type="button" class="btn tb tb-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="Keyboard shortcuts (?)">
+          <span aria-hidden="true">?</span>
+          <span class="visually-hidden">Keyboard shortcuts</span>
         </button>
       </div>
 
       <div class="station__body">
-        <div class="station__labels" aria-hidden="false">
-          <div class="station__labels-head">
-            <span class="mono">{montage.short}</span>
+        <div class="station__trace">
+          <div class="station__labels">
+            <div class="station__labels-head mono">{montage.short}</div>
+            {channels.map((c, i) => {
+              const v = c.aux ? '--ink-2' : regionVar(c.input1[0] ?? '');
+              return (
+                <button
+                  type="button"
+                  class={`chlabel${highlightRows.has(i) ? ' is-hi' : ''}${pinnedRow === i ? ' is-pinned' : ''}`}
+                  style={{ top: `${layout.rows[i]}px`, '--rc': `var(${v})` } as any}
+                  onPointerEnter={() => setHoverRow(i)}
+                  onPointerLeave={() => setHoverRow(null)}
+                  onFocus={() => setHoverRow(i)}
+                  onBlur={() => setHoverRow(null)}
+                  onClick={() => setPinnedRow(pinnedRow === i ? null : i)}
+                  aria-pressed={pinnedRow === i}
+                  title={c.aux ? `EKG (drawn at ${AUX_GAIN}× the scalp µV/mm)` : `${relabel(c.label, s.labels)}: click to pin highlight`}
+                >
+                  {relabel(c.label, s.labels)}
+                </button>
+              );
+            })}
           </div>
-          {channels.map((c, i) => {
-            const v = c.aux ? '--ink-2' : regionVar(c.input1[0] ?? '');
-            return (
-              <button
-                type="button"
-                class={`chlabel${highlightRows.has(i) ? ' is-hi' : ''}${pinnedRow === i ? ' is-pinned' : ''}`}
-                style={{ top: `${layout.rows[i]}px`, '--rc': `var(${v})` } as any}
-                onPointerEnter={() => setHoverRow(i)}
-                onPointerLeave={() => setHoverRow(null)}
-                onFocus={() => setHoverRow(i)}
-                onBlur={() => setHoverRow(null)}
-                onClick={() => setPinnedRow(pinnedRow === i ? null : i)}
-                aria-pressed={pinnedRow === i}
-                title={c.aux ? `EKG (drawn at ${AUX_GAIN}× the scalp µV/mm)` : `${relabel(c.label, s.labels)}: click to pin highlight`}
-              >
-                {relabel(c.label, s.labels)}
-              </button>
-            );
-          })}
+
+          <div
+            class="station__plot"
+            ref={plotRef}
+            onPointerMove={onPlotMove as any}
+            onPointerLeave={() => (setCursor(null), setHoverRow(null))}
+            onClick={() => hoverRow !== null && setPinnedRow(pinnedRow === hoverRow ? null : hoverRow)}
+          >
+            <canvas ref={traceCanvas} class="station__canvas" role="img" aria-label={description} data-testid="eeg-canvas" style={{ width: `${size.w}px`, height: `${size.h}px` }} />
+            <canvas ref={overlayCanvas} class="station__canvas station__canvas--overlay" aria-hidden="true" style={{ width: `${size.w}px`, height: `${size.h}px` }} />
+            {(busy || !derived) && !error && (
+              <div class="station__loading" role="status">
+                <div class="station__progress win">
+                  <div class="win__title">
+                    <span>Signal engine</span>
+                  </div>
+                  <div class="win__body">
+                    <p>Generating synthetic recording…</p>
+                    <div class="progress" aria-hidden="true">
+                      <span />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            {error && (
+              <div class="station__loading" role="alert">
+                <p class="note">The signal engine stopped with an error: {error}</p>
+              </div>
+            )}
+            <div class="station__scalebar" aria-hidden="true" style={{ height: `${7 * PX_PER_MM}px` }}>
+              <span>{scaleBarUv} µV</span>
+            </div>
+          </div>
         </div>
 
-        <div
-          class="station__plot"
-          ref={plotRef}
-          onPointerMove={onPlotMove as any}
-          onPointerLeave={() => (setCursor(null), setHoverRow(null))}
-          onClick={() => hoverRow !== null && setPinnedRow(pinnedRow === hoverRow ? null : hoverRow)}
-        >
-          <canvas ref={traceCanvas} class="station__canvas" role="img" aria-label={description} data-testid="eeg-canvas" style={{ width: `${size.w}px`, height: `${size.h}px` }} />
-          <canvas ref={overlayCanvas} class="station__canvas station__canvas--overlay" aria-hidden="true" style={{ width: `${size.w}px`, height: `${size.h}px` }} />
-          {(busy || !derived) && !error && (
-            <div class="station__loading" role="status">
-              <span class="station__pulse" aria-hidden="true" />
-              Generating synthetic recording…
-            </div>
-          )}
-          {error && (
-            <div class="station__loading" role="alert">
-              The signal engine hit a problem: {error}
-            </div>
-          )}
-          <div class="station__scalebar" aria-hidden="true" style={{ height: `${7 * PX_PER_MM}px` }}>
-            <span>{scaleBarUv} µV</span>
-          </div>
-        </div>
-
-        <aside class="station__rail" aria-label="Head map and readout">
-          <HeadMap
-            input1={mapIn1}
-            input2={mapIn2}
-            field={field}
-            fieldScale={fieldScale}
-            labelStyle={s.labels}
-            onElectrode={setHoverElectrode}
-            activeElectrode={hoverElectrode}
-          />
-          <div class="readout">
-            <div class="readout__row">
-              <span class="eyebrow">Cursor</span>
-              <span class="mono" data-testid="cursor-time">{cursor ? `${cursor.t.toFixed(2)} s` : '—'}</span>
-            </div>
-            <div class="readout__row">
-              <span class="eyebrow">Channel</span>
-              <span class="mono">{hiChannel ? relabel(hiChannel.label, s.labels) : '—'}</span>
-            </div>
-            <div class="readout__row">
-              <span class="eyebrow">Value</span>
-              <span class="mono">{cursorValue !== null ? `${cursorValue > 0 ? '+' : ''}${cursorValue.toFixed(1)} µV` : '—'}</span>
-            </div>
-            <div class="readout__row">
-              <span class="eyebrow">State</span>
-              <span class="mono">{pageState ? STATE_LABELS[pageState] : '—'}</span>
+        <aside class="station__rail" aria-label="Head map and cursor readout">
+          <div class="group">
+            <span class="group__label">Head map</span>
+            <div class="headmap-well">
+              <HeadMap
+                input1={mapIn1}
+                input2={mapIn2}
+                field={field}
+                fieldScale={fieldScale}
+                labelStyle={s.labels}
+                onElectrode={setHoverElectrode}
+                activeElectrode={hoverElectrode}
+              />
             </div>
             {s.field && (
               <div class="legend" aria-hidden={!field}>
@@ -571,38 +672,59 @@ export default function ReadingStation() {
                 <span class="mono">+{fieldScale} µV</span>
               </div>
             )}
-            <p class="readout__hint">
-              {s.field ? 'Hover the tracing to see the scalp field (average reference). ' : ''}
-              Hover a label to light its electrodes.
-            </p>
           </div>
+          <div class="group">
+            <span class="group__label">Cursor</span>
+            <dl class="readout">
+              <div>
+                <dt>Time</dt>
+                <dd class="mono" data-testid="cursor-time">{cursor ? `${cursor.t.toFixed(2)} s` : '--'}</dd>
+              </div>
+              <div>
+                <dt>Channel</dt>
+                <dd class="mono">{hiChannel ? relabel(hiChannel.label, s.labels) : '--'}</dd>
+              </div>
+              <div>
+                <dt>Value</dt>
+                <dd class="mono">{cursorValue !== null ? `${cursorValue > 0 ? '+' : ''}${cursorValue.toFixed(1)} µV` : '--'}</dd>
+              </div>
+              <div>
+                <dt>State</dt>
+                <dd class="mono">{pageState ? STATE_LABELS[pageState] : '--'}</dd>
+              </div>
+            </dl>
+          </div>
+          <p class="readout__hint">
+            Point at the tracing to read values{s.field ? ' and see the scalp field (average reference)' : ''}. Point at a
+            channel label to light its electrodes.
+          </p>
         </aside>
       </div>
 
-      <div class="station__footer">
+      <div class="station__strip">
         <div class="pager">
-          <button type="button" class="btn btn--ghost pager__btn" onClick={() => goPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
+          <button type="button" class="btn tb" onClick={() => goPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
             ◀
           </button>
-          <span class="pager__pos mono" data-testid="page-position">
+          <output class="tb-readout pager__pos" data-testid="page-position">
             {safePage + 1}/{pages} · {fmt(t0)}–{fmt(Math.min(duration, t0 + s.timebase))}
-          </span>
-          <button type="button" class="btn btn--ghost pager__btn" onClick={() => goPage(safePage + 1)} disabled={safePage >= pages - 1} aria-label="Next page">
+          </output>
+          <button type="button" class="btn tb" onClick={() => goPage(safePage + 1)} disabled={safePage >= pages - 1} aria-label="Next page">
             ▶
           </button>
         </div>
         <Hypnogram info={info} t0={t0} seconds={s.timebase} onSeek={(t) => goPage(Math.floor(t / s.timebase))} />
         <div class="recording">
-          <label>
-            <span class="ctl__label">Recording</span>
+          <label class="tb-select">
+            <span>Recording</span>
             <select value={s.scenario} onChange={(e) => (update({ scenario: (e.target as HTMLSelectElement).value }), setPage(0))}>
               {SCENARIOS.map((x) => (
                 <option value={x.id}>{x.label}</option>
               ))}
             </select>
           </label>
-          <label>
-            <span class="ctl__label">Seed</span>
+          <label class="tb-select">
+            <span>Seed</span>
             <input
               type="number"
               min="0"
@@ -614,15 +736,24 @@ export default function ReadingStation() {
               }}
             />
           </label>
-          <button type="button" class="btn btn--ghost" onClick={() => update({ seed: Math.floor(Math.random() * 1e6) }, 'New recording')} title="Generate a new example">
+          <button type="button" class="btn" onClick={newExample} title="Generate a new example">
             New example
           </button>
         </div>
       </div>
-      <p class="station__about">
-        <span class="badge">Synthetic</span> {scenario?.description} Same seed, same tracing: share the page address to
-        show this exact page to someone else.
-      </p>
+
+      <div class="win__status">
+        <span>{status}</span>
+        <span>{montage.label}</span>
+        <span>
+          {s.sensitivity} µV/mm · {s.timebase} s
+        </span>
+        <span>
+          LFF {hz(s.filters.lff)} · HFF {hz(s.filters.hff)} · Notch {hz(s.filters.notch)}
+        </span>
+        <span class="grow">{pageState ? STATE_LABELS[pageState] : ''}</span>
+        <span>{info ? `${info.fs} Hz` : ''}</span>
+      </div>
 
       <div class="visually-hidden" aria-live="polite">
         {announce}
@@ -677,7 +808,7 @@ function Hypnogram({ info, t0, seconds, onSeek }: { info: RecordingInfo | null; 
 function Shortcuts({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current?.querySelector('button')?.focus();
+    ref.current?.querySelector<HTMLButtonElement>('.btn--default')?.focus();
   }, []);
   const rows: Array<[string, string]> = [
     ['← / →  (PgUp / PgDn)', 'Previous / next page'],
@@ -689,30 +820,49 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['N', 'Toggle the 60 Hz notch'],
     ['R', 'Reveal: mark the ground truth'],
     ['F', 'Field map at the cursor'],
-    ['L', 'ACNS (T7/P7) ⇄ classic (T3/T5) names'],
+    ['L', 'ACNS (T7/P7) or classic (T3/T5) names'],
     ['Esc', 'Close / clear pinned channel'],
   ];
   return (
     <div class="dialog-backdrop" onClick={onClose}>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sc-title" ref={ref} onClick={(e) => e.stopPropagation()}>
-        <div class="dialog__head">
+      <div class="dialog win" role="dialog" aria-modal="true" aria-labelledby="sc-title" ref={ref} onClick={(e) => e.stopPropagation()}>
+        <div class="win__title">
           <h2 id="sc-title">Keyboard shortcuts</h2>
-          <button type="button" class="btn btn--ghost" onClick={onClose} aria-label="Close shortcuts">
-            Close
-          </button>
         </div>
-        <dl class="shortcuts">
-          {rows.map(([k, v]) => (
-            <>
-              <dt>
-                <kbd>{k}</kbd>
-              </dt>
-              <dd>{v}</dd>
-            </>
-          ))}
-        </dl>
+        <div class="win__body">
+          <table class="shortcuts">
+            <tbody>
+              {rows.map(([k, v]) => (
+                <tr>
+                  <th scope="row">
+                    <kbd>{k}</kbd>
+                  </th>
+                  <td>{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div class="dialog__actions">
+            <button type="button" class="btn btn--default" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ title-bar icon */
+
+const STATION_ICON = iconRects('station');
+
+function StationIcon() {
+  return (
+    <svg class="px-icon" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+      {STATION_ICON.map((r) => (
+        <rect x={r.x} y={r.y} width={r.w} height="1" style={{ fill: r.fill }} />
+      ))}
+    </svg>
+  );
+}

@@ -57,9 +57,35 @@ test.describe('Reading Station smoke test', () => {
 
   test('home page and Dex render with the brand', async ({ page }) => {
     await page.goto('');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('indexed');
-    await page.getByRole('link', { name: /The Dex/ }).first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Electrodex');
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'The Dex' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'The Dex' })).toBeVisible();
     await expect(page.getByText('#014')).toBeVisible();
+  });
+  test('menu bar works from the keyboard and keeps its keys away from the tracing', async ({ page }) => {
+    await page.goto('station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+
+    // Montage menu: open with ArrowDown, move to the second item, choose it with Enter.
+    await page.getByRole('menuitem', { name: 'Montage' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menu', { name: 'Montage' })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /Transverse bipolar/ })).toHaveAttribute('aria-checked', 'true');
+
+    // Arrow keys inside an open menu move between menus, not between pages.
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('menu', { name: 'Montage' })).toBeVisible();
+    await expect(page.getByTestId('page-position')).toContainText('1/');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    // A checkbox item toggles its overlay.
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    await page.getByRole('menuitemcheckbox', { name: /Reveal ground truth/ }).click();
+    await expect(page.getByRole('button', { name: 'Reveal' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

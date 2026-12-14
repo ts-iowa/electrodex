@@ -100,21 +100,31 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.beginPath();
   for (let k = 1; k < s.seconds; k++) {
     const x = Math.round(k * pxPerSec) + 0.5;
-    ctx.moveTo(x, RULER_H - 6);
+    ctx.moveTo(x, RULER_H);
     ctx.lineTo(x, h);
   }
   ctx.stroke();
 
-  // Ruler: seconds labels
-  ctx.fillStyle = cssVar('--ink-2');
-  ctx.font = `500 11px ${cssVar('--font-mono') || 'monospace'}`;
+  // Ruler: a chrome strip with the seconds labels
+  ctx.fillStyle = cssVar('--face');
+  ctx.fillRect(0, 0, w, RULER_H);
+  ctx.strokeStyle = cssVar('--lo');
+  ctx.beginPath();
+  for (let k = 1; k < s.seconds; k++) {
+    const x = Math.round(k * pxPerSec) + 0.5;
+    ctx.moveTo(x, RULER_H - 6);
+    ctx.lineTo(x, RULER_H);
+  }
+  ctx.stroke();
+  ctx.fillStyle = cssVar('--ink');
+  ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
   for (let k = 0; k < s.seconds; k++) {
     const x = k * pxPerSec;
     const t = s.t0 + k;
     ctx.fillText(k === 0 || t % 5 === 0 ? fmtTime(t) : String(t % 60).padStart(2, '0'), x + 4, RULER_H / 2);
   }
-  ctx.strokeStyle = cssVar('--line-strong');
+  ctx.strokeStyle = cssVar('--lo2');
   ctx.beginPath();
   ctx.moveTo(0, RULER_H + 0.5);
   ctx.lineTo(w, RULER_H + 0.5);
@@ -170,7 +180,7 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
   const mark = cssVar('--mark');
   const soft = cssVar('--mark-soft');
   const t1 = s.t0 + s.seconds;
-  ctx.font = `600 11px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
   const laneEnds = [-Infinity, -Infinity, -Infinity];
   (s.annotations ?? []).forEach((a, ai) => {
@@ -184,7 +194,7 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
       const top = Math.min(...ys) - L.rowH * 0.55;
       const bot = Math.max(...ys) + L.rowH * 0.55;
       ctx.fillRect(x0, top, x1 - x0, bot - top);
-      // Red-pen / amber bracket
+      // Red-pen (day) or amber (night) bracket
       ctx.strokeStyle = mark;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -204,22 +214,11 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
     if (lane < 0) lane = laneEnds.indexOf(Math.min(...laneEnds));
     const ly = RULER_H + 10 + lane * 16;
     ctx.fillStyle = mark;
-    roundRect(ctx, x0, ly - 7, tw, 14, 3);
-    ctx.fill();
+    ctx.fillRect(x0, ly - 7, tw, 14);
     ctx.fillStyle = cssVar('--on-mark');
     ctx.fillText(text, x0 + 5, ly + 0.5);
     laneEnds[lane] = x0 + tw + 4;
   });
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 /** Cursor line on the overlay canvas. */

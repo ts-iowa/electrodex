@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import DexCard from '../../components/dex/DexCard.astro';
+import Window from '../../components/Window.astro';
 import { dexEntry, entryNumber, SIGNIFICANCE_LABEL } from '../../lib/dex';
 import { reportUrl, SHOW_DRAFTS, url } from '../../lib/url';
 import { getMontage } from '../../engine/montage';
@@ -26,185 +27,181 @@ const stationLink = (ex: (typeof d.examples)[number]) => {
 ---
 
 <Base title={d.title} description={d.summary}>
-  <article class="wrap atlas">
-    <nav class="atlas__crumbs mono" aria-label="Breadcrumb"><a href={url('dex/')}>The Dex</a> / {entryNumber(entry)} · {entry.code}</nav>
-
-    {
-      !d.reviewed && (
-        <div class="draft-banner" role="note">
-          <span class="badge badge--draft">Draft</span>
-          <span>
-            <strong>Unreviewed draft, not for study.</strong> This page has not been checked by a physician reviewer
-            yet. It is visible only in development builds and will not be published until it is signed off.
+  <div class="atlas">
+    <Window title={d.title} icon="dex" level={1} tag={`${entryNumber(entry)} · ${entry.code}`}>
+      <Fragment slot="menu">
+        <nav class="atlas__address" aria-label="Breadcrumb">
+          <span class="atlas__address-label">Location:</span>
+          <span class="atlas__address-field mono">
+            <a href={url('dex/')}>The Dex</a> \ {entryNumber(entry)} {entry.code}
           </span>
-        </div>
-      )
-    }
+        </nav>
+      </Fragment>
 
-    <header class="atlas__head">
-      <p class="eyebrow"><b>{entryNumber(entry)}</b> · {entry.code} · {SIGNIFICANCE_LABEL[d.significance]}</p>
-      <h1>{d.title}</h1>
-      <p class="atlas__summary">{d.summary}</p>
-    </header>
+      {
+        !d.reviewed && (
+          <div class="note" role="note">
+            <div>
+              <strong>Unreviewed draft. Do not study from this page.</strong> A physician reviewer has not checked it
+              yet. It appears only in development builds and is not published until it is signed off.
+            </div>
+          </div>
+        )
+      }
 
-    <div class="atlas__grid">
-      <div>
-        <section class="atlas__examples" aria-label="Live examples">
-          <h2 class="atlas__h">Live examples</h2>
-          <ul>
-            {
-              d.examples.map((ex) => (
-                <li>
-                  <a class="atlas__example" href={stationLink(ex)}>
-                    <span class="mono atlas__example-meta">
-                      {getMontage(ex.montage ?? 'longitudinal-bipolar').short} · {getScenario(ex.scenario).label} · seed {ex.seed} · {ex.start ?? 0} s
-                    </span>
-                    <span>{ex.caption}</span>
-                    <span class="atlas__open">Open in the Reading Station →</span>
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </section>
-        <div class="prose">
-          <Content />
+      <div class="atlas__grid">
+        <div class="atlas__main">
+          <div class="doc">
+            <p class="atlas__summary">{d.summary}</p>
+            <fieldset class="group atlas__examples">
+              <legend>Live examples</legend>
+              <ul>
+                {
+                  d.examples.map((ex) => (
+                    <li>
+                      <span class="mono atlas__example-meta">
+                        {getMontage(ex.montage ?? 'longitudinal-bipolar').short} · {getScenario(ex.scenario).label} · seed {ex.seed} · {ex.start ?? 0} s
+                      </span>
+                      <span>{ex.caption}</span>
+                      <a class="btn" href={stationLink(ex)}>Open in the Reading Station</a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </fieldset>
+            <div class="prose">
+              <Content />
+            </div>
+          </div>
         </div>
+
+        <aside class="atlas__side">
+          <fieldset class="group">
+            <legend>Properties</legend>
+            <dl class="props">
+              <div><dt>Class</dt><dd>{SIGNIFICANCE_LABEL[d.significance]}</dd></div>
+              <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
+              <div><dt>Location</dt><dd>{d.stats.location}</dd></div>
+              <div><dt>State</dt><dd>{states}</dd></div>
+              <div><dt>Age</dt><dd>{d.stats.age}</dd></div>
+              <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
+            </dl>
+          </fieldset>
+          {
+            rivals.length > 0 && (
+              <fieldset class="group atlas__rivals">
+                <legend>Often confused with</legend>
+                {rivals.map((r) => <DexCard entry={r!} compact />)}
+              </fieldset>
+            )
+          }
+          <fieldset class="group atlas__refs">
+            <legend>References</legend>
+            <ol>{d.references.map((r) => <li>{r}</li>)}</ol>
+          </fieldset>
+          <fieldset class="group atlas__credits">
+            <legend>Credits</legend>
+            <dl class="props">
+              <div><dt>Author</dt><dd>{d.author}</dd></div>
+              <div><dt>Reviewer</dt><dd>{d.reviewed ? `${d.reviewer} (${String(d.review_date)})` : 'Not yet reviewed'}</dd></div>
+            </dl>
+            <a class="btn" href={reportUrl('atlas', d.id, d.title)}>Report a problem…</a>
+          </fieldset>
+        </aside>
       </div>
 
-      <aside class="atlas__side">
-        <dl class="stat-block">
-          <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
-          <div><dt>Location</dt><dd>{d.stats.location}</dd></div>
-          <div><dt>State</dt><dd>{states}</dd></div>
-          <div><dt>Age</dt><dd>{d.stats.age}</dd></div>
-          <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
-        </dl>
-        {
-          rivals.length > 0 && (
-            <div class="atlas__rivals">
-              <h2 class="atlas__h">Commonly confused with</h2>
-              {rivals.map((r) => <DexCard entry={r!} compact />)}
-            </div>
-          )
-        }
-        <section class="atlas__meta">
-          <h2 class="atlas__h">References</h2>
-          <ol>{d.references.map((r) => <li>{r}</li>)}</ol>
-          <p class="mono">
-            Author: {d.author}<br />
-            Reviewer: {d.reviewed ? `${d.reviewer} (${String(d.review_date)})` : 'not yet reviewed'}
-          </p>
-          <a class="btn btn--ghost" href={reportUrl('atlas', d.id, d.title)}>Report a problem</a>
-        </section>
-      </aside>
-    </div>
-  </article>
+      <Fragment slot="status">
+        <span>{d.reviewed ? 'Reviewed' : 'Draft'}</span>
+        <span class="grow">{SIGNIFICANCE_LABEL[d.significance]}</span>
+        <span>{d.examples.length} live {d.examples.length === 1 ? 'example' : 'examples'}</span>
+      </Fragment>
+    </Window>
+  </div>
 </Base>
 
 <style>
   .atlas {
-    padding-top: var(--space-5);
+    padding-top: 20px;
   }
-  .atlas__crumbs {
-    font-size: var(--step--1);
-    color: var(--ink-2);
-    margin-bottom: var(--space-4);
+  .atlas__address {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 1px 4px 2px;
   }
-  .atlas__head h1 {
-    font-size: var(--step-5);
-  }
-  .atlas__summary {
-    font-family: var(--font-serif);
-    font-size: var(--step-1);
-    color: var(--ink-2);
-    max-width: 60ch;
+  .atlas__address-field {
+    flex: 1;
+    padding: 4px 6px 3px;
+    background: var(--field);
+    box-shadow: var(--sunken);
   }
   .atlas__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: var(--space-7);
-    margin-top: var(--space-5);
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 14px;
+    align-items: start;
   }
-  .atlas__h {
-    font: 600 var(--step--1) / 1.2 var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-    margin-bottom: var(--space-3);
+  .atlas__summary {
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 1.35;
+    max-width: 60ch;
+  }
+  .atlas__examples {
+    margin: 8px 0 18px;
+    background: var(--face);
   }
   .atlas__examples ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: var(--space-3);
+    gap: 10px;
+    margin: 0;
     padding: 0;
     list-style: none;
-    margin: 0 0 var(--space-5);
   }
-  .atlas__example {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    height: 100%;
-    padding: var(--space-4);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--mark);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-    text-decoration: none;
+  .atlas__examples li {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
   }
   .atlas__example-meta {
-    font-size: 11px;
     color: var(--ink-2);
   }
-  .atlas__open {
-    margin-top: auto;
-    font-weight: 600;
-    color: var(--mark);
-    font-size: var(--step--1);
-  }
-  .stat-block {
-    margin: 0 0 var(--space-5);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-  }
-  .stat-block div {
+  .atlas__side {
     display: grid;
-    grid-template-columns: 100px 1fr;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border-bottom: 1px dashed var(--line);
-    font-size: var(--step--1);
+    gap: 16px;
+    padding-top: 8px;
   }
-  .stat-block div:last-child {
-    border-bottom: 0;
+  .props {
+    display: grid;
+    gap: 4px;
+    margin: 0;
   }
-  .stat-block dt {
-    font: 500 11px / 1.6 var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  .props div {
+    display: grid;
+    grid-template-columns: 82px 1fr;
+    gap: 8px;
+  }
+  .props dt {
     color: var(--ink-2);
   }
-  .stat-block dd {
+  .props dd {
     margin: 0;
   }
   .atlas__rivals {
     display: grid;
-    gap: var(--space-3);
-    margin-bottom: var(--space-5);
+    gap: 8px;
   }
-  .atlas__meta ol {
-    padding-left: 1.2em;
-    font-size: var(--step--1);
-    color: var(--ink-2);
-  }
-  .atlas__meta li + li {
-    margin-top: var(--space-2);
-  }
-  .atlas__meta p {
+  .atlas__refs ol {
+    margin: 0;
+    padding-left: 1.4em;
     font-size: 12px;
-    color: var(--ink-2);
+  }
+  .atlas__refs li + li {
+    margin-top: 6px;
+  }
+  .atlas__credits .btn {
+    margin-top: 10px;
   }
   @media (max-width: 900px) {
     .atlas__grid {

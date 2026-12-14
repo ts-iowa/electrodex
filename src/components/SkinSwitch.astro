@@ -1,0 +1,62 @@
+---
+/** Day shift ⇄ Night shift skin switch. The choice is stored in localStorage (no cookies). */
+---
+
+<div class="skin" role="radiogroup" aria-label="Skin">
+  <span class="skin__label" aria-hidden="true">Skin:</span>
+  <button type="button" class="btn skin__btn" role="radio" aria-checked="true" data-skin="day">Day</button>
+  <button type="button" class="btn skin__btn" role="radio" aria-checked="false" data-skin="night">Night</button>
+</div>
+
+<script>
+  const KEY = 'electrodex:theme';
+  const buttons = () => document.querySelectorAll<HTMLButtonElement>('[data-skin]');
+  function apply(skin: string) {
+    document.documentElement.dataset.theme = skin;
+    buttons().forEach((b) => {
+      const on = b.dataset.skin === skin;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    window.dispatchEvent(new CustomEvent('electrodex:theme', { detail: skin }));
+  }
+  function choose(skin: string) {
+    try {
+      localStorage.setItem(KEY, skin);
+    } catch {}
+    apply(skin);
+  }
+  apply(document.documentElement.dataset.theme === 'night' ? 'night' : 'day');
+  buttons().forEach((b) => {
+    b.addEventListener('click', () => choose(b.dataset.skin!));
+    // Radio-group arrow keys.
+    b.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const next = b.dataset.skin === 'day' ? 'night' : 'day';
+      choose(next);
+      document.querySelector<HTMLButtonElement>(`[data-skin="${next}"]`)?.focus();
+    });
+  });
+</script>
+
+<style>
+  .skin {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .skin__label {
+    margin-right: 4px;
+    font-size: 12px;
+  }
+  .skin__btn {
+    min-height: 20px;
+    padding: 1px 8px 2px;
+    font-size: 12px;
+  }
+  .skin__btn[aria-checked='true'] {
+    padding: 2px 7px 1px 9px;
+  }
+</style>

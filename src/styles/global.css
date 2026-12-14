@@ -1,5 +1,18 @@
 @import './tokens.css';
 
+/*
+ * Chrome primitives. Every surface is either a raised panel (windows, buttons, toolbars) or a
+ * sunken field (inputs, lists, documents, the tracing). Corners are square; depth comes from
+ * one-pixel bevels, never from blur shadows.
+ */
+
+:root {
+  --raised: inset -1px -1px 0 var(--lo2), inset 1px 1px 0 var(--hi), inset -2px -2px 0 var(--lo);
+  --sunken: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi), inset 2px 2px 0 var(--lo2);
+  --pressed: inset 1px 1px 0 var(--lo2), inset -1px -1px 0 var(--hi), inset 2px 2px 0 var(--lo);
+  --etched: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
+}
+
 *,
 *::before,
 *::after {
@@ -9,6 +22,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-color: var(--lo) var(--face-2);
 }
 
 body {
@@ -16,17 +30,22 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background-color: var(--desk);
+  /* 2 × 2 dither, the way desktops were patterned before wallpapers were photographs. */
+  background-image: conic-gradient(var(--desk-dot) 25%, transparent 0 50%, var(--desk-dot) 0 75%, transparent 0);
+  background-size: 4px 4px;
   color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--step-0);
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  transition: background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 main {
   flex: 1;
+}
+
+main:focus {
+  outline: none;
 }
 
 img,
@@ -37,10 +56,8 @@ canvas {
 }
 
 a {
-  color: inherit;
-  text-decoration-color: var(--mark);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.2em;
+  color: var(--link);
+  text-underline-offset: 2px;
 }
 
 a:hover {
@@ -48,51 +65,49 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-1);
+  outline: 2px dotted var(--focus);
+  outline-offset: 1px;
 }
 
 ::selection {
-  background: var(--mark-soft);
-  color: var(--ink);
+  background: var(--select-bg);
+  color: var(--select-ink);
 }
 
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.01em;
   margin: 0 0 var(--space-3);
 }
 
-h1 { font-size: var(--step-6); letter-spacing: -0.025em; }
-h2 { font-size: var(--step-4); }
-h3 { font-size: var(--step-2); }
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
 
 p { margin: 0 0 var(--space-4); }
 
 code,
 kbd,
+samp,
 .mono {
   font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-size: 11px;
 }
 
 kbd {
   display: inline-block;
-  min-width: 1.7em;
-  padding: 0.05em 0.4em;
-  border: 1px solid var(--line-strong);
-  border-bottom-width: 2px;
-  border-radius: var(--radius-1);
-  background: var(--surface);
+  min-width: 20px;
+  padding: 2px 5px 3px;
+  background: var(--face);
+  box-shadow: var(--raised);
+  color: var(--ink);
   text-align: center;
-  font-size: 0.8em;
-  line-height: 1.4;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .visually-hidden {
@@ -112,10 +127,9 @@ kbd {
   left: var(--space-4);
   top: -100px;
   z-index: 100;
-  padding: var(--space-2) var(--space-4);
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: var(--radius-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--select-bg);
+  color: var(--select-ink);
 }
 
 .skip-link:focus {
@@ -126,44 +140,205 @@ kbd {
   width: 100%;
   max-width: var(--page-max);
   margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 2rem);
+  padding-inline: clamp(8px, 2vw, 20px);
 }
 
-/* Channel-label motif: small mono caps used for eyebrows and metadata. */
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--step--1);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-2);
+/* ------------------------------------------------------------------ Windows */
+.win {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 3px;
+  background: var(--face);
+  box-shadow: var(--raised), 3px 3px 0 rgba(0, 0, 0, 0.28);
 }
 
-.eyebrow b {
-  color: var(--mark);
-  font-weight: 600;
+.win__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 2px 4px 2px 3px;
+  background: var(--title-bg);
+  color: var(--title-ink);
 }
 
-/* Long-form reading text */
+.win__title > :is(h1, h2, h3, span, p) {
+  margin: 0;
+  font: 400 11px / 1 var(--font-mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pinstripes fill the bar after the title. */
+.win__title::after {
+  content: '';
+  flex: 1;
+  min-width: 12px;
+  height: 9px;
+  background: repeating-linear-gradient(var(--title-stripe) 0 1px, transparent 1px 3px);
+}
+
+.win__title .win__tag {
+  order: 2;
+  flex: none;
+  padding-left: 6px;
+  font: 400 11px / 1 var(--font-mono);
+  opacity: 0.85;
+}
+
+.win__menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--lo);
+  box-shadow: 0 1px 0 var(--hi);
+  margin-bottom: 2px;
+}
+
+.win__body {
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.win__status {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.win__status > * {
+  padding: 2px 6px;
+  box-shadow: var(--etched);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.win__status > .grow {
+  flex: 1;
+}
+
+/* ------------------------------------------------------------------ Buttons & fields */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 14px 4px;
+  border: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+  color: var(--ink);
+  font: 13px / 1.2 var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  color: var(--ink);
+}
+
+.btn:active:not(:disabled),
+.btn[aria-pressed='true'],
+.btn[aria-checked='true'] {
+  box-shadow: var(--pressed);
+  padding: 4px 13px 3px 15px;
+}
+
+/* The default action of a window wears a black outline, as it did on period dialogs. */
+.btn--default {
+  outline: 1px solid var(--lo2);
+  outline-offset: 0;
+}
+
+.btn--default:focus-visible {
+  outline: 2px dotted var(--focus);
+  outline-offset: 1px;
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  color: var(--ink-off);
+  text-shadow: 1px 1px 0 var(--hi);
+  cursor: default;
+}
+
+.field,
+input[type='number'],
+input[type='text'],
+select {
+  border: 0;
+  border-radius: 0;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  color: var(--ink);
+}
+
+select,
+input[type='number'],
+input[type='text'] {
+  height: 24px;
+  padding: 2px 6px;
+  font: 11px / 1 var(--font-mono);
+}
+
+.group {
+  position: relative;
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-4);
+  border: 0;
+  box-shadow: var(--etched), inset 2px 2px 0 var(--hi);
+}
+
+.group > legend,
+.group > .group__label {
+  padding: 0 4px;
+  margin-left: -2px;
+  font: 13px / 1 var(--font-ui);
+  color: var(--ink);
+}
+
+.group > .group__label {
+  position: absolute;
+  top: -7px;
+  left: 8px;
+  background: var(--face);
+}
+
+/* A sunken white "document" area for running text. */
+.doc {
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: var(--space-5) var(--space-6);
+}
+
 .prose {
-  font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-family: var(--font-text);
+  font-size: 14px;
   line-height: 1.65;
   max-width: var(--measure);
 }
 
-.prose h2,
-.prose h3 {
-  font-family: var(--font-sans);
+.prose h2 {
+  font-size: 18px;
   margin-top: var(--space-6);
 }
 
-.prose h2 { font-size: var(--step-3); }
-.prose h3 { font-size: var(--step-1); }
+.prose h3 {
+  font-size: 15px;
+  margin-top: var(--space-5);
+}
 
 .prose ul,
 .prose ol {
-  padding-left: 1.2em;
+  padding-left: 1.4em;
 }
 
 .prose li + li {
@@ -173,101 +348,72 @@ kbd {
 .prose blockquote {
   margin: var(--space-5) 0;
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--mark);
-  background: var(--mark-soft);
-  font-style: italic;
-}
-
-/* ------------------------------------------------------------------ Buttons & controls */
-.btn {
-  --btn-bg: var(--ink);
-  --btn-fg: var(--bg);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0.65em 1.15em;
-  border: 1.5px solid var(--btn-bg);
-  border-radius: var(--radius-2);
-  background: var(--btn-bg);
-  color: var(--btn-fg);
-  font: 500 var(--step-0) / 1 var(--font-sans);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
-}
-
-.btn:hover {
-  color: var(--btn-fg);
-  transform: translateY(-1px);
-}
-
-.btn--ghost {
-  --btn-bg: transparent;
-  --btn-fg: var(--ink);
-  border-color: var(--line-strong);
-}
-
-.btn--ghost:hover {
-  border-color: var(--ink);
-}
-
-.btn--mark {
-  --btn-bg: var(--mark);
-  --btn-fg: var(--on-mark);
+  background: var(--note-bg);
+  border: 1px solid var(--lo);
 }
 
 .badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  padding: 0.15em 0.55em;
-  border-radius: 999px;
+  display: inline-block;
+  padding: 1px 5px 2px;
   border: 1px solid currentColor;
-  font: 500 var(--step--2) / 1.4 var(--font-mono);
-  letter-spacing: 0.05em;
+  font: 11px / 1.2 var(--font-mono);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .badge--draft {
-  color: var(--mark);
-  background: var(--mark-soft);
+  color: var(--on-mark);
+  background: var(--mark);
+  border-color: var(--mark);
 }
 
-.draft-banner {
+/* Warning box with a hazard glyph: drafts and disclaimers. */
+.note {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-4);
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-5);
-  border: 1.5px dashed var(--mark);
-  border-radius: var(--radius-2);
-  background: var(--mark-soft);
-  font-size: var(--step--1);
+  margin-bottom: var(--space-4);
+  background: var(--note-bg);
+  border: 1px solid var(--lo2);
+  color: var(--ink);
+  font-size: 12px;
 }
 
-/* ------------------------------------------------------------------ Live trace divider */
-.trace-divider {
-  position: relative;
-  height: 34px;
-  margin: var(--space-2) 0 var(--space-5);
-  overflow: hidden;
-  color: var(--ink-3);
-  border-bottom: 1px solid var(--line);
+.note::before {
+  content: '!';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  margin-top: 1px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--mark);
+  color: var(--on-mark);
+  font: 13px / 1 var(--font-mono);
+  padding-top: 6px;
 }
 
-.trace-divider svg {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  height: 34px;
-  width: 200%;
-  max-width: none;
-  animation: trace-scroll 48s linear infinite;
+/* ------------------------------------------------------------------ Scrollbars */
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
 }
 
-@keyframes trace-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+::-webkit-scrollbar-track {
+  background-color: var(--face-2);
+  background-image: conic-gradient(var(--face) 25%, transparent 0 50%, var(--face) 0 75%, transparent 0);
+  background-size: 2px 2px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--face);
+  box-shadow: var(--raised);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--face);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -278,8 +424,5 @@ kbd {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
-  }
-  .trace-divider svg {
-    animation: none;
   }
 }

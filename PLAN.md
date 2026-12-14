@@ -149,13 +149,19 @@ reviewers, references, "report a problem" route.
 
 ## 5. Design Direction
 
-### 5.1 Concept: "Paper + Reading Room"
-Two themes, one identity, each drawn from the physical world of EEG.
+### 5.1 Concept: "Acquisition workstation" (revised after Phase 0)
+The site looks like mid-90s desktop software, like the review program on an EEG cart: bevelled
+grey windows with title bars, menu bars (File, View, Montage, Filters, Help), toolbars, group boxes
+and status bars on a dithered desktop, with pixel icons and pixel fonts (Departure Mono for data and
+chrome, Pixelify Sans for headings, the system Verdana/Tahoma for running text). Original styling:
+no real operating-system logos, names or artwork. Two skins:
 
-- **Paper (light):** warm off-white, faint 1 mm / 5 mm grid in the viewer, near-black ink traces,
-  red-pen annotations. Evokes classic paper EEG.
-- **Reading Room (dark):** deep blue-charcoal, softly luminous traces, amber annotations. Easier on
-  the eyes in long sessions, like a dimmed reading room.
+- **Day shift (light):** beige chrome, white chart paper with a faint green grid, black ink traces,
+  red-pen annotations.
+- **Night shift (dark):** dark chrome, green-phosphor traces on a black CRT, amber annotations.
+
+This replaces the first "Paper + Reading Room" concept (soft cards, serif text, scrolling trace
+dividers), which read as a generic modern template.
 
 ### 5.2 Signature elements
 - **The Dex (from the name):** the atlas is a numbered catalog of EEG patterns, like a field
@@ -169,17 +175,16 @@ Two themes, one identity, each drawn from the physical world of EEG.
   identified it correctly several times in quizzes, so completing the Electrodex is the
   progress system. Entries are grouped into sections (normal background, sleep, benign variants,
   then artifacts, epileptiform, ICU) that open as phases ship.
-  *Style guardrail:* a clinical field-guide look in the Paper/Reading Room themes, with no
+  *Style guardrail:* a clinical card-file look in the workstation skins, with no
   game-character or handheld-device imagery, so it never resembles an existing game franchise.
 - **Logo:** a cup electrode seen from above, with its lead wire running out as an EEG trace
-  that ends in a spike-and-wave; the wordmark is set in the monospace channel-label face.
+  that ends in a spike-and-wave, drawn as a 16 × 16 pixel icon (also the favicon); the wordmark is
+  set in the pixel monospace channel-label face.
 - **Head-map navigation:** an interactive 10-20 head stays as a second way in: click a region to
   see the patterns that live there.
-- **Live trace dividers:** section headers rest on a slowly scrolling EEG line (still when
-  `prefers-reduced-motion` is set).
 - **Timebase progress bar:** quiz progress drawn as a 1-second tick ruler; exam timer as a sweeping page.
-- **Channel-label typography:** monospace labels (`Fp1-F7`) as a motif, paired with a readable
-  serif for long text and a clean sans for UI.
+- **Channel-label typography:** pixel monospace labels (`Fp1-F7`) as a motif, with the system
+  sans for running text.
 - **Region colors:** one color-blind-safe hue per region (frontal, central, temporal, parietal,
   occipital), with light/dark shades for left vs. right, used on the head map, channel labels and
   heat-map.
@@ -306,7 +311,7 @@ Herring (Benign or Not?), Sharpshooter (Point to It), Overreaders Anonymous (com
 | Data | Hybrid: synthetic engine + public-dataset clips first; institutional later if approved |
 | Viewer | Live, manipulable signal viewer |
 | Content authorship | Claude drafts with references; user recruits physician reviewers |
-| Visual direction | Paper (light) + Reading Room (dark) themes |
+| Visual direction | Retro acquisition-workstation UI (90s desktop software), Day shift + Night shift skins (revised Dec 2026; replaced Paper + Reading Room) |
 | Devices | Desktop-first, landscape lite mode on phones |
 | MVP scope | Normal background + normal variants |
 | Peds / neonatal | Out of scope (adults only) |

@@ -67,13 +67,6 @@ export function channelPath(o: TraceOptions): string {
   return `M${pts.join('L')}`;
 }
 
-/** A path drawn twice side by side, for an endlessly scrolling divider. */
-export function loopPath(o: Omit<TraceOptions, 'taper'>): string {
-  const d = channelPath({ ...o, taper: 0.06 });
-  const shifted = d.replace(/([\d.]+),([\d.]+)/g, (_, x, y) => `${(Number(x) + o.width).toFixed(1)},${y}`);
-  return `${d}${shifted.replace(/^M/, 'L')}`;
-}
-
 /** A short scenario centred on one state, for Dex portraits and hero art. */
 export function portraitScenario(state: 'awake-ec' | 'drowsy' | 'n2' | 'n3'): Scenario {
   return {

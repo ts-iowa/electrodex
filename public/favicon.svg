@@ -1,14 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <style>
-    .i { stroke: #1a1c21; } .d { fill: #1a1c21; } .m { stroke: #b42318; } .bg { fill: #f5f0e6; }
-    @media (prefers-color-scheme: dark) {
-      .i { stroke: #e7ebf1; } .d { fill: #e7ebf1; } .m { stroke: #f2b44e; } .bg { fill: #111824; }
-    }
-  </style>
-  <rect class="bg" width="64" height="64" rx="14"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle class="i" cx="22" cy="32" r="12" stroke-width="4.5"/>
-    <path class="m" d="M34 32 L38 13 L42 41 C45 48 47 22 52 22 C56 22 57 33 60 32" stroke-width="4"/>
-  </g>
-  <circle class="d" cx="22" cy="32" r="3.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+<style>
+.bg{fill:#d6d2c6}.k{fill:#1b1a17}.g{fill:#b4afa2}.w{fill:#fff}.d{fill:#6a665c}.r{fill:#c0240f}
+@media (prefers-color-scheme: dark){.bg{fill:#2b2f33}.k{fill:#cfd3cc}.g{fill:#7b827d}.w{fill:#e9ebe6}.d{fill:#4a504c}.r{fill:#ffb000}}
+</style>
+<rect class="bg" width="16" height="16"/>
+<rect class="r" x="10" y="3" width="1" height="1"/><rect class="r" x="10" y="4" width="1" height="1"/><rect class="r" x="10" y="5" width="1" height="1"/><rect class="r" x="10" y="6" width="1" height="1"/><rect class="k" x="1" y="7" width="5" height="1"/><rect class="r" x="10" y="7" width="1" height="1"/><rect class="r" x="13" y="7" width="1" height="1"/><rect class="k" x="0" y="8" width="1" height="1"/><rect class="g" x="1" y="8" width="5" height="1"/><rect class="k" x="6" y="8" width="1" height="1"/><rect class="r" x="10" y="8" width="1" height="1"/><rect class="r" x="12" y="8" width="1" height="1"/><rect class="r" x="14" y="8" width="1" height="1"/><rect class="k" x="0" y="9" width="1" height="1"/><rect class="g" x="1" y="9" width="1" height="1"/><rect class="w" x="2" y="9" width="3" height="1"/><rect class="g" x="5" y="9" width="1" height="1"/><rect class="k" x="6" y="9" width="1" height="1"/><rect class="r" x="10" y="9" width="1" height="1"/><rect class="r" x="12" y="9" width="1" height="1"/><rect class="r" x="14" y="9" width="1" height="1"/><rect class="k" x="0" y="10" width="1" height="1"/><rect class="g" x="1" y="10" width="1" height="1"/><rect class="w" x="2" y="10" width="1" height="1"/><rect class="d" x="3" y="10" width="1" height="1"/><rect class="w" x="4" y="10" width="1" height="1"/><rect class="g" x="5" y="10" width="1" height="1"/><rect class="k" x="6" y="10" width="4" height="1"/><rect class="r" x="10" y="10" width="1" height="1"/><rect class="r" x="12" y="10" width="1" height="1"/><rect class="r" x="15" y="10" width="1" height="1"/><rect class="k" x="0" y="11" width="1" height="1"/><rect class="g" x="1" y="11" width="1" height="1"/><rect class="w" x="2" y="11" width="3" height="1"/><rect class="g" x="5" y="11" width="1" height="1"/><rect class="k" x="6" y="11" width="1" height="1"/><rect class="r" x="10" y="11" width="3" height="1"/><rect class="k" x="0" y="12" width="1" height="1"/><rect class="g" x="1" y="12" width="5" height="1"/><rect class="k" x="6" y="12" width="1" height="1"/><rect class="r" x="11" y="12" width="1" height="1"/><rect class="k" x="1" y="13" width="5" height="1"/>
 </svg>

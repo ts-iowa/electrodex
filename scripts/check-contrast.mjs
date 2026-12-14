@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Checks WCAG 2.2 contrast of the text colours in src/styles/tokens.css against each theme's
- * backgrounds. Text tokens need 4.5:1. Run: node scripts/check-contrast.mjs
+ * Checks WCAG 2.2 contrast of the text colours in src/styles/tokens.css against the backgrounds
+ * each one is used on, in both skins. Text needs 4.5:1. Run: node scripts/check-contrast.mjs
  */
 import { readFileSync } from 'node:fs';
 
@@ -27,23 +27,36 @@ const ratio = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-const TEXT = [
-  'ink', 'ink-2', 'mark', 'focus', 'trace',
+const REGIONS = [
   'frontal-l', 'frontal-r', 'central-l', 'central-r', 'temporal-l', 'temporal-r',
   'parietal-l', 'parietal-r', 'occipital-l', 'occipital-r', 'midline',
 ];
-const BACKGROUNDS = ['bg', 'surface', 'surface-2', 'viewer-bg'];
+/** [text colour, backgrounds it appears on] */
+const PAIRS = [
+  ['ink', ['face', 'face-2', 'field', 'note-bg', 'viewer-bg']],
+  ['ink-2', ['face', 'face-2', 'field']],
+  ['link', ['face', 'field']],
+  ['mark', ['face', 'field', 'viewer-bg']],
+  ['on-mark', ['mark']],
+  ['title-ink', ['title-bg']],
+  ['desk-ink', ['desk', 'desk-dot']],
+  ['select-ink', ['select-bg']],
+  ['trace', ['viewer-bg']],
+  ['trace-highlight', ['viewer-bg']],
+  ...REGIONS.map((r) => [r, ['field', 'viewer-bg']]),
+];
 
 let failures = 0;
-for (const [name, sel] of [['Paper', "[data-theme='paper']"], ['Reading Room', "[data-theme='reading-room']"]]) {
+for (const [name, sel] of [['Day shift', "[data-theme='day']"], ['Night shift', "[data-theme='night']"]]) {
   const v = block(sel);
   console.log(`\n${name}`);
-  for (const t of TEXT) {
+  for (const [t, bgs] of PAIRS) {
     if (!v[t]) continue;
-    const worst = Math.min(...BACKGROUNDS.filter((b) => v[b]).map((b) => ratio(v[t], v[b])));
+    const scored = bgs.filter((b) => v[b]).map((b) => [b, ratio(v[t], v[b])]);
+    const [worstBg, worst] = scored.reduce((a, b) => (b[1] < a[1] ? b : a));
     const ok = worst >= 4.5;
     if (!ok) failures++;
-    console.log(`  ${ok ? 'ok  ' : 'FAIL'} --${t.padEnd(12)} ${v[t]}  worst ${worst.toFixed(2)}:1`);
+    console.log(`  ${ok ? 'ok  ' : 'FAIL'} --${t.padEnd(16)} ${v[t]}  worst ${worst.toFixed(2)}:1 on --${worstBg}`);
   }
 }
 if (failures) {
