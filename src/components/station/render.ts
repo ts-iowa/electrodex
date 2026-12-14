@@ -52,6 +52,10 @@ export interface DrawState {
   annotationRows?: number[][];
   /** Wall-clock start of the recording (epoch ms), for the ruler labels. */
   clockStart: number;
+  /** Sleep/wake stage segments on the page (Reveal), labelled on the ruler. */
+  stages?: Array<{ start: number; end: number; label: string }> | null;
+  /** Draw 0.2 s time-grid lines as well as the 1 s lines. */
+  fineGrid?: boolean;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -87,12 +91,14 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.moveTo(0, Math.round(y) + 0.5);
     ctx.lineTo(w, Math.round(y) + 0.5);
   }
-  // Time grid: 0.2 s minor.
-  for (let k = 0; k <= s.seconds * 5; k++) {
-    if (k % 5 === 0) continue;
-    const x = Math.round(k * 0.2 * pxPerSec) + 0.5;
-    ctx.moveTo(x, RULER_H);
-    ctx.lineTo(x, h);
+  // Time grid: 0.2 s minor lines, only if asked for.
+  if (s.fineGrid) {
+    for (let k = 0; k <= s.seconds * 5; k++) {
+      if (k % 5 === 0) continue;
+      const x = Math.round(k * 0.2 * pxPerSec) + 0.5;
+      ctx.moveTo(x, RULER_H);
+      ctx.lineTo(x, h);
+    }
   }
   ctx.stroke();
   // 1 s major lines.
@@ -151,6 +157,7 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 
   // Reveal overlay (under the traces)
   if (s.annotations) drawReveal(ctx, L, s, pxPerSec);
+  if (s.stages) drawStages(ctx, L, s, pxPerSec);
 
   // Traces
   const i0 = Math.round(s.t0 * s.fs);
@@ -209,19 +216,30 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
     const rows = s.annotationRows?.[ai] ?? [];
     ctx.fillStyle = soft;
     if (rows.length) {
-      const ys = rows.map((r) => L.rows[r]);
-      const top = Math.min(...ys) - L.rowH * 0.55;
-      const bot = Math.max(...ys) + L.rowH * 0.55;
-      ctx.fillRect(x0, top, x1 - x0, bot - top);
-      // Red-pen (black on white) or amber (green on black) bracket
-      ctx.strokeStyle = mark;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(x0, top + 5);
-      ctx.lineTo(x0, top);
-      ctx.lineTo(x1, top);
-      ctx.lineTo(x1, top + 5);
-      ctx.stroke();
+      // One shaded band per run of adjacent channels, so separate chains (P7-O1 and P3-O1,
+      // say) are marked on their own rows and not across everything between them.
+      const sorted = [...rows].sort((p, q) => p - q);
+      const runs: number[][] = [];
+      for (const r of sorted) {
+        const run = runs[runs.length - 1];
+        if (run && r === run[run.length - 1] + 1) run.push(r);
+        else runs.push([r]);
+      }
+      for (const run of runs) {
+        const top = L.rows[run[0]] - L.rowH * 0.55;
+        const bot = L.rows[run[run.length - 1]] + L.rowH * 0.55;
+        ctx.fillStyle = soft;
+        ctx.fillRect(x0, top, x1 - x0, bot - top);
+        // Red-pen (black on white) or amber (green on black) bracket
+        ctx.strokeStyle = mark;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, top + 5);
+        ctx.lineTo(x0, top);
+        ctx.lineTo(x1, top);
+        ctx.lineTo(x1, top + 5);
+        ctx.stroke();
+      }
     } else {
       ctx.fillRect(x0, RULER_H, x1 - x0, L.height - RULER_H);
     }
@@ -241,8 +259,63 @@ function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPe
 }
 
 /** Cursor line on the overlay canvas. */
-export function drawCursor(canvas: HTMLCanvasElement, L: Layout, x: number | null): void {
+/**
+ * Stage of sleep or wakefulness (Reveal): a tag at the left of the ruler's top band for the stage
+ * the page starts in, and a dashed line with a new tag at each change of stage on the page. Tags
+ * keep clear of the date/time stamp in the middle of the band.
+ */
+function drawStages(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {
+  const mark = cssVar('--mark');
+  ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.textBaseline = 'middle';
+  const stampHalf = 200;
+  const mid = L.width / 2;
+  let lastRight = -Infinity;
+  for (const g of s.stages ?? []) {
+    const edge = (g.start - s.t0) * pxPerSec;
+    if (edge > 0) {
+      ctx.strokeStyle = cssVar('--trace-mark');
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(Math.round(edge) + 0.5, STAMP_H);
+      ctx.lineTo(Math.round(edge) + 0.5, L.height);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const text = g.label;
+    const tw = ctx.measureText(text).width + 10;
+    let x = Math.max(4, edge + 4, lastRight + 6);
+    if (x + tw > mid - stampHalf && x < mid + stampHalf) x = mid + stampHalf;
+    if (x + tw > L.width - 2) continue;
+    ctx.fillStyle = mark;
+    ctx.fillRect(x, 5, tw, STAMP_H - 10);
+    ctx.fillStyle = cssVar('--on-mark');
+    ctx.fillText(text, x + 5, STAMP_H / 2);
+    lastRight = x + tw;
+  }
+}
+
+export function drawCursor(
+  canvas: HTMLCanvasElement,
+  L: Layout,
+  x: number | null,
+  box: { x0: number; x1: number; y0: number; y1: number } | null = null,
+): void {
   const ctx = setupCanvas(canvas, L.width, L.height);
+  if (box) {
+    const bx = Math.round(Math.min(box.x0, box.x1)) + 0.5;
+    const by = Math.round(Math.min(box.y0, box.y1)) + 0.5;
+    const bw = Math.round(Math.abs(box.x1 - box.x0));
+    const bh = Math.round(Math.abs(box.y1 - box.y0));
+    ctx.fillStyle = cssVar('--trace-mark-soft');
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = cssVar('--trace-mark');
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 3]);
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.setLineDash([]);
+  }
   if (x === null) return;
   ctx.strokeStyle = cssVar('--cursor');
   ctx.lineWidth = 1;

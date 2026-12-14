@@ -20,7 +20,7 @@ interface Props {
   seconds: number;
   clockStart: number;
   themeTick: number;
-  /** One merged row (both hemispheres) or separate left and right rows. */
+  /** Global (one row, both hemispheres averaged) or hemispheric (left and right rows). */
   mode: FftMode;
   onMode: (m: FftMode) => void;
   onSeek: (t: number) => void;
@@ -30,7 +30,7 @@ interface Hover {
   t: number;
   f: number;
   db: number;
-  side: 'Both' | 'Left' | 'Right';
+  side: 'Global' | 'Left' | 'Right';
 }
 
 /** Colour image (cols × bins) of one hemisphere: low frequencies at the bottom. */
@@ -142,7 +142,7 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     if (mode === 'merged') {
       if (y < 0 || y >= BAND_H) return null;
       const k = bin(y, BAND_H);
-      return { t, f: spec.freqs[k], db: spec.both[col * bins + k], side: 'Both' };
+      return { t, f: spec.freqs[k], db: spec.both[col * bins + k], side: 'Global' };
     }
     const inLeft = y < ROW_H;
     const inRight = y >= ROW_H + GAP && y < BAND_H;
@@ -171,7 +171,7 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     <div class="spectro">
       <div class="spectro__frame">
         <div class="spectro__axis mono" aria-hidden="true">
-          {(mode === 'merged' ? (['Both'] as const) : (['Left', 'Right'] as const)).map((side) => (
+          {(mode === 'merged' ? (['Global'] as const) : (['Left', 'Right'] as const)).map((side) => (
             <div class="spectro__row" style={{ height: `${mode === 'merged' ? BAND_H : ROW_H}px` }}>
               <span class="spectro__side">{side}</span>
               <span class="spectro__hz spectro__hz--top">{Math.round(fmax)}</span>
@@ -199,26 +199,31 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
             ref={canvas}
             role="img"
             data-testid="spectrogram"
-            aria-label={`FFT spectrogram of the whole recording, ${mode === 'merged' ? 'both hemispheres merged' : 'left and right hemispheres'}, ${Math.round(fmin)} to ${Math.round(fmax)} Hz, colour coded from low power (dark blue) to high power (red). The current page is outlined. Click to go to a time.`}
+            aria-label={`Colour density spectral array (FFT spectrogram) of the whole recording, ${mode === 'merged' ? 'global: power averaged over both hemispheres' : 'hemispheric: left and right rows'}, ${Math.round(fmin)} to ${Math.round(fmax)} Hz, power from low (dark blue) to high (red), in dB re 1 µV²/Hz. The current page is outlined. Click to go to a time.`}
             style={{ width: `${width}px`, height: `${HEIGHT}px` }}
           />
         </div>
       </div>
       <div class="spectro__key">
         <div class="spectro__head">
-          <span class="spectro__title">{mode === 'merged' ? 'Both hemispheres' : 'Left and right'}</span>
-          <button type="button" class="btn spectro__mode" onClick={() => onMode(mode === 'merged' ? 'split' : 'merged')}>
-            {mode === 'merged' ? 'Split L/R' : 'Merge'}
+          <span class="spectro__title">{mode === 'merged' ? 'Global CDSA' : 'Hemispheric CDSA'}</span>
+          <button
+            type="button"
+            class="btn spectro__mode"
+            onClick={() => onMode(mode === 'merged' ? 'split' : 'merged')}
+            title={mode === 'merged' ? 'Show left and right hemispheres in separate rows' : 'Show one row averaged over both hemispheres'}
+          >
+            {mode === 'merged' ? 'Hemispheric' : 'Global'}
           </button>
         </div>
         <div class="spectro__bar" style={{ background: gradient }} aria-hidden="true" />
         <div class="spectro__scale mono">
           <span>{spec ? `${spec.lo.toFixed(0)}` : '--'}</span>
-          <span>dB µV²/Hz</span>
+          <span>dB re µV²/Hz</span>
           <span>{spec ? `${spec.hi.toFixed(0)}` : '--'}</span>
         </div>
         <output class="spectro__readout mono">
-          {hover ? `${hover.side} · ${fmtClock(clockAt(clockStart, hover.t))} · ${hover.f.toFixed(1)} Hz · ${hover.db.toFixed(0)} dB` : 'Bipolar chains, 2 s FFT'}
+          {hover ? `${hover.side} · ${fmtClock(clockAt(clockStart, hover.t))} · ${hover.f.toFixed(1)} Hz · ${hover.db.toFixed(0)} dB` : '2 s Hann FFT, 1 s step'}
         </output>
       </div>
     </div>

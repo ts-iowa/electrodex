@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+}
+
+async function rowY(page: Page, label: string) {
+  const box = (await page.locator('.chlabel', { hasText: new RegExp(`^${label}$`) }).boundingBox())!;
+  return box.y + box.height / 2;
+}
+
+test.describe('Reading Station tools', () => {
+  test('a measure box reads µV peak-to-peak and the dominant frequency of the PDR', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    const measureBtn = page.getByRole('button', { name: 'Measure' });
+    await measureBtn.click();
+    await expect(measureBtn).toHaveAttribute('aria-pressed', 'true');
+    const c = (await page.getByTestId('eeg-canvas').boundingBox())!;
+    const y = await rowY(page, 'P4-O2');
+    // 8–10.5 s: eyes closed, a well-developed alpha rhythm.
+    await page.mouse.move(c.x + (c.width * 8) / 15, y - 8);
+    await page.mouse.down();
+    await page.mouse.move(c.x + (c.width * 10.5) / 15, y + 8, { steps: 6 });
+    await page.mouse.up();
+    const readout = page.getByTestId('measure');
+    await expect(readout).toContainText('2.50 s');
+    const cells = await readout.locator('tbody tr').first().locator('th, td').allInnerTexts();
+    expect(cells[0]).toBe('P4-O2');
+    expect(Number(cells[1])).toBeGreaterThan(20);
+    expect(Number(cells[2])).toBeGreaterThan(8);
+    expect(Number(cells[2])).toBeLessThan(11);
+    // Escape clears it; Measure off returns to normal clicking.
+    await page.keyboard.press('Escape');
+    await expect(readout).toHaveCount(0);
+    await page.keyboard.press('b');
+    await expect(measureBtn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('Shift+drag measures every channel the box covers', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    const c = (await page.getByTestId('eeg-canvas').boundingBox())!;
+    const top = await rowY(page, 'Fp2-F8');
+    const bot = await rowY(page, 'P8-O2');
+    await page.keyboard.down('Shift');
+    await page.mouse.move(c.x + c.width * 0.5, top - 6);
+    await page.mouse.down();
+    await page.mouse.move(c.x + c.width * 0.6, bot + 6, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    await expect(page.getByTestId('measure').locator('tbody tr')).toHaveCount(4);
+  });
+
+  test('0.2 s grid lines are off by default and can be turned on', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    const item = page.getByRole('menuitemcheckbox', { name: '0.2 s grid lines' });
+    await expect(item).toHaveAttribute('aria-checked', 'false');
+    // Count dark pixels in a vertical strip at 0.4 s, between 1 s lines, in the row gap below the ruler.
+    const shade = () =>
+      page.getByTestId('eeg-canvas').evaluate((cv: HTMLCanvasElement) => {
+        const ctx = cv.getContext('2d')!;
+        const x = Math.round(cv.width * (0.4 / 15));
+        const d = ctx.getImageData(x - 1, Math.round(cv.height * 0.98), 3, 1).data;
+        let min = 255;
+        for (let i = 0; i < d.length; i += 4) min = Math.min(min, d[i]);
+        return min;
+      });
+    const before = await shade();
+    await item.click();
+    await expect.poll(shade).toBeLessThan(before);
+  });
+
+  test('the sleep stage is shown only with Reveal', async ({ page }) => {
+    await open(page, 'station/?scenario=sleep-n2-n3&seed=1&montage=longitudinal-bipolar&t=45');
+    const canvas = page.getByTestId('eeg-canvas');
+    await expect(canvas).not.toHaveAttribute('aria-label', /Stage/);
+    await page.locator('.station__plot').hover();
+    await expect(page.getByTestId('cursor-stage')).toHaveCount(0);
+    await page.keyboard.press('r');
+    await expect(canvas).toHaveAttribute('aria-label', /Stage: Sleep, N2/);
+    await page.locator('.station__plot').hover({ position: { x: 20, y: 200 } });
+    await expect(page.getByTestId('cursor-stage')).toHaveText('Drowsy (N1)');
+  });
+
+  test('View menu uses technical terms for gain', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    await page.getByRole('menuitem', { name: 'Increase gain (lower µV/mm)' }).click();
+    await expect(page.getByTestId('sensitivity')).toHaveText('5 µV/mm');
+  });
+});

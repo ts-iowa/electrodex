@@ -16,7 +16,11 @@ export interface VertexParams {
   amplitudeMin: number;
   amplitudeMax: number;
   drowsyScale: number;
-  /** Angular spread of the field around Cz (degrees). */
+  /**
+   * Angular spread of the field around Cz (degrees). Vertex waves are maximal at Cz but have a
+   * broad central field: about half the Cz voltage at C3, C4, Fz and Pz and a third at F3, F4,
+   * P3 and P4, so they show in the parasagittal chains and reverse phase around Cz.
+   */
   width: number;
 }
 
@@ -31,7 +35,7 @@ export const vertexWave: PatternGenerator<VertexParams> = {
     amplitudeMin: 60,
     amplitudeMax: 140,
     drowsyScale: 0.6,
-    width: 27,
+    width: 42,
   },
   generate(ctx, p) {
     const { fs, rng, timeline } = ctx;
@@ -47,7 +51,13 @@ export const vertexWave: PatternGenerator<VertexParams> = {
       addInto(w, neg.wave, 0, -amp);
       addInto(w, pos.wave, neg.peakIndex + Math.round(0.17 * fs) - pos.peakIndex, amp * 0.28);
       ctx.add(field, w, start);
-      ctx.annotate({ start: t - 0.12, end: t + 0.22, pattern: 'vertex-wave', label: 'Vertex wave', electrodes: ['Cz'] });
+      ctx.annotate({
+        start: t - 0.12,
+        end: t + 0.22,
+        pattern: 'vertex-wave',
+        label: 'Vertex wave',
+        electrodes: ['Cz', 'C3', 'C4', 'Fz', 'Pz'],
+      });
     }
   },
 };
@@ -199,6 +209,10 @@ export const kComplex: PatternGenerator<KComplexParams> = {
 
 export interface PostsParams {
   rates: Rates;
+  /**
+   * Peak of each hemisphere's source (µV). Both sources reach both occipital electrodes, so the
+   * referential peak at O1/O2 is about 1.4 times this: roughly 17–35 µV, low voltage as POSTS are.
+   */
   amplitudeMin: number;
   amplitudeMax: number;
   /** Chance that a POST comes as a short train at about 4–5 Hz. */
@@ -210,14 +224,14 @@ export const posts: PatternGenerator<PostsParams> = {
   id: 'posts',
   label: 'POSTS',
   description:
-    'Surface-positive, sharply contoured ("check-mark") occipital transients of drowsiness and light sleep, bilaterally synchronous.',
+    'Low-voltage, surface-positive, sail-shaped ("reversed check-mark") occipital transients of drowsiness and light sleep, bilaterally synchronous.',
   kind: 'transient',
   defaults: {
     rates: { drowsy: 3, n2: 5, n3: 1 },
-    amplitudeMin: 20,
-    amplitudeMax: 50,
+    amplitudeMin: 12,
+    amplitudeMax: 24,
     trainChance: 0.4,
-    width: 24,
+    width: 26,
   },
   generate(ctx, p) {
     const { fs, rng, timeline } = ctx;
@@ -229,8 +243,9 @@ export const posts: PatternGenerator<PostsParams> = {
       const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
       const asym = rng.uniform(0.85, 1.15);
       for (let k = 0; k < count; k++) {
-        // Steep rise, slower return: the check-mark shape.
-        const s = pulse(fs, 0.02, rng.uniform(0.05, 0.07));
+        // Sail shape: a steep, nearly straight leading limb to a pointed positive apex, then a
+        // longer, concave trailing limb (≈ 50 ms up, 150 ms down; 80–100 ms at half height).
+        const s = shapedPulse(fs, rng.uniform(0.018, 0.022), rng.uniform(0.042, 0.05), 1.6, 1.25);
         const tk = t + k * gap;
         const a = amp * rng.uniform(0.8, 1.1);
         const w = new Float32Array(s.wave.length);

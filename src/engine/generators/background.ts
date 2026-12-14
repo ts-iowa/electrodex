@@ -1,5 +1,5 @@
 import { combineFields, gaussianField, headPoints, uniformField } from '../fields';
-import { RECORDED } from '../electrodes';
+import { ELECTRODES, RECORDED } from '../electrodes';
 import { band, pink, shapedNoise, shapedNoisePair, slowEnvelope } from '../noise';
 import type { PatternGenerator } from '../types';
 import { phaseFromFrequency } from './shapes';
@@ -190,13 +190,51 @@ export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
     ]);
     ctx.add(fl, left);
     ctx.add(fr, right);
-    ctx.annotate({
-      start: 0,
-      end: ctx.duration,
-      pattern: 'posterior-dominant-rhythm',
-      label: `PDR ≈ ${f0.toFixed(1)} Hz`,
-      electrodes: ['O1', 'O2'],
-    });
+    // Point the PDR out where a reader would measure it: in each 10 s of relaxed eyes-closed
+    // wakefulness, the 3 s where it is best developed, labelled with its frequency and the
+    // amplitude symmetry between O1 and O2 as generated (both hemispheres contribute to each).
+    const o1 = ELECTRODES.findIndex((e) => e.name === 'O1');
+    const o2 = ELECTRODES.findIndex((e) => e.name === 'O2');
+    for (const seg of timeline.segments) {
+      if (seg.state !== 'awake-ec') continue;
+      const from = seg.start + (seg.start > 0 ? 1.5 : 0.5);
+      const to = seg.end - 0.5;
+      for (let c0 = from; to - c0 >= 2; c0 += 10) {
+        const c1 = Math.min(to, c0 + 10);
+        const win = Math.min(3, c1 - c0);
+        // Window with the most rhythm (largest mean envelope), on a 0.25 s grid.
+        let best = c0;
+        let bestE = -1;
+        for (let w0 = c0; w0 + win <= c1 + 1e-9; w0 += 0.25) {
+          let e = 0;
+          for (let i = Math.round(w0 * fs); i < Math.round((w0 + win) * fs); i++) e += envCommon[i];
+          if (e > bestE) (bestE = e), (best = w0);
+        }
+        const i0 = Math.round(best * fs);
+        const i1 = Math.min(n, Math.round((best + win) * fs));
+        let fSum = 0;
+        let l2 = 0;
+        let r2 = 0;
+        for (let i = i0; i < i1; i++) {
+          fSum += freq(i);
+          const vl = fl[o1] * left[i] + fr[o1] * right[i];
+          const vr = fl[o2] * left[i] + fr[o2] * right[i];
+          l2 += vl * vl;
+          r2 += vr * vr;
+        }
+        const hz = fSum / (i1 - i0);
+        const ratio = Math.sqrt(r2 / Math.max(l2, 1e-9));
+        const pct = Math.round((1 - Math.min(ratio, 1 / ratio)) * 100);
+        const sym = pct < 20 ? 'symmetric' : `${ratio > 1 ? 'R > L' : 'L > R'} by ${pct}%`;
+        ctx.annotate({
+          start: best,
+          end: best + win,
+          pattern: 'posterior-dominant-rhythm',
+          label: `PDR ${hz.toFixed(1)} Hz · ${sym}`,
+          electrodes: ['O1', 'O2'],
+        });
+      }
+    }
   },
 };
 

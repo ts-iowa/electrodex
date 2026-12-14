@@ -15,15 +15,15 @@ async function viewItem(page: import('@playwright/test').Page, role: 'menuitemra
 }
 
 test.describe('Reading Station layout', () => {
-  test('defaults: head map and cursor on the right, merged FFT below', async ({ page }) => {
+  test('defaults: head map and cursor on the right, global FFT below', async ({ page }) => {
     await open(page);
     await expect(page.locator('[data-dock="right"] [data-panel]')).toHaveCount(2);
     await expect(page.locator('[data-dock="right"] [data-panel]').first()).toHaveAttribute('data-panel', 'headmap');
     await expect(page.locator('[data-dock="bottom"] [data-panel="spectrogram"]')).toBeVisible();
-    await expect(page.locator('.spectro__axis')).toContainText('Both');
+    await expect(page.locator('.spectro__axis')).toContainText('Global');
     await page.getByRole('menuitem', { name: 'View' }).click();
     await expect(page.getByRole('menuitemradio', { name: 'Review (default)' })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('menuitemradio', { name: 'Both hemispheres merged' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('menuitemradio', { name: 'Global (both hemispheres averaged)' })).toHaveAttribute('aria-checked', 'true');
   });
 
   test('panels close, reopen and move from the keyboard, and the layout is remembered', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('Reading Station layout', () => {
     // FFT to the top and split into hemispheres.
     await page.getByRole('button', { name: 'Move FFT spectrogram to the top' }).click();
     await expect(page.locator('[data-dock="top"] [data-panel="spectrogram"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Split L/R' }).click();
+    await page.getByRole('button', { name: 'Hemispheric' }).click();
     await expect(page.locator('.spectro__axis')).toContainText('Left');
     await expect(page.locator('.spectro__axis')).toContainText('Right');
 
@@ -74,7 +74,7 @@ test.describe('Reading Station layout', () => {
     await expect.poll(async () => (await canvas.boundingBox())!.width).toBeLessThan(wide - 200);
     await viewItem(page, 'menuitem', 'Reset layout');
     await expect(page.locator('[data-dock="right"] [data-panel]')).toHaveCount(2);
-    await expect(page.locator('.spectro__axis')).toContainText('Both');
+    await expect(page.locator('.spectro__axis')).toContainText('Global');
   });
 
   test('a panel can be dragged to the other side', async ({ page }) => {
@@ -93,12 +93,11 @@ test.describe('Reading Station layout', () => {
     await expect(page.locator('.dock.is-zone')).toHaveCount(0);
   });
 
-  test('toolbar and status bar can be hidden', async ({ page }) => {
+  test('the toolbar can be hidden; there is no status bar', async ({ page }) => {
     await open(page);
+    await expect(page.locator('.win__status')).toHaveCount(0);
     await viewItem(page, 'menuitemcheckbox', 'Toolbar');
     await expect(page.getByRole('toolbar', { name: 'Display settings' })).toHaveCount(0);
-    await viewItem(page, 'menuitemcheckbox', 'Status bar');
-    await expect(page.locator('.win__status')).toHaveCount(0);
     // Everything stays reachable from the menus.
     await page.getByRole('menuitem', { name: 'Montage' }).click();
     await page.getByRole('menuitemradio', { name: /Transverse bipolar/ }).click();

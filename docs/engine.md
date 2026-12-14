@@ -53,6 +53,17 @@ symmetric and widespread. `tests/unit/kcomplex.test.ts` measures these propertie
 through the default display filters, and checks that K-complexes stay broader and more frontal than
 vertex waves.
 
+Vertex waves are maximal at Cz with a broad central field: about half the Cz voltage at C3, C4, Fz
+and Pz and a third at F3, F4, P3 and P4, so they appear in the parasagittal chains and reverse phase
+around Cz. POSTS are low voltage (about 17–35 µV at O1/O2, referential) and sail-shaped: a steep
+leading limb to a pointed positive apex and a longer, concave trailing limb (about 50 ms up and
+150 ms down). `tests/unit/sleep-transients.test.ts` checks both.
+
+The PDR generator annotates the rhythm where a reader would measure it: in each 10 s of relaxed
+eyes-closed wakefulness, the 3 s where it is best developed, labelled with its frequency and the
+O1/O2 amplitude symmetry ("symmetric" under 20 %, otherwise which side is higher and by how much).
+Reveal shows these labels; it also shows the stage of sleep or wakefulness on the ruler.
+
 ## Display pipeline
 
 `pipeline.ts` applies a montage (`montage.ts`) and display filters (`filters.ts`: RBJ biquads, applied
@@ -61,9 +72,14 @@ and returns filtered channel data as transferable arrays (`client.ts` is the mai
 
 `spectrogram.ts` computes the review spectrogram (compressed spectral array) shown under the tracing:
 a 2 s Hann-windowed FFT (`fft.ts`) every second, of detrended longitudinal-bipolar chains, averaged
-per hemisphere, as power spectral density in dB re 1 µV²/Hz from 1 to 20 Hz. It ignores the display
+per hemisphere (hemispheric view) and over both (global view, the default), as power spectral density in dB re 1 µV²/Hz from 1 to 20 Hz. It ignores the display
 montage and filters. The colour scale (a "turbo" rainbow, dark blue to red) runs from the 5th to the
 99th percentile of the recording.
+
+`measure.ts` backs the Reading Station's measure box: the peak-to-peak amplitude of the displayed
+(montaged, filtered) samples in the box, and the dominant frequency as the peak of a detrended,
+Hann-windowed, zero-padded FFT with parabolic interpolation, limited to the display filter band. No
+frequency is given for stretches under 0.25 s.
 
 ## Versioning
 
