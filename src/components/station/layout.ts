@@ -3,7 +3,7 @@
  * Pure functions (no DOM) so they can be unit-tested; the station stores the result in
  * localStorage under `LAYOUT_KEY`.
  *
- * Side panels (head map, cursor readout, events) dock in a rail on the left or right of the tracing;
+ * Side panels (head map, cursor readout, marks) dock in a rail on the left or right of the tracing;
  * the FFT spectrogram docks in a strip above or below it. A panel in no dock is closed.
  */
 
@@ -25,7 +25,7 @@ export const DOCKS: Dock[] = ['left', 'right', 'top', 'bottom'];
 export const PANEL_LABEL: Record<PanelId, string> = {
   headmap: 'Head map',
   cursor: 'Cursor readout',
-  events: 'Events',
+  events: 'Marks',
   spectrogram: 'FFT spectrogram',
 };
 

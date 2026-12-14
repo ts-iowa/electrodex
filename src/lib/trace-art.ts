@@ -80,7 +80,7 @@ export function portraitScenario(state: 'awake-ec' | 'drowsy' | 'n2' | 'n3'): Sc
 }
 
 const TRANSIENTS = new Set(['vertex-wave', 'posts', 'sleep-spindle', 'k-complex']);
-const BIG = new Set(['k-complex', 'delta-activity']);
+const BIG = new Set(['k-complex', 'delta-activity', 'slow-waves']);
 
 /** Build-time "portrait" for a Dex card: a few seconds of the entry's pattern on one channel. */
 export function dexPortrait(
@@ -114,6 +114,6 @@ export function dexPortrait(
     width,
     height,
     uvPerUnit: BIG.has(entry.generator) ? 4 : 1.8,
-    filters: { lff: entry.generator === 'delta-activity' || entry.generator === 'slow-eye-movements' ? 0.3 : 1, hff: 35, notch: 60 },
+    filters: { lff: entry.generator === 'delta-activity' || entry.generator === 'slow-waves' || entry.generator === 'slow-eye-movements' ? 0.3 : 1, hff: 35, notch: 60 },
   });
 }

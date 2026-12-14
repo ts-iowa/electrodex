@@ -125,9 +125,15 @@ describe('K-complex morphology', () => {
       expect(at('Fz')).toBeGreaterThan(at('O1'));
       expect(at('F3') / at('F4')).toBeCloseTo(1, 2);
       expect(at('C3') / at('C4')).toBeCloseTo(1, 2);
-      // Widespread: still a sizeable wave over the frontal poles and centrally.
-      expect(at('Fp1') / at('Fz')).toBeGreaterThan(0.25);
+      // Diffuse, not just midline: most of the Fz voltage over the frontal poles and the lateral
+      // frontal and central electrodes, about a third in the temporal and parietal chains, and
+      // a little even occipitally and at the ears.
       expect(at('Cz') / at('Fz')).toBeGreaterThan(0.7);
+      for (const e of ['Fp1', 'Fp2', 'F3', 'F4']) expect(at(e) / at('Fz')).toBeGreaterThan(0.65);
+      for (const e of ['F7', 'F8', 'C3', 'C4']) expect(at(e) / at('Fz')).toBeGreaterThan(0.45);
+      for (const e of ['T7', 'T8', 'P3', 'P4']) expect(at(e) / at('Fz')).toBeGreaterThan(0.25);
+      expect(at('O1') / at('Fz')).toBeGreaterThan(0.05);
+      expect(at('O1') / at('Fz')).toBeLessThan(0.25);
     }
   });
 

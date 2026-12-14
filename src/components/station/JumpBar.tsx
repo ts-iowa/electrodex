@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { clockAt, fmtClock } from '../../lib/clock';
 
 /**
- * Jump bar: the whole recording as one strip. The current page is the window; review events
+ * Jump bar: the whole recording as one strip. The current page is the window; the reader's marks
  * are violet ticks. Click or drag anywhere to go there (a tick within a few pixels is snapped
  * to). It lines up with the FFT spectrogram's time axis when that sits below it.
  */
@@ -11,6 +11,8 @@ export interface JumpEvent {
   id: string;
   t: number;
   label: string;
+  /** The reader's comment: what the mark is for. */
+  note?: string;
 }
 
 interface Props {
@@ -23,7 +25,7 @@ interface Props {
   onSeek: (t: number) => void;
 }
 
-/** Snap distance to an event tick (CSS px). */
+/** Snap distance to a mark tick (CSS px). */
 const SNAP = 5;
 
 export default function JumpBar({ duration, t0, seconds, events, clockStart, onSeek }: Props) {
@@ -61,7 +63,7 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(t0)}
-          aria-valuetext={`${clock(t0)} to ${clock(pageEnd)}${events.length ? `, ${events.length} event${events.length > 1 ? 's' : ''} marked` : ''}`}
+          aria-valuetext={`${clock(t0)} to ${clock(pageEnd)}${events.length ? `, ${events.length} mark${events.length > 1 ? 's' : ''}` : ''}`}
           onPointerDown={(e) => {
             if (e.button !== 0 || !duration) return;
             (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -88,9 +90,9 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
       <output class="jump__readout mono" aria-live="off" data-testid="jump-readout">
         {hover
           ? hover.ev
-            ? `${clock(hover.t)} · ${hover.ev.label}`
+            ? `${clock(hover.t)} · ${hover.ev.label}${hover.ev.note ? ` — ${hover.ev.note}` : ''}`
             : `Go to ${clock(hover.t)}`
-          : `Page ${clock(t0)}${events.length ? ` · ${events.length} event${events.length > 1 ? 's' : ''}` : ''}`}
+          : `Page ${clock(t0)}${events.length ? ` · ${events.length} mark${events.length > 1 ? 's' : ''}` : ''}`}
       </output>
     </div>
   );

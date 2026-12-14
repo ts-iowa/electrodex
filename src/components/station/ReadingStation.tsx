@@ -120,24 +120,37 @@ function pick<T extends object>(o: any, keys: (keyof T)[]): Partial<T> {
   return out;
 }
 
-/* ---------- review events: the reader's own markers, kept per recording (scenario + seed) ---------- */
+/* ---------- marks: the reader's own annotations, kept per recording (scenario + seed) ---------- */
 type ReviewEvent = JumpEvent;
-const eventKey = (scenario: string, seed: number) => `electrodex:events:${scenario}:${seed}`;
-/** Suggested event names (any text can be typed). */
+const eventKey = (scenario: string, seed: number) => `electrodex:marks:${scenario}:${seed}`;
+/** Where marks were kept before they were called marks (read once, then moved). */
+const oldEventKey = (scenario: string, seed: number) => `electrodex:events:${scenario}:${seed}`;
+/** Suggested mark names (any text can be typed). */
 const EVENT_NAMES = ['Review', 'Spike', 'Sharp wave', 'Spike and wave', 'Seizure onset', 'Seizure end', 'Artifact', 'Eyes open', 'Eyes closed', 'Arousal', 'Teaching point'];
 
-function readEvents(key: string): ReviewEvent[] {
+function readEvents(key: string, oldKey?: string): ReviewEvent[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) || '[]');
+    let stored = localStorage.getItem(key);
+    if (stored === null && oldKey) {
+      stored = localStorage.getItem(oldKey);
+      localStorage.removeItem(oldKey);
+    }
+    const raw = JSON.parse(stored || '[]');
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((e) => e && typeof e.id === 'string' && Number.isFinite(e.t) && e.t >= 0 && typeof e.label === 'string')
-      .map((e) => ({ id: e.id, t: e.t, label: e.label.slice(0, 80) }))
+      .map((e) => ({ id: e.id, t: e.t, label: e.label.slice(0, 80), ...(typeof e.note === 'string' && e.note ? { note: e.note.slice(0, NOTE_MAX) } : {}) }))
       .sort((a, b) => a.t - b.t);
   } catch {
     return [];
   }
 }
+
+/** Longest comment kept on a mark (characters). */
+const NOTE_MAX = 500;
+
+/** How near (CSS px) the pointer must be to a mark's line to pick it. */
+const MARK_HIT_PX = 6;
 
 const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const hz = (v: number) => (v === 0 ? 'Off' : `${v} Hz`);
@@ -159,11 +172,13 @@ export default function ReadingStation() {
   const [help, setHelp] = useState(false);
   // Measure box: drag over the tracing (Measure tool on, or Shift+drag). Times in s, y in px.
   const [measureMode, setMeasureMode] = useState(false);
-  // Event placing: the next click on the tracing drops a review event there.
+  // Mark placing: the next click on the tracing drops a mark there.
   const [markMode, setMarkMode] = useState(false);
-  // Review events of the recording on screen; `key` says which recording they belong to.
+  // Marks of the recording on screen; `key` says which recording they belong to.
   const [ev, setEv] = useState<{ key: string; list: ReviewEvent[] }>({ key: '', list: [] });
   const events = ev.list;
+  // The marks deleted last (one, or all of them), so the deletion can be undone.
+  const [removed, setRemoved] = useState<{ key: string; list: ReviewEvent[] } | null>(null);
   const [box, setBox] = useState<{ ta: number; tb: number; ya: number; yb: number } | null>(null);
   const [boxDrag, setBoxDrag] = useState(false);
   const suppressClick = useRef(false);
@@ -264,11 +279,11 @@ export default function ReadingStation() {
     };
   }, [ready, s.scenario, s.seed]);
 
-  // Review events: load the recording's own list when it changes; save every edit.
+  // Marks: load the recording's own list when it changes; save every edit.
   useEffect(() => {
     if (!ready) return;
     const key = eventKey(s.scenario, s.seed);
-    if (ev.key !== key) setEv({ key, list: readEvents(key) });
+    if (ev.key !== key) setEv({ key, list: readEvents(key, oldEventKey(s.scenario, s.seed)) }), setRemoved(null);
   }, [ready, s.scenario, s.seed]);
   useEffect(() => {
     if (!ev.key) return;
@@ -402,6 +417,20 @@ export default function ReadingStation() {
     [info, s.reveal, t0, secs],
   );
 
+  /** The mark whose line is under the pointer (within a few px), if any. */
+  const markHit = useMemo(() => {
+    if (!cursor || !layout.width) return null;
+    const pxPerSec = layout.width / secs;
+    let best: ReviewEvent | null = null;
+    let bd = MARK_HIT_PX;
+    for (const x of events) {
+      if (x.t < t0 - 1e-6 || x.t >= t0 + secs) continue;
+      const d = Math.abs((x.t - t0) * pxPerSec - cursor.x);
+      if (d <= bd) (bd = d), (best = x);
+    }
+    return best;
+  }, [cursor, events, t0, secs, layout.width]);
+
   /* ---------- drawing ---------- */
   useEffect(() => {
     const cv = traceCanvas.current;
@@ -422,10 +451,11 @@ export default function ReadingStation() {
         ampGrid: s.ampGrid,
         clockStart,
         events,
+        hoverEvent: markHit?.id ?? null,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, themeTick]);
+  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -468,35 +498,55 @@ export default function ReadingStation() {
     setAnnounce(say ?? `Page ${p + 1} of ${pages}, ${fmt(p * secs)} to ${fmt(Math.min(duration, (p + 1) * secs))}`);
   };
 
-  /* ---------- review events ---------- */
+  /* ---------- marks ---------- */
   const clockOf = (t: number) => fmtClock(clockAt(clockStart, t));
-  // A click that placed an event is not also the first half of a double-click that adds one.
+  // A click that placed a mark is not also the first half of a double-click that adds one.
   const lastAdd = useRef(0);
   const addEvent = (t: number) => {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
-    const label = `Event ${events.length + 1}`;
+    let n = events.length + 1;
+    while (events.some((x) => x.label === `Mark ${n}`)) n++;
+    const label = `Mark ${n}`;
     setEv((p) => ({ ...p, list: [...p.list, { id, t: Math.round(t * 100) / 100, label }].sort((a, b) => a.t - b.t) }));
     setMarkMode(false);
     setAnnounce(`${label} added at ${clockOf(t)}`);
   };
   const removeEvent = (id: string) => {
     const e = events.find((x) => x.id === id);
+    if (!e) return;
     setEv((p) => ({ ...p, list: p.list.filter((x) => x.id !== id) }));
-    if (e) setAnnounce(`${e.label} removed`);
+    setRemoved({ key: ev.key, list: [e] });
+    setAnnounce(`${e.label || 'Mark'} deleted. Ctrl+Z puts it back.`);
+  };
+  const clearEvents = () => {
+    if (!events.length) return;
+    setRemoved({ key: ev.key, list: events });
+    setEv((p) => ({ ...p, list: [] }));
+    setAnnounce(`${events.length} mark${events.length > 1 ? 's' : ''} deleted. Ctrl+Z puts them back.`);
+  };
+  const canUndo = !!removed && removed.key === ev.key && removed.list.length > 0;
+  const undoRemove = () => {
+    if (!canUndo) return;
+    const back = removed!.list;
+    setEv((p) => ({ ...p, list: [...p.list, ...back.filter((b) => !p.list.some((x) => x.id === b.id))].sort((a, b) => a.t - b.t) }));
+    setRemoved(null);
+    setAnnounce(back.length > 1 ? `${back.length} marks restored` : `${back[0].label || 'Mark'} restored`);
   };
   const renameEvent = (id: string, label: string) =>
     setEv((p) => ({ ...p, list: p.list.map((x) => (x.id === id ? { ...x, label: label.slice(0, 80) } : x)) }));
-  /** Previous (-1) or next (+1) event off this page. */
+  const commentEvent = (id: string, note: string) =>
+    setEv((p) => ({ ...p, list: p.list.map((x) => (x.id === id ? { ...x, note: note.slice(0, NOTE_MAX) } : x)) }));
+  /** Previous (-1) or next (+1) mark off this page. */
   const stepEvent = (dir: 1 | -1) => {
     const e = dir > 0 ? events.find((x) => x.t >= t0 + secs - 1e-6) : [...events].reverse().find((x) => x.t < t0 - 1e-6);
-    if (!e) return setAnnounce(dir > 0 ? 'No later events' : 'No earlier events');
+    if (!e) return setAnnounce(dir > 0 ? 'No later marks' : 'No earlier marks');
     goTime(e.t, `${e.label} at ${clockOf(e.t)}`);
   };
   const toggleMarkMode = () => {
     const on = !markMode;
     setMarkMode(on);
     if (on) setMeasureMode(false), setBox(null);
-    setAnnounce(on ? 'Add event: click the tracing where it is' : 'Add event cancelled');
+    setAnnounce(on ? 'Add mark: click the tracing where it is' : 'Add mark cancelled');
   };
 
   // The montage just chosen, so a second M pressed before the redraw steps on from it.
@@ -559,6 +609,11 @@ export default function ReadingStation() {
       if (target?.tagName === 'SELECT' && !pagingKey) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (target?.closest?.('[role="menubar"]')) return;
+      // Ctrl+Z (Cmd+Z): put back the marks just deleted.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
+        if (canUndo) undoRemove(), e.preventDefault();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       let handled = true;
       switch (e.key) {
@@ -633,9 +688,15 @@ export default function ReadingStation() {
           break;
         case 'e':
         case 'E':
-          // Over the tracing: an event at the pointer. Elsewhere: click the tracing to place it.
+          // Over the tracing: a mark at the pointer. Elsewhere: click the tracing to place it.
           if (cursor) addEvent(cursor.t);
           else toggleMarkMode();
+          break;
+        case 'Delete':
+        case 'Backspace':
+          // The mark under the pointer.
+          if (markHit) removeEvent(markHit.id);
+          else handled = false;
           break;
         case '[':
           stepEvent(-1);
@@ -901,9 +962,11 @@ export default function ReadingStation() {
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
             { kind: 'check', label: 'Montage on head map', checked: s.mapMontage, onSelect: () => update({ mapMontage: !s.mapMontage }) },
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
-            { kind: 'check', label: 'Add event (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
-            { kind: 'action', label: 'Previous event', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
-            { kind: 'action', label: 'Next event', shortcut: ']', disabled: !events.some((x) => x.t >= t0 + secs - 1e-6), onSelect: () => stepEvent(1) },
+            { kind: 'check', label: 'Add mark (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
+            { kind: 'action', label: 'Previous mark', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
+            { kind: 'action', label: 'Next mark', shortcut: ']', disabled: !events.some((x) => x.t >= t0 + secs - 1e-6), onSelect: () => stepEvent(1) },
+            { kind: 'action', label: 'Undo delete mark', shortcut: 'Ctrl+Z', disabled: !canUndo, onSelect: undoRemove },
+            { kind: 'action', label: 'Delete all marks', disabled: !events.length, onSelect: clearEvents },
             { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
           ],
         },
@@ -1060,29 +1123,29 @@ export default function ReadingStation() {
     ) : id === 'events' ? (
       <>
         <div class="events__head">
-          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add an event there (E over the tracing, or double-click it)">
-            + Add event
+          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add a mark there (E over the tracing, or double-click it)">
+            + Add mark
           </button>
           <span class="events__nav">
-            <button type="button" class="btn tb" onClick={() => stepEvent(-1)} disabled={!events.some((x) => x.t < t0 - 1e-6)} aria-label="Previous event" title="Previous event ([)">
+            <button type="button" class="btn tb" onClick={() => stepEvent(-1)} disabled={!events.some((x) => x.t < t0 - 1e-6)} aria-label="Previous mark" title="Previous mark ([)">
               ◀
             </button>
-            <button type="button" class="btn tb" onClick={() => stepEvent(1)} disabled={!events.some((x) => x.t >= t0 + secs - 1e-6)} aria-label="Next event" title="Next event (])">
+            <button type="button" class="btn tb" onClick={() => stepEvent(1)} disabled={!events.some((x) => x.t >= t0 + secs - 1e-6)} aria-label="Next mark" title="Next mark (])">
               ▶
             </button>
           </span>
         </div>
         {events.length === 0 ? (
           <p class="readout__hint">
-            No events yet. Press E with the pointer on the tracing, double-click it, or use + Add event. Events show on the jump bar and are kept for this recording.
+            No marks yet. Press E with the pointer on the tracing, double-click it, or use + Add mark. Marks show on the jump bar and are kept for this recording.
           </p>
         ) : (
-          <ol class="events__list" aria-label="Review events" data-testid="event-list">
+          <ol class="events__list" aria-label="Marks" data-testid="event-list">
             {events.map((x) => {
               const here = x.t >= t0 - 1e-6 && x.t < t0 + secs;
               return (
                 <li class={`events__item${here ? ' is-here' : ''}`} key={x.id}>
-                  <button type="button" class="events__time mono" onClick={() => goTime(x.t, `${x.label} at ${clockOf(x.t)}`)} title="Go to this event" aria-label={`Go to ${x.label}, ${clockOf(x.t)}`}>
+                  <button type="button" class="events__time mono" onClick={() => goTime(x.t, `${x.label} at ${clockOf(x.t)}`)} title="Go to this mark" aria-label={`Go to ${x.label}, ${clockOf(x.t)}`}>
                     {clockOf(x.t)}
                   </button>
                   <input
@@ -1091,11 +1154,21 @@ export default function ReadingStation() {
                     value={x.label}
                     list="event-names"
                     maxLength={80}
-                    aria-label={`Name of the event at ${clockOf(x.t)}`}
+                    aria-label={`Name of the mark at ${clockOf(x.t)}`}
                     onInput={(e) => renameEvent(x.id, (e.target as HTMLInputElement).value)}
                     onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                   />
-                  <button type="button" class="panel__btn" onClick={() => removeEvent(x.id)} aria-label={`Delete ${x.label}`} title="Delete">
+                  <textarea
+                    class="events__note"
+                    rows={1}
+                    value={x.note ?? ''}
+                    maxLength={NOTE_MAX}
+                    placeholder="Comment: what is this mark for?"
+                    aria-label={`Comment on ${x.label || 'the mark'} at ${clockOf(x.t)}`}
+                    onInput={(e) => commentEvent(x.id, (e.target as HTMLTextAreaElement).value)}
+                    onKeyDown={(e) => e.key === 'Escape' && (e.target as HTMLTextAreaElement).blur()}
+                  />
+                  <button type="button" class="panel__btn" onClick={() => removeEvent(x.id)} aria-label={`Delete ${x.label || 'mark'}`} title="Delete this mark (or Delete key with the pointer on its line)">
                     ×
                   </button>
                 </li>
@@ -1103,6 +1176,21 @@ export default function ReadingStation() {
             })}
           </ol>
         )}
+        {(events.length > 0 || canUndo) && (
+          <div class="events__foot">
+            {canUndo && (
+              <button type="button" class="btn tb" onClick={undoRemove} title="Put back the marks just deleted (Ctrl+Z)">
+                Undo delete
+              </button>
+            )}
+            {events.length > 0 && (
+              <button type="button" class="btn tb events__clear" onClick={clearEvents} title="Delete every mark on this recording (Ctrl+Z undoes it)">
+                Delete all
+              </button>
+            )}
+          </div>
+        )}
+        {events.length > 0 && <p class="readout__hint">Point at a mark's line on the tracing and press Delete, or right-click it, to remove it.</p>}
         <datalist id="event-names">
           {EVENT_NAMES.map((n) => (
             <option value={n} />
@@ -1338,9 +1426,9 @@ export default function ReadingStation() {
             class="btn tb"
             aria-pressed={markMode}
             onClick={toggleMarkMode}
-            title="Add a review event: click the tracing where it is. Shortcut E (at the pointer); double-click also works."
+            title="Add a mark: click the tracing where it is. Shortcut E (at the pointer); double-click also works."
           >
-            + Event
+            + Mark
           </button>
         </div>
 
@@ -1407,9 +1495,16 @@ export default function ReadingStation() {
               if (markMode && derived) return void ((lastAdd.current = performance.now()), addEvent(plotPoint(e as unknown as PointerEvent).t));
               if (!measureMode && hoverRow !== null) setPinnedRow(pinnedRow === hoverRow ? null : hoverRow);
             }}
-            onDblClick={(e) => !measureMode && derived && performance.now() - lastAdd.current > 700 && addEvent(plotPoint(e as unknown as PointerEvent).t)}
+            onDblClick={(e) => !measureMode && derived && !markHit && performance.now() - lastAdd.current > 700 && addEvent(plotPoint(e as unknown as PointerEvent).t)}
+            onContextMenu={(e) => {
+              // Right-click on a mark's line deletes it.
+              if (!markHit) return;
+              e.preventDefault();
+              removeEvent(markHit.id);
+            }}
             data-measure={measureMode || markMode ? 'true' : undefined}
-            title={markMode ? 'Click to add an event here (Esc to cancel)' : undefined}
+            data-mark-hover={markHit ? 'true' : undefined}
+            title={markMode ? 'Click to add a mark here (Esc to cancel)' : markHit ? `${markHit.label || 'Mark'}${markHit.note ? `: ${markHit.note}` : ''}\n(Delete key or right-click to remove)` : undefined}
           >
             {info && (
               <time class="station__stamp" dateTime={isoLocal(clockAt(clockStart, t0))} style={{ height: `${STAMP_H}px` }} data-testid="page-clock">
@@ -1539,8 +1634,10 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['G', '0.2 s time lines'],
     ['H', '5 mm amplitude lines'],
     ['B  (or Shift+drag)', 'Measure box: µV peak-to-peak and dominant Hz'],
-    ['E  (or double-click)', 'Add a review event at the pointer'],
-    ['[ / ]', 'Previous / next event'],
+    ['E  (or double-click)', 'Add a mark at the pointer'],
+    ['Delete  (or right-click)', "Delete the mark whose line is under the pointer"],
+    ['Ctrl+Z', 'Undo the last mark deletion'],
+    ['[ / ]', 'Previous / next mark'],
     ['R', 'Reveal: mark the ground truth and the stage'],
     ['F', 'Field map at the cursor'],
     ['L', 'ACNS (T7/P7) or classic (T3/T5) names'],

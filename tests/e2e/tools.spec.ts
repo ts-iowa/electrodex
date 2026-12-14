@@ -164,9 +164,9 @@ test.describe('Reading Station tools', () => {
     await expect(page.getByTestId('page-position')).toContainText('0:20–0:40');
   });
 
-  test('review events: add, name, find on the jump bar and in the Events panel, keep, delete', async ({ page }) => {
+  test('marks: add, name, find on the jump bar and in the Marks panel, keep, delete, undo', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
-    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('electrodex:events')).forEach((k) => localStorage.removeItem(k)));
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('electrodex:marks') || k.startsWith('electrodex:events')).forEach((k) => localStorage.removeItem(k)));
     const plot = page.locator('.station__plot');
     const box = (await plot.boundingBox())!;
     // E with the pointer on the tracing, and a double-click.
@@ -174,14 +174,16 @@ test.describe('Reading Station tools', () => {
     await page.keyboard.press('e');
     await plot.dblclick({ position: { x: box.width * 0.75, y: 260 } });
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
-    await expect(page.getByTestId('jump-readout')).toContainText('2 events');
+    await expect(page.getByTestId('jump-readout')).toContainText('2 marks');
 
-    // The Events panel lists them; a name can be typed.
+    // The Marks panel lists them; a name can be typed.
     await page.getByRole('menuitem', { name: 'View' }).click();
-    await page.getByRole('menuitemcheckbox', { name: 'Events' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Marks', exact: true }).click();
     const list = page.getByTestId('event-list');
     await expect(list.getByRole('listitem')).toHaveCount(2);
     await list.getByRole('combobox').first().fill('Spike');
+    // And a comment saying what it is for.
+    await list.getByRole('textbox', { name: /^Comment on Spike/ }).fill('Left temporal? Check the transverse montage');
     await expect(page.getByTestId('eeg-canvas')).toBeVisible();
 
     // Jump bar: click near the end, then come back through the list.
@@ -197,7 +199,30 @@ test.describe('Reading Station tools', () => {
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
     await expect(page.getByTestId('event-list').getByRole('combobox').first()).toHaveValue('Spike');
+    await expect(page.getByRole('textbox', { name: /^Comment on Spike/ })).toHaveValue('Left temporal? Check the transverse montage');
     await page.getByRole('button', { name: 'Delete Spike' }).click();
+    await expect(page.getByTestId('jump-event')).toHaveCount(1);
+    // Ctrl+Z puts it back.
+    await page.keyboard.press('Control+z');
+    await expect(page.getByTestId('jump-event')).toHaveCount(2);
+
+    // On the tracing: Delete with the pointer on a mark's line, or right-click it.
+    await page.getByRole('button', { name: /^Go to Spike/ }).click();
+    const b2 = (await plot.boundingBox())!;
+    await plot.hover({ position: { x: b2.width * 0.25, y: 300 } });
+    await expect(plot).toHaveAttribute('data-mark-hover', 'true');
+    await page.keyboard.press('Delete');
+    await expect(page.getByTestId('jump-event')).toHaveCount(1);
+    await plot.click({ position: { x: b2.width * 0.75, y: 300 }, button: 'right' });
+    await expect(page.getByTestId('jump-event')).toHaveCount(0);
+    await expect(page.getByTestId('event-list')).toHaveCount(0);
+
+    // Delete all, then undo.
+    await page.keyboard.press('Control+z');
+    await expect(page.getByTestId('jump-event')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Delete all' }).click();
+    await expect(page.getByTestId('jump-event')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo delete' }).click();
     await expect(page.getByTestId('jump-event')).toHaveCount(1);
   });
 

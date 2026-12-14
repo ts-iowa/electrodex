@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import { applyFilters } from '../../src/engine/filters';
+import { NORMAL_BACKGROUND, NORMAL_SLEEP } from '../../src/engine/generators';
+import { synthesize } from '../../src/engine/synth';
+import type { Recording, Scenario } from '../../src/engine/types';
+
+/**
+ * N3 against the AASM definition and the clinical picture: 0.5–2 Hz waves over 75 µV peak to
+ * peak (frontal, referred to the mastoid) in at least a fifth of the time; polymorphic and
+ * irregular rather than rhythmic; frontally predominant; traveling front to back; with theta
+ * still mixed in.
+ */
+
+const DUR = 300;
+const all = (state: 'n2' | 'n3'): Scenario => ({
+  id: `all-${state}`,
+  label: state,
+  description: 'test',
+  duration: DUR,
+  segments: [{ start: 0, end: DUR, state }],
+  generators: [...NORMAL_BACKGROUND, ...NORMAL_SLEEP].map((id) => ({ id })),
+});
+const only = (id: string): Scenario => ({ ...all('n3'), id: `${id}-only`, generators: [{ id }] });
+
+const ch = (rec: Recording, e: string) => rec.data[rec.channels.indexOf(e)];
+const diff = (rec: Recording, a: string, b: string) => {
+  const x = ch(rec, a);
+  const y = ch(rec, b);
+  return Float32Array.from(x, (v, i) => v - y[i]);
+};
+const filt = (x: Float32Array, fs: number, lff: number, hff: number) => applyFilters(x, { lff, hff, notch: 0 }, fs);
+const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+const cv = (v: number[]) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2))) / mean(v);
+
+/** Share of the time in 0.5–2 s waves (negative-going zero crossing to the next) ≥ 75 µV p-p in F4-A1. */
+function slowWaveShare(rec: Recording): number {
+  const fs = rec.fs;
+  const wide = filt(diff(rec, 'F4', 'A1'), fs, 0.3, 35);
+  const slow = filt(diff(rec, 'F4', 'A1'), fs, 0.3, 2);
+  const zc: number[] = [];
+  for (let i = 1; i < slow.length; i++) if (slow[i - 1] >= 0 && slow[i] < 0) zc.push(i);
+  let covered = 0;
+  for (let k = 1; k < zc.length; k++) {
+    const per = (zc[k] - zc[k - 1]) / fs;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = zc[k - 1]; i < zc[k]; i++) (lo = Math.min(lo, wide[i])), (hi = Math.max(hi, wide[i]));
+    if (per >= 0.5 && per <= 2.2 && hi - lo >= 75) covered += per;
+  }
+  return covered / (rec.data[0].length / fs);
+}
+
+describe('N3 slow waves', () => {
+  it('meet the AASM N3 criterion in N3 but not in N2', () => {
+    for (const seed of [1, 2]) {
+      expect(slowWaveShare(synthesize(all('n3'), seed))).toBeGreaterThan(0.35);
+      expect(slowWaveShare(synthesize(all('n2'), seed))).toBeLessThan(0.2);
+    }
+  });
+
+  it('are polymorphic and irregular, not a rhythm', () => {
+    const rec = synthesize(only('slow-waves'), 3);
+    const fs = rec.fs;
+    const x = filt(diff(rec, 'F3', 'A1'), fs, 0.2, 8);
+    // Each wave: its negative half-wave (zero crossing to zero crossing) and its positive one.
+    const negDur: number[] = [];
+    const posDur: number[] = [];
+    const negPeak: number[] = [];
+    let i = 1;
+    while (i < x.length) {
+      if (!(x[i - 1] >= 0 && x[i] < 0)) {
+        i++;
+        continue;
+      }
+      const a = i;
+      let mn = 0;
+      while (i < x.length && x[i] < 0) mn = Math.min(mn, x[i++]);
+      const b = i;
+      while (i < x.length && x[i] >= 0) i++;
+      if (mn < -40 && i < x.length) {
+        negDur.push((b - a) / fs);
+        posDur.push((i - b) / fs);
+        negPeak.push(-mn);
+      }
+    }
+    expect(negDur.length).toBeGreaterThan(100);
+    // Durations and sizes vary from wave to wave …
+    expect(cv(negDur)).toBeGreaterThan(0.25);
+    expect(cv(posDur)).toBeGreaterThan(0.3);
+    expect(cv(negPeak)).toBeGreaterThan(0.25);
+    // … and so does the balance of the two halves (waves are not one repeated shape).
+    expect(cv(negDur.map((d, k) => posDur[k] / d))).toBeGreaterThan(0.35);
+    // Negative half-waves of 0.3–1 s on average (Massimini et al. 2004), as in 0.5–2 Hz waves.
+    expect(mean(negDur)).toBeGreaterThan(0.3);
+    expect(mean(negDur)).toBeLessThan(0.8);
+
+    // No rhythm: the delta-band signal does not repeat itself at any lag from 0.4 to 3 s.
+    const d = filt(diff(rec, 'F3', 'A1'), fs, 0.3, 4);
+    const n = d.length;
+    const e0 = d.reduce((s, v) => s + v * v, 0);
+    let best = 0;
+    for (let lag = Math.round(0.4 * fs); lag <= 3 * fs; lag += 4) {
+      let s = 0;
+      for (let k = 0; k + lag < n; k++) s += d[k] * d[k + lag];
+      best = Math.max(best, s / e0);
+    }
+    expect(best).toBeLessThan(0.3);
+  });
+
+  it('are frontally predominant, roughly symmetric, and travel front to back', () => {
+    const rec = synthesize(all('n3'), 4);
+    const fs = rec.fs;
+    const delta = (e: string, ref: string) => rms(filt(diff(rec, e, ref), fs, 0.3, 2));
+    expect(delta('Fz', 'A1') / delta('O1', 'A1')).toBeGreaterThan(2.5);
+    const sym = delta('F3', 'A1') / delta('F4', 'A2');
+    expect(sym).toBeGreaterThan(0.8);
+    expect(sym).toBeLessThan(1.25);
+
+    // Pz lags Fz: the cross-correlation of the slow waves alone peaks at a small positive lag.
+    const sw = synthesize(only('slow-waves'), 4);
+    const fz = filt(ch(sw, 'Fz'), fs, 0.3, 4);
+    const pz = filt(ch(sw, 'Pz'), fs, 0.3, 4);
+    let bestLag = 0;
+    let best = -Infinity;
+    for (let lag = -Math.round(0.2 * fs); lag <= Math.round(0.2 * fs); lag++) {
+      let s = 0;
+      for (let k = Math.max(0, -lag); k + lag < fz.length && k < fz.length; k++) s += fz[k] * pz[k + lag];
+      if (s > best) (best = s), (bestLag = lag);
+    }
+    expect(bestLag / fs).toBeGreaterThan(0.005);
+    expect(bestLag / fs).toBeLessThan(0.12);
+  });
+
+  it('leave theta mixed in: N3 keeps at least the theta of N2', () => {
+    for (const seed of [1, 2]) {
+      const theta = (rec: Recording) => rms(filt(diff(rec, 'C3', 'A1'), rec.fs, 4, 7));
+      const n3 = theta(synthesize(all('n3'), seed));
+      const n2 = theta(synthesize(all('n2'), seed));
+      expect(n3).toBeGreaterThan(6);
+      expect(n3).toBeGreaterThan(0.85 * n2);
+    }
+  });
+});

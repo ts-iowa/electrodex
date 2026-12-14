@@ -7,7 +7,7 @@ import {
   thetaActivity,
 } from './background';
 import { ekg, eyeBlinks, slowEyeMovements } from './physiologic';
-import { kComplex, posts, sleepSpindle, vertexWave } from './sleep';
+import { kComplex, posts, sleepSpindle, slowWaves, vertexWave } from './sleep';
 
 /**
  * Every generator the engine knows, by id. Phase 1 normal-variant generators (wicket spikes,
@@ -26,6 +26,7 @@ export const GENERATORS: Record<string, PatternGenerator<any>> = Object.fromEntr
     sleepSpindle,
     kComplex,
     posts,
+    slowWaves,
     eyeBlinks,
     slowEyeMovements,
     ekg,
@@ -50,4 +51,4 @@ export const NORMAL_BACKGROUND = [
   'ekg',
 ];
 
-export const NORMAL_SLEEP = ['vertex-wave', 'sleep-spindle', 'k-complex', 'posts'];
+export const NORMAL_SLEEP = ['vertex-wave', 'sleep-spindle', 'k-complex', 'posts', 'slow-waves'];

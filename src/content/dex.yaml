@@ -37,7 +37,7 @@ entries:
   - { number: 9, code: POS, id: posts, name: POSTS, section: sleep, significance: normal, generator: posts, state: n2, channel: P8-O2 }
   - { number: 10, code: SPN, id: sleep-spindle, name: Sleep spindle, section: sleep, significance: normal, generator: sleep-spindle, state: n2, channel: Fz-Cz }
   - { number: 11, code: KCX, id: k-complex, name: K-complex, section: sleep, significance: normal, generator: k-complex, state: n2, channel: Fp1-F3 }
-  - { number: 12, code: SWS, id: slow-wave-sleep, name: Slow-wave sleep (N3), section: sleep, significance: normal, generator: delta-activity, state: n3, channel: Fp2-F4 }
+  - { number: 12, code: SWS, id: slow-wave-sleep, name: Slow-wave sleep (N3), section: sleep, significance: normal, generator: slow-waves, state: n3, channel: Fp2-F4 }
   - { number: 13, code: REM, id: rem-sleep, name: REM sleep, section: sleep, significance: normal }
   - { number: 14, code: WKT, id: wicket-spikes, name: Wicket spikes, section: benign-variants, significance: benign-variant }
   - { number: 15, code: BSS, id: benign-sporadic-sleep-spikes, name: Benign sporadic sleep spikes, section: benign-variants, significance: benign-variant }

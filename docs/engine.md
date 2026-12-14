@@ -43,13 +43,15 @@ will drive quiz feedback.
 
 Current generators: 1/f background noise with mains interference, posterior dominant rhythm (with a
 reactivity parameter and an alpha-squeak hook), beta, theta, delta, vertex waves, sleep spindles,
-K-complexes, POSTS, eye blinks, slow roving eye movements and an EKG channel.
+K-complexes, POSTS, N3 slow waves, eye blinks, slow roving eye movements and an EKG channel.
 
 K-complexes follow the AASM definition: a well-delineated negative sharp wave immediately followed
 by a positive component, at least 0.5 s in all, maximal frontally. The negative wave (N550) has a
 steep, pointed leading limb and is about 0.3 s wide at half height; the broad positive wave (P900)
-peaks 0.4–0.5 s later at 50–70 % of its size. The field is centred between Fz and Cz, nearer Fz,
-symmetric and widespread. `tests/unit/kcomplex.test.ts` measures these properties, unfiltered and
+peaks 0.4–0.5 s later at 50–70 % of its size. The field is diffuse and symmetric, centred just
+behind Fz: Fp1/Fp2 and F3/F4 get 70–90 % of the Fz voltage, F7/F8 and C3/C4 about 60 %, the temporal
+and parietal electrodes about a third and O1/O2 about a tenth, so a K-complex shows in every chain
+of the double banana, not just the midline. `tests/unit/kcomplex.test.ts` measures these properties, unfiltered and
 through the default display filters, and checks that K-complexes stay broader and more frontal than
 vertex waves.
 
@@ -64,6 +66,19 @@ trough (up to a sixth of the peak, deepened on screen by the 1 Hz low-frequency 
 slower return. They are bilaterally synchronous, mildly asymmetric in some recordings, and mostly
 come in short runs of 3–7 at 4–6 Hz (under 2 s); about one in five occurrences is a lone transient.
 `tests/unit/sleep-transients.test.ts` checks both.
+
+N3 is built wave by wave (`slow-waves`), not as filtered noise, so it is polymorphic and irregular
+rather than a sine wave. Each slow wave is a surface-negative half-wave (0.2–0.6 s) and a usually
+smaller, often longer positive one (0.3–1 s), with its slopes, peakedness and size drawn afresh;
+about a third carry 3–7 Hz activity (notched and compound waves). Waves come at irregular intervals
+with short pauses, in runs that wax and wane. About half are broad and maximal frontally (type I),
+the rest smaller and local (type II; Siclari et al. 2014), and each travels from a mostly
+prefrontal origin at 1.5–5 m/s, so posterior electrodes lag by up to about 0.1 s (Massimini et al.
+2004). In F4-A1 the waves are about 75–200 µV peak to peak and fill well over the AASM's 20 % of
+N3; N2 has a few smaller ones, under 20 %. Between them, irregular 1–3 Hz delta and theta continue:
+theta is a little stronger in N3 than in N2, so it shows riding on and between the delta.
+`tests/unit/slow-waves.test.ts` checks the AASM share, the irregularity (wave-to-wave variation and
+no repeating rhythm), the frontal predominance, the front-to-back lag and the theta.
 
 The PDR generator annotates the rhythm where a reader would measure it: in each 10 s of relaxed
 eyes-closed wakefulness, the 3 s where it is best developed, labelled with its frequency and the

@@ -58,8 +58,10 @@ export interface DrawState {
   fineGrid?: boolean;
   /** Draw horizontal amplitude lines every 5 mm. */
   ampGrid?: boolean;
-  /** The reader's review events (s), drawn as violet lines with a name tag. */
-  events?: Array<{ t: number; label: string }>;
+  /** The reader's marks (s), drawn as violet lines with a name tag. */
+  events?: Array<{ id?: string; t: number; label: string }>;
+  /** The mark under the pointer: drawn solid and thicker, as the one Delete would remove. */
+  hoverEvent?: string | null;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -220,23 +222,27 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   if (pageEvents.length) drawEventTags(ctx, L, s, pageEvents, pxPerSec);
 }
 
-/** Review events: a dashed violet line from the ruler down (under the traces). */
-function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ t: number }>, pxPerSec: number) {
+/** Marks: a dashed violet line from the ruler down (under the traces); the hovered one solid. */
+function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ id?: string; t: number }>, pxPerSec: number) {
   ctx.save();
   ctx.strokeStyle = cssVar('--trace-event');
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([6, 4]);
-  ctx.beginPath();
-  for (const e of events) {
-    const x = Math.round((e.t - s.t0) * pxPerSec) + 0.5;
-    ctx.moveTo(x, RULER_H);
-    ctx.lineTo(x, L.height);
+  for (const hover of [false, true]) {
+    const some = events.filter((e) => (s.hoverEvent != null && e.id === s.hoverEvent) === hover);
+    if (!some.length) continue;
+    ctx.lineWidth = hover ? 3 : 1.5;
+    ctx.setLineDash(hover ? [] : [6, 4]);
+    ctx.beginPath();
+    for (const e of some) {
+      const x = Math.round((e.t - s.t0) * pxPerSec) + 0.5;
+      ctx.moveTo(x, RULER_H);
+      ctx.lineTo(x, L.height);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
   ctx.restore();
 }
 
-/** Review events: a name tag at the top of each line (over the traces), clipped to the plot. */
+/** Marks: a name tag at the top of each line (over the traces), clipped to the plot. */
 function drawEventTags(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ t: number; label: string }>, pxPerSec: number) {
   ctx.save();
   ctx.font = `700 11px ${cssVar('--font-mono') || 'monospace'}`;
@@ -246,7 +252,7 @@ function drawEventTags(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, e
   let row = 0;
   for (const e of events) {
     const x = Math.round((e.t - s.t0) * pxPerSec);
-    const text = e.label || 'Event';
+    const text = e.label || 'Mark';
     const tw = Math.min(160, ctx.measureText(text).width) + 8;
     // Tags that would overlap the one before drop to a second row.
     row = x < lastRight + 4 && row === 0 ? 1 : 0;

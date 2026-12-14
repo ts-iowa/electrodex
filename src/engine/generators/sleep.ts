@@ -1,4 +1,5 @@
-import { combineFields, gaussianField } from '../fields';
+import { ELECTRODES, angleBetween, sphericalToVector } from '../electrodes';
+import { combineFields, emptyField, gaussianField } from '../fields';
 import type { StateTable } from '../timeline';
 import type { PatternGenerator, SynthContext } from '../types';
 import { addInto, burst, pulse, shapedPulse } from './shapes';
@@ -145,7 +146,12 @@ export interface KComplexParams {
   spindleChance: number;
   /** Probability of the small positive deflection that often precedes the negative wave. */
   precursorChance: number;
-  /** Angular spread of the field (degrees); K-complexes are widespread. */
+  /**
+   * Angular spread of the field (degrees). K-complexes are diffuse: largest at Fz, but F3/F4 and
+   * Fp1/Fp2 get 70–90 % of it, F7/F8 and C3/C4 about 60 %, the temporal and parietal electrodes
+   * about a third and the occipital ones about a tenth, so they show in every chain of the
+   * double banana (most in the anterior links) and on the ears.
+   */
   width: number;
 }
 
@@ -161,8 +167,8 @@ export interface KComplexParams {
  *     slower return, ≈ 0.3 s wide at half height (unfiltered);
  *   - broad positive wave (P900) peaking 0.4–0.5 s after the negative peak, 50–70 % of its size,
  *     back at baseline ≈ 1.2–1.4 s after the onset of the complex.
- * The field is centred between Fz and Cz, nearer Fz, so Fz ≥ Cz > Pz, unlike the vertex wave,
- * which is narrower, briefer and maximal at Cz.
+ * The field is diffuse, centred just behind Fz (see `width`), so Fz ≥ Cz > Pz, unlike the vertex
+ * wave, which is narrower, briefer and maximal at Cz.
  */
 export const kComplex: PatternGenerator<KComplexParams> = {
   id: 'k-complex',
@@ -178,11 +184,11 @@ export const kComplex: PatternGenerator<KComplexParams> = {
     positiveMax: 0.7,
     spindleChance: 0.5,
     precursorChance: 0.4,
-    width: 44,
+    width: 64,
   },
   generate(ctx, p) {
     const { fs, rng, timeline } = ctx;
-    const field = gaussianField({ polar: 30, azimuth: 0 }, p.width);
+    const field = gaussianField({ polar: 40, azimuth: 0 }, p.width);
     for (const t of timeline.events(rng, p.rates, 6, 2)) {
       const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
       // Negative component (N550): steep, pointed rise (power 1.5), smoother Gaussian
@@ -351,3 +357,220 @@ export const posts: PatternGenerator<PostsParams> = {
     }
   },
 };
+
+/* ------------------------------------------------------------------------------------------ */
+/* Slow waves of NREM sleep (N3)                                                               */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * One half of a slow wave: a hump of `dur` seconds, peak 1, with its apex `skew` of the way
+ * through (so the two slopes differ) and `power` setting how rounded (< 1) or peaked (> 1) it is.
+ */
+function halfWave(fs: number, dur: number, skew: number, power: number): Float32Array {
+  const n = Math.max(2, Math.round(dur * fs));
+  const w = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = i / n;
+    const ph = x < skew ? (0.5 * x) / skew : 0.5 + (0.5 * (x - skew)) / (1 - skew);
+    w[i] = Math.sin(Math.PI * ph) ** power;
+  }
+  return w;
+}
+
+/** Gaussian smoothing in place (sd in seconds), to round the joins between half-waves. */
+function smooth(x: Float32Array, fs: number, sd: number): Float32Array {
+  const r = Math.ceil(3 * sd * fs);
+  const k: number[] = [];
+  let sum = 0;
+  for (let i = -r; i <= r; i++) {
+    const v = Math.exp(-0.5 * (i / (sd * fs)) ** 2);
+    k.push(v);
+    sum += v;
+  }
+  const out = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) {
+    let acc = 0;
+    for (let j = -r; j <= r; j++) {
+      const ii = i + j;
+      if (ii >= 0 && ii < x.length) acc += x[ii] * k[j + r];
+    }
+    out[i] = acc / sum;
+  }
+  return out;
+}
+
+export interface SlowWaveParams {
+  /**
+   * Share of the time (0–1) taken up by slow waves, by state. AASM N3 needs at least 20 % of an
+   * epoch to be 0.5–2 Hz waves over 75 µV peak to peak (frontal, referred to the mastoid); in
+   * well-established N3 they take up about half of it. N2 has a few, mostly smaller.
+   */
+  occupancy: Rates;
+  /** Surface-negative peak (µV) at the field maximum in N3, for a broad wave. */
+  amplitudeMin: number;
+  amplitudeMax: number;
+  /** Amplitude scale in N2 (slow waves are smaller and sparser in lighter sleep). */
+  n2Scale: number;
+  /** Positive half-wave size relative to the negative one. */
+  positiveMin: number;
+  positiveMax: number;
+  /** Half-wave durations (s): negative (down state) and positive (up state). */
+  negativeMin: number;
+  negativeMax: number;
+  positiveDurMin: number;
+  positiveDurMax: number;
+  /** Chance a wave is a broad, frontally maximal one (type I); otherwise a smaller local one. */
+  broadChance: number;
+  /** Chance of faster (theta) activity riding on a wave, making it notched or compound. */
+  ridingChance: number;
+  /** Speed (m/s) at which each wave travels over the scalp from its origin. */
+  speedMin: number;
+  speedMax: number;
+}
+
+const HEAD_RADIUS = 0.09; // m
+
+/**
+ * Slow waves of NREM sleep, wave by wave rather than as a filtered rhythm, so N3 looks as it does
+ * on paper: polymorphic, irregular 0.5–2 Hz delta, not a sine wave.
+ *   - Each wave is a surface-negative half-wave (0.2–0.6 s) and a usually smaller, often longer
+ *     positive one (0.3–1 s), with slopes, peakedness and sizes drawn afresh every time; some
+ *     carry 3–7 Hz activity on top (notched and compound waves).
+ *   - Waves come at irregular intervals with pauses between them, in runs of larger and smaller
+ *     waves (amplitude drifts from wave to wave rather than jumping).
+ *   - Each has its own field: about half are broad and maximal frontally (Fz, F3/F4; type I),
+ *     the rest smaller and more local, from anywhere over the frontal and central regions and
+ *     now and then posteriorly (type II). The two sides differ by up to a quarter.
+ *   - Each travels from its origin (mostly prefrontal) at 1.5–5 m/s, so posterior electrodes
+ *     lag frontal ones by up to about 0.1 s.
+ * Sources: AASM scoring manual (N3: ≥ 20 % of 0.5–2 Hz, > 75 µV, frontal); Massimini et al.
+ * 2004 (traveling waves, 1.2–7 m/s, mostly prefrontal origins, negative half-wave 0.3–1 s);
+ * Siclari et al. 2014 (two types of slow wave: broad frontomedial, and smaller circumscribed);
+ * Bersagliere et al. 2018 (0.5–2 Hz power frontally predominant).
+ */
+export const slowWaves: PatternGenerator<SlowWaveParams> = {
+  id: 'slow-waves',
+  label: 'Slow waves (N3)',
+  description:
+    'Polymorphic, irregular 0.5–2 Hz delta waves of deep NREM sleep, frontally predominant, high voltage, with theta riding on them.',
+  kind: 'background',
+  defaults: {
+    occupancy: { n2: 0.06, n3: 0.8 },
+    amplitudeMin: 90,
+    amplitudeMax: 170,
+    n2Scale: 0.65,
+    positiveMin: 0.35,
+    positiveMax: 0.9,
+    negativeMin: 0.2,
+    negativeMax: 0.6,
+    positiveDurMin: 0.3,
+    positiveDurMax: 1,
+    broadChance: 0.55,
+    ridingChance: 0.35,
+    speedMin: 1.5,
+    speedMax: 5,
+  },
+  generate(ctx, p) {
+    const { fs, n, rng, timeline } = ctx;
+    // Smoothed per-state occupancy and size, so sleep deepens over several seconds.
+    const occ = timeline.gain({ 'awake-ec': 0, 'awake-eo': 0, drowsy: 0, n2: p.occupancy.n2 ?? 0, n3: p.occupancy.n3 ?? 0 }, fs, n, 12);
+    const size = timeline.gain({ 'awake-ec': 0, 'awake-eo': 0, drowsy: 0, n2: p.n2Scale, n3: 1 }, fs, n, 12);
+    const singles = RECORDED_INDEX.map((i) => {
+      const f = emptyField();
+      f[i] = 1;
+      return f;
+    });
+    let logAmp = 0; // drifts from wave to wave: runs of larger and smaller waves
+    let run = null as { start: number; end: number } | null;
+    const closeRun = () => {
+      if (run && run.end - run.start > 0.4) {
+        ctx.annotate({ start: run.start, end: run.end, pattern: 'slow-wave-sleep', label: 'Slow waves', electrodes: ['Fz', 'F3', 'F4'] });
+      }
+      run = null;
+    };
+    let t = 1;
+    while (t < timeline.duration - 2) {
+      const i0 = Math.round(t * fs);
+      const o = occ[i0];
+      const dn = rng.uniform(p.negativeMin, p.negativeMax);
+      const dp = rng.uniform(p.positiveDurMin, p.positiveDurMax);
+      if (o <= 0 || !rng.chance(o)) {
+        // A pause: whatever else is going on (theta, smaller delta, spindles) shows through.
+        closeRun();
+        t += rng.uniform(0.2, 0.8);
+        continue;
+      }
+      logAmp = 0.65 * logAmp + 0.35 * rng.normal(0, 0.45);
+      const broad = rng.chance(p.broadChance);
+      let amp = rng.uniform(p.amplitudeMin, p.amplitudeMax) * Math.exp(logAmp) * size[i0];
+      if (!broad) amp *= rng.uniform(0.45, 0.75);
+
+      // Waveform: negative half, then positive half; each with its own slopes and shape.
+      const neg = halfWave(fs, dn, rng.uniform(0.3, 0.7), rng.uniform(0.75, 1.5));
+      const pos = halfWave(fs, dp, rng.uniform(0.2, 0.6), rng.uniform(0.75, 1.4));
+      const posAmp = rng.uniform(p.positiveMin, p.positiveMax);
+      const pad = Math.round(0.1 * fs);
+      let w: Float32Array = new Float32Array(pad + neg.length + pos.length + pad);
+      for (let i = 0; i < neg.length; i++) w[pad + i] = -neg[i];
+      for (let i = 0; i < pos.length; i++) w[pad + neg.length + i] = posAmp * pos[i];
+      if (rng.chance(p.ridingChance)) {
+        // Faster activity on part of the wave: a notch or a second hump.
+        const f = rng.uniform(3, 7);
+        const len = Math.min(w.length - 2 * pad, Math.round(rng.uniform(0.25, 0.6) * fs));
+        const at = pad + Math.round(rng.uniform(0, Math.max(0, w.length - 2 * pad - len)));
+        const a = rng.uniform(0.12, 0.3);
+        const ph = rng.uniform(0, 2 * Math.PI);
+        for (let i = 0; i < len; i++) {
+          const win = Math.sin((Math.PI * i) / len) ** 2;
+          w[at + i] += a * win * Math.sin(ph + (2 * Math.PI * f * i) / fs);
+        }
+      }
+      w = smooth(w, fs, 0.018);
+      for (let i = 0; i < w.length; i++) w[i] *= amp;
+
+      // Field: broad and frontal, or local and from anywhere over the front and middle (now
+      // and then the back) of the head; the two sides a little different.
+      const origin = broad
+        ? { polar: rng.uniform(40, 75), azimuth: rng.uniform(-30, 30) }
+        : rng.chance(0.12)
+          ? { polar: rng.uniform(40, 85), azimuth: 180 + rng.uniform(-50, 50) }
+          : { polar: rng.uniform(30, 90), azimuth: rng.uniform(-80, 80) };
+      const width = broad ? rng.uniform(48, 65) : rng.uniform(28, 40);
+      const left = rng.uniform(0.75, 1);
+      const right = rng.uniform(0.75, 1);
+      const field = gaussianField(origin, width);
+      const o3 = sphericalToVector(origin.polar, origin.azimuth);
+      const speed = rng.uniform(p.speedMin, p.speedMax);
+      const start = i0 - pad;
+      RECORDED_INDEX.forEach((i) => {
+        const e = ELECTRODES[i];
+        const side = e.side === 'left' ? left : e.side === 'right' ? right : (left + right) / 2;
+        const g = field[i] * side;
+        if (g < 0.02) return;
+        const delay = Math.round(((angleBetween(o3, e.pos) * HEAD_RADIUS) / speed) * fs);
+        ctx.add(singles[i], g === 1 ? w : scaled(w, g), start + delay);
+      });
+
+      // Ground truth: runs of waves that would count towards N3 (≥ 75 µV peak to peak frontally).
+      const frontal = Math.max(field[FZ], field[F3] * left, field[F4] * right);
+      const pp = amp * (1 + posAmp) * frontal;
+      const tEnd = t + dn + dp;
+      if (pp >= 75) run = run ? { start: run.start, end: tEnd } : { start: t, end: tEnd };
+      else closeRun();
+      // Next wave: straight on, or after a short overlap or gap.
+      t = tEnd + rng.uniform(-0.12, 0.25);
+    }
+    closeRun();
+  },
+};
+
+const RECORDED_INDEX = ELECTRODES.map((_, i) => i);
+const FZ = ELECTRODES.findIndex((e) => e.name === 'Fz');
+const F3 = ELECTRODES.findIndex((e) => e.name === 'F3');
+const F4 = ELECTRODES.findIndex((e) => e.name === 'F4');
+
+function scaled(w: Float32Array, g: number): Float32Array {
+  const out = new Float32Array(w.length);
+  for (let i = 0; i < w.length; i++) out[i] = w[i] * g;
+  return out;
+}
