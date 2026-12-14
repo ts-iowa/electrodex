@@ -125,13 +125,24 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   ctx.fillStyle = cssVar('--ink');
   ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
-  // Full clock time every 5 s (and at the page start); seconds only in between.
-  for (let k = 0; k < s.seconds; k++) {
-    const x = k * pxPerSec;
+  // Full clock time every 5 s (and at the page start); seconds only in between, skipped where
+  // they would run into a neighbouring label on a narrow tracing.
+  const labels = Array.from({ length: s.seconds }, (_, k) => {
     const c = clockAt(s.clockStart, s.t0 + k);
     const full = k === 0 || c.getSeconds() % 5 === 0;
-    ctx.fillText(full ? fmtClock(c) : String(c.getSeconds()).padStart(2, '0'), x + 4, STAMP_H + TICKS_H / 2 + 1);
-  }
+    const text = full ? fmtClock(c) : String(c.getSeconds()).padStart(2, '0');
+    const x = k * pxPerSec + 4;
+    return { text, full, x, right: x + ctx.measureText(text).width };
+  });
+  let lastRight = -Infinity;
+  labels.forEach((l, k) => {
+    const nextFull = labels.slice(k + 1).find((n) => n.full);
+    const fits = l.x >= lastRight + 6 && (!nextFull || l.right <= nextFull.x - 6);
+    if (!l.full && !fits) return;
+    if (l.full && l.x < lastRight + 6) return; // two full labels too close: keep the first
+    ctx.fillText(l.text, l.x, STAMP_H + TICKS_H / 2 + 1);
+    lastRight = l.right;
+  });
   ctx.strokeStyle = cssVar('--lo2');
   ctx.beginPath();
   ctx.moveTo(0, RULER_H + 0.5);

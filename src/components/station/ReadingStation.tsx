@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SignalClient, type RecordingInfo } from '../../engine/client';
 import { HFF_OPTIONS, LFF_OPTIONS, NOTCH_OPTIONS, type FilterSettings } from '../../engine/filters';
 import { MONTAGES } from '../../engine/montage';
@@ -11,6 +11,32 @@ import { iconRects } from '../../lib/pixel-icons';
 import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/display';
 import { regionVar, relabel, type LabelStyle } from './regions';
 import Spectrogram from './Spectrogram';
+import DockPanel, { type PanelAction } from './DockPanel';
+import {
+  DEFAULT_LAYOUT,
+  DOCK_LABEL,
+  LAYOUT_KEY,
+  PANELS,
+  PANEL_DOCKS,
+  PANEL_LABEL,
+  PRESETS,
+  clone,
+  closePanel,
+  dockOf,
+  isOpen,
+  matchPreset,
+  movePanel,
+  openPanel,
+  oppositeDock,
+  readLayouts,
+  sameLayout,
+  shiftPanel,
+  type Dock,
+  type FftMode,
+  type PanelId,
+  type StationLayout,
+  type StoredLayouts,
+} from './layout';
 import { AUX_GAIN, PX_PER_MM, RULER_H, STAMP_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
 
@@ -88,6 +114,10 @@ export default function ReadingStation() {
   const [cursor, setCursor] = useState<{ x: number; t: number } | null>(null);
   const [help, setHelp] = useState(false);
   const [announce, setAnnounce] = useState('');
+  // Panel layout (docks, presets, "My layout"), kept in localStorage.
+  const [layouts, setLayouts] = useState<StoredLayouts>({ current: clone(DEFAULT_LAYOUT), mine: null });
+  const [dragging, setDragging] = useState<PanelId | null>(null);
+  const focusAfter = useRef<{ id: PanelId; act: PanelAction } | null>(null);
   const [size, setSize] = useState({ w: 900, h: 560 });
   const [themeTick, setThemeTick] = useState(0);
 
@@ -102,9 +132,18 @@ export default function ReadingStation() {
     setSettings((prev) => ({ ...prev, ...patch, filters: { ...prev.filters, ...(patch.filters ?? {}) } }));
     if (say) setAnnounce(say);
   };
+  const L = layouts.current;
+  const setLayout = (next: StationLayout, say?: string) => {
+    setLayouts((p) => ({ ...p, current: next }));
+    if (say) setAnnounce(say);
+  };
+  const preset = matchPreset(L);
 
   /* ---------- lifecycle ---------- */
   useEffect(() => {
+    try {
+      setLayouts(readLayouts(localStorage.getItem(LAYOUT_KEY)));
+    } catch {}
     const { s: loaded, page: p } = loadSettings();
     setSettings(loaded);
     setPage(p);
@@ -119,6 +158,30 @@ export default function ReadingStation() {
       client.current?.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(layouts));
+    } catch {}
+  }, [layouts, ready]);
+
+  // After a panel button moves its panel, keep focus on that button (the panel re-mounts in
+  // its new dock); if the button is gone or disabled, use the panel's first button; if the
+  // panel was closed, go to the View menu, where it can be reopened.
+  useLayoutEffect(() => {
+    const want = focusAfter.current;
+    if (!want) return;
+    focusAfter.current = null;
+    const root = rootRef.current;
+    const bar = root?.querySelector<HTMLElement>(`[data-panel="${want.id}"] .panel__bar`);
+    if (!bar) {
+      root?.querySelectorAll<HTMLElement>('.mbar__title')[1]?.focus();
+      return;
+    }
+    const exact = bar.querySelector<HTMLButtonElement>(`[data-act="${want.act}"]:not(:disabled)`);
+    (exact ?? bar.querySelector<HTMLButtonElement>('button:not(:disabled)'))?.focus();
+  }, [layouts]);
 
   // Persist display preferences; keep the URL shareable.
   useEffect(() => {
@@ -438,6 +501,65 @@ export default function ReadingStation() {
       label: 'View',
       groups: [
         {
+          label: 'Layouts',
+          items: [
+            ...PRESETS.map((p) => ({
+              kind: 'radio' as const,
+              label: p.label,
+              checked: preset === p.id,
+              onSelect: () => setLayout(clone(p.layout), `Layout: ${p.label}`),
+            })),
+            ...(layouts.mine
+              ? [
+                  {
+                    kind: 'radio' as const,
+                    label: 'My layout',
+                    checked: !preset && sameLayout(layouts.mine, L),
+                    onSelect: () => setLayout(clone(layouts.mine!), 'Layout: My layout'),
+                  },
+                ]
+              : []),
+          ],
+        },
+        {
+          items: [
+            {
+              kind: 'action',
+              label: 'Save layout as My layout',
+              onSelect: () => (setLayouts((p) => ({ ...p, mine: clone(p.current) })), setAnnounce('Layout saved as My layout')),
+            },
+            { kind: 'action', label: 'Reset layout', disabled: preset === 'review', onSelect: () => setLayout(clone(DEFAULT_LAYOUT), 'Layout reset') },
+          ],
+        },
+        {
+          label: 'Panels',
+          items: [
+            ...PANELS.map((id) => ({
+              kind: 'check' as const,
+              label: PANEL_LABEL[id],
+              checked: isOpen(L, id),
+              onSelect: () =>
+                isOpen(L, id)
+                  ? setLayout(closePanel(L, id), `${PANEL_LABEL[id]} closed`)
+                  : setLayout(openPanel(L, id), `${PANEL_LABEL[id]} opened`),
+            })),
+            { kind: 'check', label: 'Toolbar', checked: L.toolbar, onSelect: () => setLayout({ ...L, toolbar: !L.toolbar }) },
+            { kind: 'check', label: 'Status bar', checked: L.status, onSelect: () => setLayout({ ...L, status: !L.status }) },
+          ],
+        },
+        {
+          label: 'FFT spectrogram',
+          items: ([
+            ['merged', 'Both hemispheres merged'],
+            ['split', 'Left and right separately'],
+          ] as Array<[FftMode, string]>).map(([m, label]) => ({
+            kind: 'radio' as const,
+            label,
+            checked: L.fft === m,
+            onSelect: () => setLayout({ ...L, fft: m }, `FFT: ${label.toLowerCase()}`),
+          })),
+        },
+        {
           label: 'Timebase',
           items: TIMEBASES.map((tb) => ({
             kind: 'radio' as const,
@@ -510,6 +632,140 @@ export default function ReadingStation() {
   const status = error ? 'Error' : busy || !derived ? 'Generating…' : 'Ready';
 
   /* ---------- view ---------- */
+  /* ---------- layout ---------- */
+  const onPanelAction = (id: PanelId, act: PanelAction) => {
+    const dock = dockOf(L, id);
+    if (!dock) return;
+    const name = PANEL_LABEL[id];
+    focusAfter.current = { id, act };
+    if (act === 'close') setLayout(closePanel(L, id), `${name} closed. Reopen it from the View menu, Panels.`);
+    else if (act === 'side') setLayout(movePanel(L, id, oppositeDock(dock)), `${name} moved to the ${DOCK_LABEL[oppositeDock(dock)]}`);
+    else setLayout(shiftPanel(L, id, act === 'up' ? -1 : 1), `${name} moved ${act}`);
+  };
+  const onDockDrop = (e: DragEvent, dock: Dock) => {
+    e.preventDefault();
+    const id = (e.dataTransfer?.getData('text/plain') || dragging) as PanelId | null;
+    setDragging(null);
+    if (!id || !PANELS.includes(id) || !PANEL_DOCKS[id].includes(dock)) return;
+    // Insert before the first panel whose middle is below the drop point.
+    const others = L.docks[dock].filter((p) => p !== id);
+    let index = others.length;
+    for (let i = 0; i < others.length; i++) {
+      const r = rootRef.current?.querySelector(`[data-panel="${others[i]}"]`)?.getBoundingClientRect();
+      if (r && e.clientY < r.top + r.height / 2) {
+        index = i;
+        break;
+      }
+    }
+    setLayout(movePanel(L, id, dock, index), `${PANEL_LABEL[id]} moved to the ${DOCK_LABEL[dock]}`);
+  };
+  const dropZone = (dock: Dock) => dragging !== null && PANEL_DOCKS[dragging].includes(dock);
+  const panelBody = (id: PanelId) =>
+    id === 'headmap' ? (
+      <>
+            <div class="headmap-well">
+              <HeadMap
+                input1={mapIn1}
+                input2={mapIn2}
+                field={field}
+                fieldScale={fieldScale}
+                labelStyle={s.labels}
+                onElectrode={setHoverElectrode}
+                activeElectrode={hoverElectrode}
+              />
+            </div>
+            {s.field && (
+              <div class="legend" aria-hidden={!field}>
+                <span class="legend__bar" />
+                <span class="mono">−{fieldScale}</span>
+                <span class="mono">0</span>
+                <span class="mono">+{fieldScale} µV</span>
+              </div>
+            )}
+      </>
+    ) : id === 'cursor' ? (
+      <>
+            <dl class="readout">
+              <div>
+                <dt>Time</dt>
+                <dd class="mono" data-testid="cursor-time">{cursor ? `${fmtClock(clockAt(clockStart, cursor.t), 2)} · ${cursor.t.toFixed(2)} s` : '--'}</dd>
+              </div>
+              <div>
+                <dt>Channel</dt>
+                <dd class="mono">{hiChannel ? relabel(hiChannel.label, s.labels) : '--'}</dd>
+              </div>
+              <div>
+                <dt>Value</dt>
+                <dd class="mono">{cursorValue !== null ? `${cursorValue > 0 ? '+' : ''}${cursorValue.toFixed(1)} µV` : '--'}</dd>
+              </div>
+              <div>
+                <dt>State</dt>
+                <dd class="mono">{pageState ? STATE_LABELS[pageState] : '--'}</dd>
+              </div>
+            </dl>
+        <p class="readout__hint">
+            Point at the tracing for values{s.field ? ' and the scalp field' : ''}; point at a channel label to light its electrodes.
+          </p>
+      </>
+    ) : (
+      <Spectrogram
+        spec={info?.spectrogram ?? null}
+        duration={duration}
+        t0={t0}
+        seconds={s.timebase}
+        clockStart={clockStart}
+        themeTick={themeTick}
+        mode={L.fft}
+        onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT: both hemispheres merged' : 'FFT: left and right separately')}
+        onSeek={(t) => goPage(Math.floor(t / s.timebase))}
+      />
+    );
+  const renderDock = (dock: Dock) => {
+    const list = L.docks[dock];
+    const zone = dropZone(dock);
+    if (!list.length && !zone) return null;
+    const side = dock === 'left' || dock === 'right';
+    const panels = list.map((id, i) => (
+      <DockPanel key={id} id={id} dock={dock} index={i} count={list.length} onAction={onPanelAction} onDragStart={setDragging} onDragEnd={() => setDragging(null)}>
+        {panelBody(id)}
+      </DockPanel>
+    ));
+    const props = {
+      class: `dock dock--${dock}${side ? ' station__rail' : ''}${zone ? ' is-zone' : ''}`,
+      'data-dock': dock,
+      onDragOver: (e: DragEvent) => {
+        if (!zone) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      },
+      onDrop: (e: DragEvent) => onDockDrop(e, dock),
+    };
+    const hintEl = zone && (
+      <div class="dock__hint" aria-hidden="true">
+        Drop here
+      </div>
+    );
+    return side ? (
+      <aside {...(props as any)} aria-label={`Panels on the ${DOCK_LABEL[dock]}`}>
+        {panels}
+        {hintEl}
+      </aside>
+    ) : (
+      <div {...(props as any)}>
+        {panels}
+        {hintEl}
+      </div>
+    );
+  };
+  const spectroOpen = isOpen(L, 'spectrogram');
+  const chromeH = 290 + (spectroOpen ? 128 : 0) - (L.toolbar ? 0 : 34) - (L.status ? 0 : 22);
+  const showLeft = L.docks.left.length > 0 || dropZone('left');
+  const showRight = L.docks.right.length > 0 || dropZone('right');
+  const bodyStyle = {
+    height: `clamp(420px, calc(100vh - ${chromeH}px), ${spectroOpen ? 820 : 920}px)`,
+    gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)'].filter(Boolean).join(' '),
+  };
+
   return (
     <div class="station win" ref={rootRef} data-ready={derived && !busy ? 'true' : 'false'}>
       <div class="win__title">
@@ -524,6 +780,7 @@ export default function ReadingStation() {
         <Menubar menus={menus} label="Reading Station" />
       </div>
 
+      {L.toolbar && (
       <div class="station__toolbar" role="toolbar" aria-label="Display settings">
         <div class="tb-group" role="radiogroup" aria-label="Montage">
           {MONTAGES.map((m) => (
@@ -611,8 +868,11 @@ export default function ReadingStation() {
           <span class="visually-hidden">Keyboard shortcuts</span>
         </button>
       </div>
+      )}
 
-      <div class="station__body">
+      {renderDock('top')}
+      <div class="station__body" style={bodyStyle}>
+        {renderDock('left')}
         <div class="station__trace">
           <div class="station__labels">
             <div class="station__labels-head mono" style={{ height: `${RULER_H}px` }}>
@@ -680,66 +940,10 @@ export default function ReadingStation() {
           </div>
         </div>
 
-        <aside class="station__rail" aria-label="Head map and cursor readout">
-          <div class="group">
-            <span class="group__label">Head map</span>
-            <div class="headmap-well">
-              <HeadMap
-                input1={mapIn1}
-                input2={mapIn2}
-                field={field}
-                fieldScale={fieldScale}
-                labelStyle={s.labels}
-                onElectrode={setHoverElectrode}
-                activeElectrode={hoverElectrode}
-              />
-            </div>
-            {s.field && (
-              <div class="legend" aria-hidden={!field}>
-                <span class="legend__bar" />
-                <span class="mono">−{fieldScale}</span>
-                <span class="mono">0</span>
-                <span class="mono">+{fieldScale} µV</span>
-              </div>
-            )}
-          </div>
-          <div class="group">
-            <span class="group__label">Cursor</span>
-            <dl class="readout">
-              <div>
-                <dt>Time</dt>
-                <dd class="mono" data-testid="cursor-time">{cursor ? `${fmtClock(clockAt(clockStart, cursor.t), 2)} · ${cursor.t.toFixed(2)} s` : '--'}</dd>
-              </div>
-              <div>
-                <dt>Channel</dt>
-                <dd class="mono">{hiChannel ? relabel(hiChannel.label, s.labels) : '--'}</dd>
-              </div>
-              <div>
-                <dt>Value</dt>
-                <dd class="mono">{cursorValue !== null ? `${cursorValue > 0 ? '+' : ''}${cursorValue.toFixed(1)} µV` : '--'}</dd>
-              </div>
-              <div>
-                <dt>State</dt>
-                <dd class="mono">{pageState ? STATE_LABELS[pageState] : '--'}</dd>
-              </div>
-            </dl>
-          </div>
-          <p class="readout__hint">
-            Point at the tracing to read values{s.field ? ' and see the scalp field (average reference)' : ''}. Point at a
-            channel label to light its electrodes.
-          </p>
-        </aside>
+        {renderDock('right')}
       </div>
 
-      <Spectrogram
-        spec={info?.spectrogram ?? null}
-        duration={duration}
-        t0={t0}
-        seconds={s.timebase}
-        clockStart={clockStart}
-        themeTick={themeTick}
-        onSeek={(t) => goPage(Math.floor(t / s.timebase))}
-      />
+      {renderDock('bottom')}
 
       <div class="station__strip">
         <div class="pager">
@@ -781,6 +985,7 @@ export default function ReadingStation() {
         </div>
       </div>
 
+      {L.status && (
       <div class="win__status">
         <span>{status}</span>
         <span>{montage.label}</span>
@@ -793,6 +998,7 @@ export default function ReadingStation() {
         <span class="grow">{pageState ? STATE_LABELS[pageState] : ''}</span>
         <span>{info ? `${info.fs} Hz` : ''}</span>
       </div>
+      )}
 
       <div class="visually-hidden" aria-live="polite">
         {announce}

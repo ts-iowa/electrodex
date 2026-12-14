@@ -3,8 +3,8 @@ import type { Recording } from './types';
 
 /**
  * Compressed spectral array for review: FFT power over the whole recording, averaged over the
- * longitudinal-bipolar chains of each hemisphere (as review software shows "left" and "right"
- * spectrograms). Independent of the display montage and filters.
+ * longitudinal-bipolar chains of each hemisphere ("left" and "right" spectrograms) and over
+ * both together ("both", the default view). Independent of the display montage and filters.
  */
 export interface Spectrogram {
   /** Seconds between columns; column c covers [c·step, (c+1)·step). */
@@ -15,6 +15,8 @@ export interface Spectrogram {
   /** Power spectral density in dB re 1 µV²/Hz, laid out col-major: [col × bins + bin]. */
   left: Float32Array;
   right: Float32Array;
+  /** Both hemispheres merged: mean power over all 16 chains (same layout and units). */
+  both: Float32Array;
   /** Colour-scale range (dB): the 5th and 99th percentiles of both hemispheres. */
   lo: number;
   hi: number;
@@ -109,11 +111,14 @@ export function computeSpectrogram(rec: Recording, opts: SpectrogramOptions = {}
 
   const left = side(LEFT_CHAINS);
   const right = side(RIGHT_CHAINS);
+  // Merge in linear power (the hemispheres have the same number of chains).
+  const both = new Float32Array(left.length);
+  for (let i = 0; i < both.length; i++) both[i] = 10 * Math.log10((10 ** (left[i] / 10) + 10 ** (right[i] / 10)) / 2);
   const all = Float32Array.from([...left, ...right]).sort();
   const pct = (p: number) => all[Math.min(all.length - 1, Math.max(0, Math.round(p * (all.length - 1))))];
   const lo = pct(0.05);
   const hi = Math.max(lo + 1, pct(0.99));
-  return { step, cols, freqs, left, right, lo, hi };
+  return { step, cols, freqs, left, right, both, lo, hi };
 }
 
 /**
