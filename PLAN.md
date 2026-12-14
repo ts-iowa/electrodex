@@ -154,11 +154,18 @@ The site looks like mid-90s desktop software, like the review program on an EEG 
 grey windows with title bars, menu bars (File, View, Montage, Filters, Help), toolbars, group boxes
 and status bars on a dithered desktop, with pixel icons and pixel fonts (Departure Mono for data and
 chrome, Pixelify Sans for headings, the system Verdana/Tahoma for running text). Original styling:
-no real operating-system logos, names or artwork. Two skins:
+no real operating-system logos, names or artwork.
 
-- **Day shift (light):** beige chrome, white chart paper with a faint green grid, black ink traces,
-  red-pen annotations.
-- **Night shift (dark):** dark chrome, green-phosphor traces on a black CRT, amber annotations.
+Two chrome skins, following the operating-system light/dark setting until the user picks one:
+
+- **Day shift:** beige chrome, red-pen annotations.
+- **Night shift:** dark chrome, amber annotations.
+
+The tracing has its own setting, independent of the skin:
+
+- **Black on white (default for everyone):** black traces on a white background with a faint grey
+  grid and red-pen marks.
+- **Green on black (chosen by the user):** green traces on black with amber marks.
 
 This replaces the first "Paper + Reading Room" concept (soft cards, serif text, scrolling trace
 dividers), which read as a generic modern template.

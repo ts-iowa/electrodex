@@ -108,7 +108,7 @@ export default function HeadMap({ input1, input2, field, fieldScale, labelStyle,
             >
               <title>{`${label}${e.name !== e.classic ? ` (${e.name === label ? e.classic : e.name})` : ''}`}</title>
               <circle r="11" style={{ stroke: color }} />
-              <text y="3.5" text-anchor="middle" style={{ fill: isIn1 ? 'var(--on-mark)' : color }}>
+              <text y="3.5" text-anchor="middle" style={{ fill: isIn1 ? 'var(--on-trace-mark)' : color }}>
                 {label}
               </text>
             </g>

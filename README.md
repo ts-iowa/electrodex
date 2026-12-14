@@ -23,9 +23,9 @@ timebase, and page through, as you would at a real EEG reading station.
   K-complexes, POSTS), with a pattern-generator interface ready for the Phase 1 variants.
   See [docs/engine.md](docs/engine.md).
 - **Design system**: a mid-90s acquisition-workstation look: bevelled windows, menu bars and status
-  bars on a dithered desktop, pixel fonts (Departure Mono, Pixelify Sans) and pixel icons. Two skins:
-  "Day shift" (beige chrome, white chart paper) and "Night shift" (dark chrome, green-phosphor
-  tracing, amber marks). WCAG AA colours, colour-blind-safe region colours, reduced-motion support.
+  bars on a dithered desktop, pixel fonts (Departure Mono, Pixelify Sans) and pixel icons. Two chrome
+  skins (Day shift, Night shift) and, separately, two tracing displays: black on white (the default)
+  or green on black. WCAG AA colours, colour-blind-safe region colours, reduced-motion support.
 - **Content system**: atlas pages in Markdown and one YAML file per question, checked by a validator
   that explains problems in plain English on every pull request. See the
   [authoring guide](docs/authoring-guide.md).

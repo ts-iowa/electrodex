@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 /**
  * Application menu bar (WAI-ARIA menubar pattern): click or press Enter/Space/↓ on a title to
@@ -30,8 +30,9 @@ export default function Menubar({ menus, label }: { menus: Menu[]; label: string
   const items = () =>
     Array.from(bar.current?.querySelectorAll<HTMLButtonElement>('.mbar__menu [role^="menuitem"]:not([aria-disabled="true"])') ?? []);
 
-  // Focus the requested item whenever a menu opens.
-  useEffect(() => {
+  // Focus the requested item as soon as a menu opens (before paint, so a key pressed straight
+  // after opening never lands on the page while focus is still on its way).
+  useLayoutEffect(() => {
     if (open === null) return;
     const list = items();
     const target = focusItem.current === 'last' ? list[list.length - 1] : list[focusItem.current];

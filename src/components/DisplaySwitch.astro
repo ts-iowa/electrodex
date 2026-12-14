@@ -1,0 +1,109 @@
+---
+/**
+ * Two radio groups in the menu bar: the chrome skin (Day / Night) and the tracing display
+ * (black on white / green on black). Both are stored in localStorage (no cookies).
+ */
+---
+
+<div class="display">
+  <div class="display__group" role="radiogroup" aria-label="Tracing" data-group="trace">
+    <span class="display__label" aria-hidden="true">Tracing:</span>
+    <button type="button" class="btn display__btn" role="radio" aria-checked="true" data-value="paper">
+      <span class="swatch swatch--paper" aria-hidden="true"></span>Black on white
+    </button>
+    <button type="button" class="btn display__btn" role="radio" aria-checked="false" data-value="phosphor">
+      <span class="swatch swatch--phosphor" aria-hidden="true"></span>Green on black
+    </button>
+  </div>
+  <div class="display__group" role="radiogroup" aria-label="Skin" data-group="skin">
+    <span class="display__label" aria-hidden="true">Skin:</span>
+    <button type="button" class="btn display__btn" role="radio" aria-checked="true" data-value="day">Day</button>
+    <button type="button" class="btn display__btn" role="radio" aria-checked="false" data-value="night">Night</button>
+  </div>
+</div>
+
+<script>
+  import { getSkin, getTrace, setSkin, setTrace, type Skin, type TraceDisplay } from '../lib/display';
+
+  const groups = {
+    skin: { get: getSkin, set: (v: string) => setSkin(v as Skin) },
+    trace: { get: getTrace, set: (v: string) => setTrace(v as TraceDisplay) },
+  };
+  type Group = keyof typeof groups;
+
+  function sync() {
+    document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => {
+      const current = groups[g.dataset.group as Group].get();
+      g.querySelectorAll<HTMLButtonElement>('[data-value]').forEach((b) => {
+        const on = b.dataset.value === current;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => {
+    const group = groups[g.dataset.group as Group];
+    const buttons = Array.from(g.querySelectorAll<HTMLButtonElement>('[data-value]'));
+    buttons.forEach((b, i) => {
+      b.addEventListener('click', () => group.set(b.dataset.value!));
+      // Radio-group arrow keys (kept away from the Reading Station's own shortcuts).
+      b.addEventListener('keydown', (e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const next = buttons[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length];
+        group.set(next.dataset.value!);
+        next.focus();
+      });
+    });
+  });
+
+  // Other controls (the Reading Station's View menu) change these too.
+  window.addEventListener('electrodex:theme', sync);
+  sync();
+</script>
+
+<style>
+  .display {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .display__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .display__label {
+    margin-right: 4px;
+    font-size: 12px;
+  }
+  .display__btn {
+    min-height: 20px;
+    padding: 1px 8px 2px;
+    font-size: 12px;
+  }
+  .display__btn[aria-checked='true'] {
+    padding: 2px 7px 1px 9px;
+  }
+  .swatch {
+    display: inline-block;
+    width: 18px;
+    height: 10px;
+    border: 1px solid var(--lo2);
+  }
+  .swatch--paper {
+    background: linear-gradient(transparent 4px, #000 4px 5px, transparent 5px), #fff;
+  }
+  .swatch--phosphor {
+    background: linear-gradient(transparent 4px, #6ff29a 4px 5px, transparent 5px), #000;
+  }
+  @media (max-width: 720px) {
+    .display__btn {
+      font-size: 11px;
+      padding-inline: 5px;
+    }
+  }
+</style>

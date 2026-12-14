@@ -412,13 +412,13 @@
 }
 
 .headmap__el.is-in1 circle {
-  fill: var(--mark);
+  fill: var(--trace-mark);
   fill-opacity: 1;
-  stroke: var(--mark) !important;
+  stroke: var(--trace-mark) !important;
 }
 
 .headmap__el.is-in2 circle {
-  stroke: var(--mark) !important;
+  stroke: var(--trace-mark) !important;
   stroke-width: 2.6;
   stroke-dasharray: 3 2;
 }
@@ -525,8 +525,8 @@
 }
 
 .hypno__window {
-  fill: var(--mark-soft);
-  stroke: var(--mark);
+  fill: var(--trace-mark-soft);
+  stroke: var(--trace-mark);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }

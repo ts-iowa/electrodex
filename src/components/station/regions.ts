@@ -24,12 +24,13 @@ export function electrodeName(name: string, style: LabelStyle): string {
 const cache = new Map<string, string>();
 let cacheTheme = '';
 
-/** Resolve a CSS custom property on <html> (cached per theme). */
+/** Resolve a CSS custom property on <html> (cached per skin and tracing display). */
 export function cssVar(name: string): string {
-  const theme = document.documentElement.dataset.theme ?? '';
-  if (theme !== cacheTheme) {
+  const { theme = '', trace = '' } = document.documentElement.dataset;
+  const key = `${theme}|${trace}`;
+  if (key !== cacheTheme) {
     cache.clear();
-    cacheTheme = theme;
+    cacheTheme = key;
   }
   let v = cache.get(name);
   if (v === undefined) {

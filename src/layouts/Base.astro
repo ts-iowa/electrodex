@@ -5,7 +5,7 @@ import '@fontsource/pixelify-sans/600.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import PixelIcon from '../components/PixelIcon.astro';
-import SkinSwitch from '../components/SkinSwitch.astro';
+import DisplaySwitch from '../components/DisplaySwitch.astro';
 import type { IconName } from '../lib/pixel-icons';
 import { REPO_URL, url } from '../lib/url';
 
@@ -32,7 +32,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="day">
+<html lang="en" data-theme="day" data-trace="paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -52,10 +52,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         // Earlier skin names.
         if (t === 'paper') t = 'day';
         if (t === 'reading-room') t = 'night';
+        // Chrome skin: the visitor's choice, else the operating-system setting.
         if (t !== 'day' && t !== 'night') {
           t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
         }
         document.documentElement.dataset.theme = t;
+        // Tracing: black on white unless the visitor chose green on black.
+        var tr;
+        try { tr = localStorage.getItem('electrodex:trace'); } catch (e) {}
+        document.documentElement.dataset.trace = tr === 'phosphor' ? 'phosphor' : 'paper';
       })();
     </script>
     <script
@@ -93,7 +98,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           }
         </ul>
       </nav>
-      <SkinSwitch />
+      <DisplaySwitch />
     </header>
     <main id="main" tabindex="-1" class:list={[wide ? 'main--wide' : 'wrap']}>
       <slot />

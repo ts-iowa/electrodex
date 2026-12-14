@@ -1,17 +1,22 @@
 /*
  * Electrodex design tokens: a mid-90s acquisition-workstation look.
  *
- * Two skins:
- *   day    "Day shift"    beige bevelled chrome, white chart paper, black ink, red-pen marks
- *   night  "Night shift"  dark chrome, green-phosphor tracing on a black CRT, amber marks
+ * Two chrome skins (html[data-theme]), following the operating-system setting until chosen:
+ *   day    "Day shift"    beige bevelled chrome, red-pen marks
+ *   night  "Night shift"  dark chrome, amber marks
+ *
+ * Two tracing displays (html[data-trace]), independent of the skin:
+ *   paper     black traces on white, the default
+ *   phosphor  green traces on black, chosen by the user
  *
  * Chrome is built from bevels (--hi, --lo, --lo2 around a --face) rather than shadows or
  * rounded corners. Sunken fields (--field) hold lists, inputs and documents.
  *
  * Region colours: one hue per 10-20 region (frontal, central, temporal, parietal, occipital),
  * a strong shade for the LEFT hemisphere and a soft shade for the RIGHT, from the
- * colour-blind-safe Okabe–Ito family. Region colours are only used as text on --field and
- * --viewer-bg; scripts/check-contrast.mjs checks every text colour against its backgrounds.
+ * colour-blind-safe Okabe–Ito family. Region colours belong to the tracing display because
+ * they are only drawn on --viewer-bg. scripts/check-contrast.mjs checks every text colour
+ * against the backgrounds it is used on.
  */
 
 :root {
@@ -73,32 +78,6 @@
   --on-mark: #ffffff;
   --note-bg: #fff6c2; /* "sticky note" warnings */
 
-  /* Viewer: chart paper */
-  --viewer-bg: #fffef7;
-  --trace: #121212;
-  --trace-glow: transparent;
-  --trace-width: 1;
-  --trace-highlight: #1838a0;
-  --grid-minor: rgba(40, 120, 100, 0.13);
-  --grid-major: rgba(40, 120, 100, 0.26);
-  --grid-second: rgba(30, 100, 80, 0.42);
-  --cursor: rgba(168, 29, 14, 0.8);
-  --field-neg: #2166ac;
-  --field-pos: #b35806;
-
-  --frontal-l: #0b4a86;
-  --frontal-r: #2a68a6;
-  --central-l: #00644a;
-  --central-r: #1b735e;
-  --temporal-l: #8a4b00;
-  --temporal-r: #9a5a08;
-  --parietal-l: #86336a;
-  --parietal-r: #a44c86;
-  --occipital-l: #5c5300;
-  --occipital-r: #736b10;
-  --midline: #3b3f47;
-  --ear: #6d6a63;
-
   /* Pixel-icon palette */
   --px-k: #1b1a17;
   --px-w: #ffffff;
@@ -143,18 +122,69 @@
   --on-mark: #140e00;
   --note-bg: #2e2508;
 
-  /* Viewer: green-phosphor CRT */
-  --viewer-bg: #030806;
+  --px-k: #cfd3cc;
+  --px-w: #e9ebe6;
+  --px-g: #7b827d;
+  --px-d: #4a504c;
+  --px-b: #3d6fd6;
+  --px-r: #ff5a3a;
+  --px-y: #c99a2e;
+  --px-c: #031208;
+  --px-t: #6ff29a;
+}
+
+/* ------------------------------------------------------------------ Tracing: black on white */
+:root,
+[data-trace='paper'] {
+  --viewer-bg: #ffffff;
+  --trace: #000000;
+  --trace-glow: transparent;
+  --trace-width: 1;
+  --trace-highlight: #1838a0;
+  --grid-minor: rgba(0, 0, 0, 0.07);
+  --grid-major: rgba(0, 0, 0, 0.14);
+  --grid-second: rgba(0, 0, 0, 0.26);
+  --cursor: rgba(168, 29, 14, 0.8);
+  --field-neg: #2166ac;
+  --field-pos: #b35806;
+
+  /* Marks drawn on the tracing: red pen */
+  --trace-mark: #a81d0e;
+  --trace-mark-soft: rgba(168, 29, 14, 0.12);
+  --on-trace-mark: #ffffff;
+
+  --frontal-l: #0b4a86;
+  --frontal-r: #2a68a6;
+  --central-l: #00644a;
+  --central-r: #1b735e;
+  --temporal-l: #8a4b00;
+  --temporal-r: #9a5a08;
+  --parietal-l: #86336a;
+  --parietal-r: #a44c86;
+  --occipital-l: #5c5300;
+  --occipital-r: #736b10;
+  --midline: #3b3f47;
+  --ear: #6d6a63;
+}
+
+/* ------------------------------------------------------------------ Tracing: green on black */
+[data-trace='phosphor'] {
+  --viewer-bg: #000000;
   --trace: #6ff29a;
   --trace-glow: rgba(70, 255, 140, 0.26);
   --trace-width: 1.1;
   --trace-highlight: #ffd27a;
-  --grid-minor: rgba(90, 220, 140, 0.06);
-  --grid-major: rgba(90, 220, 140, 0.11);
-  --grid-second: rgba(110, 240, 160, 0.2);
+  --grid-minor: rgba(90, 220, 140, 0.07);
+  --grid-major: rgba(90, 220, 140, 0.12);
+  --grid-second: rgba(110, 240, 160, 0.22);
   --cursor: rgba(255, 176, 0, 0.85);
   --field-neg: #67a9cf;
   --field-pos: #f1a340;
+
+  /* Marks drawn on the tracing: amber */
+  --trace-mark: #ffb000;
+  --trace-mark-soft: rgba(255, 176, 0, 0.16);
+  --on-trace-mark: #140e00;
 
   --frontal-l: #8cc4ff;
   --frontal-r: #5ba2ea;
@@ -168,14 +198,4 @@
   --occipital-r: #c9bd3c;
   --midline: #c3c9d3;
   --ear: #8a95a8;
-
-  --px-k: #cfd3cc;
-  --px-w: #e9ebe6;
-  --px-g: #7b827d;
-  --px-d: #4a504c;
-  --px-b: #3d6fd6;
-  --px-r: #ff5a3a;
-  --px-y: #c99a2e;
-  --px-c: #031208;
-  --px-t: #6ff29a;
 }
