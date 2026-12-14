@@ -131,6 +131,9 @@ export default function ReadingStation() {
   const [dragging, setDragging] = useState<PanelId | null>(null);
   const focusAfter = useRef<{ id: PanelId; act: PanelAction } | null>(null);
   const [size, setSize] = useState({ w: 900, h: 560 });
+  // Height of the tracing area that makes the station meet the page footer (measured).
+  const [fitH, setFitH] = useState<number | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [themeTick, setThemeTick] = useState(0);
 
   const client = useRef<SignalClient | null>(null);
@@ -250,6 +253,35 @@ export default function ReadingStation() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Fill the window: grow the tracing into any space left above the footer, or shrink it if the
+  // page scrolls, on any screen size. Re-measured on resize, layout and toolbar changes.
+  useLayoutEffect(() => {
+    const fit = () => {
+      const body = bodyRef.current;
+      const root = rootRef.current;
+      const main = root?.closest('main');
+      if (!body || !root || !main) return;
+      const cur = body.getBoundingClientRect().height;
+      // <main> stretches to keep the footer at the bottom of the window: any height it has
+      // below the station is free space for the tracing.
+      const slack = main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom) - root.getBoundingClientRect().bottom;
+      const overflow = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const target = Math.max(420, Math.floor(cur + slack - overflow));
+      if (Math.abs(target - cur) >= 1) setFitH(target);
+    };
+    let raf = requestAnimationFrame(fit);
+    const onResize = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(fit);
+    };
+    window.addEventListener('resize', onResize);
+    document.fonts?.ready.then(onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [layouts, ready, info, fitH]);
 
   /* ---------- derived values ---------- */
   const duration = info ? info.n / info.fs : 0;
@@ -869,13 +901,13 @@ export default function ReadingStation() {
     );
   };
   const spectroOpen = isOpen(L, 'spectrogram');
-  // Everything on the page above and below the tracing (site bar, title, menus, toolbar,
-  // spectrogram panel, footer), so the whole station fits the window.
+  // First guess at everything above and below the tracing (site bar, title, menus, toolbar,
+  // spectrogram panel, footer); the measured fit (fitH) replaces it once the page is laid out.
   const chromeH = 190 + (spectroOpen ? 85 : 0) - (L.toolbar ? 0 : 34);
   const showLeft = L.docks.left.length > 0 || dropZone('left');
   const showRight = L.docks.right.length > 0 || dropZone('right');
   const bodyStyle = {
-    height: `clamp(420px, calc(100vh - ${chromeH}px), ${spectroOpen ? 860 : 940}px)`,
+    height: fitH !== null ? `${fitH}px` : `max(420px, calc(100vh - ${chromeH}px))`,
     gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)'].filter(Boolean).join(' '),
   };
 
@@ -1037,7 +1069,7 @@ export default function ReadingStation() {
       )}
 
       {renderDock('top')}
-      <div class="station__body" style={bodyStyle}>
+      <div class="station__body" ref={bodyRef} style={bodyStyle}>
         {renderDock('left')}
         <div class="station__trace">
           <div class="station__labels">

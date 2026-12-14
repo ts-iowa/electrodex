@@ -77,6 +77,29 @@ test.describe('Reading Station layout', () => {
     await expect(page.locator('.spectro__axis')).toContainText('Global');
   });
 
+  test('the station fills the window, with no gap and no scrolling, on small and large screens', async ({ page }) => {
+    const fit = () =>
+      page.evaluate(() => ({
+        over: document.documentElement.scrollHeight - innerHeight,
+        free: document.querySelector('main')!.getBoundingClientRect().bottom - document.querySelector('.station')!.getBoundingClientRect().bottom,
+      }));
+    for (const [width, height] of [
+      [2560, 1300],
+      [1280, 720],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await expect.poll(async () => (await fit()).over).toBe(0);
+      await expect.poll(async () => (await fit()).free).toBeLessThan(3);
+    }
+    // Closing the spectrogram gives its height to the tracing.
+    const canvas = page.getByTestId('eeg-canvas');
+    const before = (await canvas.boundingBox())!.height;
+    await page.getByRole('button', { name: 'Close FFT spectrogram' }).click();
+    await expect.poll(async () => (await canvas.boundingBox())!.height).toBeGreaterThan(before + 50);
+    await expect.poll(async () => (await fit()).over).toBe(0);
+  });
+
   test('a panel can be dragged to the other side', async ({ page }) => {
     await open(page);
     const bar = page.locator('[data-panel="headmap"] .panel__bar');
