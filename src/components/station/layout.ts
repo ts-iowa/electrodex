@@ -13,10 +13,9 @@ export type FftMode = 'merged' | 'split';
 
 export interface StationLayout {
   docks: Record<Dock, PanelId[]>;
-  /** Show the toolbar and the status bar. */
+  /** Show the toolbar. */
   toolbar: boolean;
-  status: boolean;
-  /** FFT spectrogram: both hemispheres in one row, or left and right rows. */
+  /** FFT spectrogram: global (one row, both hemispheres averaged) or hemispheric (L and R rows). */
   fft: FftMode;
 }
 
@@ -41,7 +40,6 @@ export const DOCK_LABEL: Record<Dock, string> = { left: 'left side', right: 'rig
 const make = (docks: Partial<Record<Dock, PanelId[]>>, rest: Partial<StationLayout> = {}): StationLayout => ({
   docks: { left: [], right: [], top: [], bottom: [], ...docks },
   toolbar: true,
-  status: true,
   fft: 'merged',
   ...rest,
 });
@@ -56,7 +54,7 @@ export const PRESETS: Preset[] = [
   { id: 'review', label: 'Review (default)', layout: make({ right: ['headmap', 'cursor'], bottom: ['spectrogram'] }) },
   { id: 'tracing', label: 'Tracing only', layout: make({}) },
   { id: 'left', label: 'Panels left, FFT on top', layout: make({ left: ['headmap', 'cursor'], top: ['spectrogram'] }) },
-  { id: 'spectral', label: 'Spectral review (split FFT)', layout: make({ right: ['cursor'], bottom: ['spectrogram'] }, { fft: 'split' }) },
+  { id: 'spectral', label: 'Spectral review (hemispheric FFT)', layout: make({ right: ['cursor'], bottom: ['spectrogram'] }, { fft: 'split' }) },
 ];
 
 export const DEFAULT_LAYOUT = PRESETS[0].layout;
@@ -113,7 +111,6 @@ export function oppositeDock(d: Dock): Dock {
 export function sameLayout(a: StationLayout, b: StationLayout): boolean {
   return (
     a.toolbar === b.toolbar &&
-    a.status === b.status &&
     a.fft === b.fft &&
     DOCKS.every((d) => a.docks[d].length === b.docks[d].length && a.docks[d].every((p, i) => p === b.docks[d][i]))
   );
@@ -140,7 +137,6 @@ export function sanitize(raw: unknown): StationLayout | null {
     }
   }
   if (typeof r.toolbar === 'boolean') out.toolbar = r.toolbar;
-  if (typeof r.status === 'boolean') out.status = r.status;
   if (r.fft === 'split' || r.fft === 'merged') out.fft = r.fft;
   return out;
 }

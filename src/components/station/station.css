@@ -1,5 +1,5 @@
 /* Reading Station: one application window. Menu bar, toolbar, a sunken trace field with the
-   channel list, a side panel of group boxes, a control strip and a status bar. */
+   channel list, a side panel of group boxes, and a control strip. */
 
 .station {
   --label-w: 84px;
@@ -850,4 +850,57 @@
   .tb-help {
     margin-left: 0;
   }
+}
+
+/* ---------------------------------------------------------------- measure box */
+.station__plot[data-measure] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.measure {
+  position: absolute;
+  z-index: 3;
+  background: var(--face);
+  box-shadow: var(--raised), 2px 2px 0 rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.measure__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 3px 2px 6px;
+  background: var(--face-2);
+  border-bottom: 1px solid var(--lo);
+}
+
+.measure__title {
+  font-weight: 700;
+}
+
+.measure__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.measure__table th,
+.measure__table td {
+  padding: 2px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.measure__table th[scope='row'],
+.measure__table thead th:first-child {
+  text-align: left;
+}
+
+.measure__table thead th {
+  font-weight: 400;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--lo);
 }

@@ -69,7 +69,7 @@ describe('station layout', () => {
     );
     expect(stored.current.docks).toEqual({ left: ['headmap'], right: [], top: ['spectrogram'], bottom: [] });
     expect(stored.current.toolbar).toBe(false);
-    expect(stored.current.status).toBe(true);
+    expect('status' in stored.current).toBe(false); // the status bar was removed
     expect(stored.current.fft).toBe('split');
     expect(stored.mine?.docks.right).toEqual(['cursor']);
   });

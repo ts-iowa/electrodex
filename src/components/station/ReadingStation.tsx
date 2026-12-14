@@ -4,6 +4,7 @@ import { HFF_OPTIONS, LFF_OPTIONS, NOTCH_OPTIONS, type FilterSettings } from '..
 import { MONTAGES } from '../../engine/montage';
 import type { Derived } from '../../engine/pipeline';
 import { SCENARIOS } from '../../engine/scenarios';
+import { measure, MIN_FREQ_SECONDS } from '../../engine/measure';
 import { STATE_LABELS, type State } from '../../engine/timeline';
 import HeadMap from './HeadMap';
 import Menubar, { type Menu } from './Menubar';
@@ -53,6 +54,8 @@ interface Settings {
   labels: LabelStyle;
   reveal: boolean;
   field: boolean;
+  /** 0.2 s time-grid lines (off by default: 1 s lines only). */
+  fineGrid: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -65,6 +68,7 @@ const DEFAULTS: Settings = {
   labels: 'acns',
   reveal: false,
   field: true,
+  fineGrid: false,
 };
 
 const STORE = 'electrodex:station';
@@ -76,7 +80,7 @@ function loadSettings(): { s: Settings; page: number } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
     // Version 1 saved the old 10 s timebase default; keep the rest of those preferences.
-    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field'];
+    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid'];
     if (saved.v === STORE_VERSION) keys.push('timebase');
     s = { ...s, ...pick(saved, keys) };
     if (saved.filters) s.filters = { ...s.filters, ...saved.filters };
@@ -113,6 +117,11 @@ export default function ReadingStation() {
   const [hoverElectrode, setHoverElectrode] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ x: number; t: number } | null>(null);
   const [help, setHelp] = useState(false);
+  // Measure box: drag over the tracing (Measure tool on, or Shift+drag). Times in s, y in px.
+  const [measureMode, setMeasureMode] = useState(false);
+  const [box, setBox] = useState<{ ta: number; tb: number; ya: number; yb: number } | null>(null);
+  const [boxDrag, setBoxDrag] = useState(false);
+  const suppressClick = useRef(false);
   const [announce, setAnnounce] = useState('');
   // Panel layout (docks, presets, "My layout"), kept in localStorage.
   const [layouts, setLayouts] = useState<StoredLayouts>({ current: clone(DEFAULT_LAYOUT), mine: null });
@@ -258,7 +267,7 @@ export default function ReadingStation() {
   }, [activeRow, hoverElectrode, channels]);
 
   const revealAnnotations = useMemo(
-    () => (info ? info.annotations.filter((a) => a.pattern !== 'posterior-dominant-rhythm' && a.end - a.start < 10) : []),
+    () => (info ? info.annotations.filter((a) => a.end - a.start < 10) : []),
     [info],
   );
   const annotationRows = useMemo(
@@ -284,6 +293,17 @@ export default function ReadingStation() {
     [info],
   );
 
+  // Sleep/wake stage segments on this page, drawn on the ruler when Reveal is on.
+  const pageStages = useMemo(
+    () =>
+      info && s.reveal
+        ? info.segments
+            .filter((g) => g.end > t0 && g.start < t0 + s.timebase)
+            .map((g) => ({ start: g.start, end: g.end, label: STATE_LABELS[g.state] }))
+        : null,
+    [info, s.reveal, t0, s.timebase],
+  );
+
   /* ---------- drawing ---------- */
   useEffect(() => {
     const cv = traceCanvas.current;
@@ -299,17 +319,23 @@ export default function ReadingStation() {
         highlight: highlightRows,
         annotations: s.reveal ? revealAnnotations : null,
         annotationRows,
+        stages: pageStages,
+        fineGrid: s.fineGrid,
         clockStart,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, clockStart, themeTick]);
+  }, [derived, info, layout, t0, s.timebase, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, clockStart, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
     if (!cv) return;
-    drawCursor(cv, layout, cursor ? cursor.x : null);
-  }, [cursor, layout, themeTick]);
+    const px = (t: number) => ((t - t0) / s.timebase) * layout.width;
+    drawCursor(cv, layout, cursor ? cursor.x : null, box ? { x0: px(box.ta), x1: px(box.tb), y0: box.ya, y1: box.yb } : null);
+  }, [cursor, layout, themeTick, box, t0, s.timebase]);
+
+  // A measurement belongs to one page and montage.
+  useEffect(() => setBox(null), [t0, s.montage, s.timebase]);
 
   /* ---------- head-map field at the cursor ---------- */
   const field = useMemo(() => {
@@ -342,7 +368,7 @@ export default function ReadingStation() {
   };
 
   const stepSensitivity = (dir: 1 | -1) => {
-    // dir +1 = bigger traces = lower µV/mm
+    // dir +1 = more gain = lower µV/mm
     const i = SENSITIVITIES.indexOf(s.sensitivity);
     const j = Math.max(0, Math.min(SENSITIVITIES.length - 1, (i < 0 ? 4 : i) - dir));
     update({ sensitivity: SENSITIVITIES[j] }, `Sensitivity ${SENSITIVITIES[j]} microvolts per millimetre`);
@@ -406,6 +432,10 @@ export default function ReadingStation() {
         case 'F':
           update({ field: !s.field }, s.field ? 'Field map off' : 'Field map on');
           break;
+        case 'g':
+        case 'G':
+          update({ fineGrid: !s.fineGrid }, s.fineGrid ? '0.2 second grid lines off' : '0.2 second grid lines on');
+          break;
         case 'n':
         case 'N':
           update({ filters: { ...s.filters, notch: s.filters.notch ? 0 : 60 } }, s.filters.notch ? 'Notch off' : 'Notch 60 hertz');
@@ -417,9 +447,14 @@ export default function ReadingStation() {
         case '?':
           setHelp((h) => !h);
           break;
+        case 'b':
+        case 'B':
+          toggleMeasure();
+          break;
         case 'Escape':
           setHelp(false);
           setPinnedRow(null);
+          setBox(null);
           break;
         default:
           handled = false;
@@ -430,6 +465,35 @@ export default function ReadingStation() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const toggleMeasure = () => {
+    const on = !measureMode;
+    setMeasureMode(on);
+    if (!on) setBox(null);
+    setAnnounce(on ? 'Measure on: drag a box over the tracing to read amplitude and frequency' : 'Measure off');
+  };
+  const plotPoint = (e: PointerEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
+    const y = Math.max(RULER_H, Math.min(r.height, e.clientY - r.top));
+    return { x, y, t: Math.min(duration, Math.max(0, t0 + (x / r.width) * s.timebase)) };
+  };
+  const onPlotDown = (e: PointerEvent) => {
+    if (e.button !== 0 || !(measureMode || e.shiftKey) || !derived) return;
+    const p = plotPoint(e);
+    if (p.y <= RULER_H) return;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    setBoxDrag(true);
+    setBox({ ta: p.t, tb: p.t, ya: p.y, yb: p.y });
+    e.preventDefault();
+  };
+  const onPlotUp = () => {
+    if (!boxDrag) return;
+    setBoxDrag(false);
+    suppressClick.current = true;
+    // A click without a drag clears the box.
+    setBox((b) => (b && Math.abs(b.tb - b.ta) * (layout.width / s.timebase) < 4 && Math.abs(b.yb - b.ya) < 4 ? null : b));
+  };
+
   const onPlotMove = (e: PointerEvent) => {
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
@@ -437,6 +501,10 @@ export default function ReadingStation() {
     const y = e.clientY - r.top;
     const t = t0 + (x / r.width) * s.timebase;
     setCursor({ x, t: Math.min(duration - 1 / 256, Math.max(0, t)) });
+    if (boxDrag) {
+      const p = plotPoint(e);
+      setBox((b) => (b ? { ...b, tb: p.t, yb: p.y } : b));
+    }
     // Nearest row
     let best: number | null = null;
     let bd = Infinity;
@@ -447,6 +515,31 @@ export default function ReadingStation() {
     setHoverRow(bd < layout.rowH * 0.6 ? best : null);
   };
 
+  // Channels inside the box (baseline between its top and bottom), else the one nearest its middle.
+  const measured = useMemo(() => {
+    if (!box || !derived || !info) return null;
+    const top = Math.min(box.ya, box.yb);
+    const bot = Math.max(box.ya, box.yb);
+    let rows = layout.rows.map((y, i) => [y, i] as const).filter(([y]) => y >= top && y <= bot).map(([, i]) => i);
+    if (!rows.length) {
+      const mid = (top + bot) / 2;
+      rows = [layout.rows.reduce((best, y, i) => (Math.abs(y - mid) < Math.abs(layout.rows[best] - mid) ? i : best), 0)];
+    }
+    const fMin = Math.max(0.5, s.filters.lff);
+    const fMax = s.filters.hff ? Math.min(s.filters.hff, 40) : 40;
+    return rows.map((ci) => ({ ci, ...measure(derived.data[ci], info.fs, box.ta * info.fs, box.tb * info.fs, fMin, fMax) }));
+  }, [box, derived, info, layout, s.filters.lff, s.filters.hff]);
+  // Announce a finished measurement for screen readers.
+  useEffect(() => {
+    if (!measured || boxDrag) return;
+    setAnnounce(
+      `Measured ${measured[0].seconds.toFixed(2)} seconds. ` +
+        measured
+          .map((m) => `${relabel(channels[m.ci].label, s.labels)}: ${m.peakToPeak.toFixed(0)} microvolts peak to peak${m.dominantHz !== null ? `, ${m.dominantHz.toFixed(1)} hertz` : ''}`)
+          .join('; '),
+    );
+  }, [measured, boxDrag]);
+
   const cursorValue = useMemo(() => {
     if (!cursor || activeRow === null || !derived || !info) return null;
     const v = derived.data[activeRow]?.[Math.round(cursor.t * info.fs)];
@@ -454,12 +547,14 @@ export default function ReadingStation() {
   }, [cursor, activeRow, derived, info]);
 
   const pageState = stateAt(t0 + s.timebase / 2);
+  const cursorState = cursor ? stateAt(cursor.t) : null;
   const montage = MONTAGES.find((m) => m.id === s.montage)!;
   const scenario = SCENARIOS.find((x) => x.id === s.scenario)!;
   const onPage = revealAnnotations.filter((a) => a.end > t0 && a.start < t0 + s.timebase);
   const description = info
     ? `EEG tracing, ${montage.label}, page ${safePage + 1} of ${pages}, ${fmt(t0)} to ${fmt(Math.min(duration, t0 + s.timebase))}. ` +
-      `State: ${pageState ? STATE_LABELS[pageState] : 'unknown'}. Sensitivity ${s.sensitivity} µV/mm, ` +
+      (s.reveal && pageState ? `Stage: ${STATE_LABELS[pageState]}. ` : '') +
+      `Sensitivity ${s.sensitivity} µV/mm, ` +
       `filters LFF ${hz(s.filters.lff)}, HFF ${hz(s.filters.hff)}, notch ${hz(s.filters.notch)}.` +
       (s.reveal && onPage.length ? ` Marked on this page: ${onPage.map((a) => `${a.label} at ${a.start.toFixed(1)} s`).join('; ')}.` : '')
     : 'Loading tracing';
@@ -544,19 +639,18 @@ export default function ReadingStation() {
                   : setLayout(openPanel(L, id), `${PANEL_LABEL[id]} opened`),
             })),
             { kind: 'check', label: 'Toolbar', checked: L.toolbar, onSelect: () => setLayout({ ...L, toolbar: !L.toolbar }) },
-            { kind: 'check', label: 'Status bar', checked: L.status, onSelect: () => setLayout({ ...L, status: !L.status }) },
           ],
         },
         {
           label: 'FFT spectrogram',
           items: ([
-            ['merged', 'Both hemispheres merged'],
-            ['split', 'Left and right separately'],
+            ['merged', 'Global (both hemispheres averaged)'],
+            ['split', 'Hemispheric (left and right)'],
           ] as Array<[FftMode, string]>).map(([m, label]) => ({
             kind: 'radio' as const,
             label,
             checked: L.fft === m,
-            onSelect: () => setLayout({ ...L, fft: m }, `FFT: ${label.toLowerCase()}`),
+            onSelect: () => setLayout({ ...L, fft: m }, `FFT spectrogram: ${label}`),
           })),
         },
         {
@@ -570,15 +664,18 @@ export default function ReadingStation() {
           })),
         },
         {
+          label: `Sensitivity (${s.sensitivity} µV/mm)`,
           items: [
-            { kind: 'action', label: 'Bigger traces', shortcut: '↑', disabled: s.sensitivity === SENSITIVITIES[0], onSelect: () => stepSensitivity(1) },
-            { kind: 'action', label: 'Smaller traces', shortcut: '↓', disabled: s.sensitivity === SENSITIVITIES.at(-1), onSelect: () => stepSensitivity(-1) },
+            { kind: 'action', label: 'Increase gain (lower µV/mm)', shortcut: '↑', disabled: s.sensitivity === SENSITIVITIES[0], onSelect: () => stepSensitivity(1) },
+            { kind: 'action', label: 'Decrease gain (higher µV/mm)', shortcut: '↓', disabled: s.sensitivity === SENSITIVITIES.at(-1), onSelect: () => stepSensitivity(-1) },
           ],
         },
         {
           items: [
             { kind: 'check', label: 'Reveal ground truth', shortcut: 'R', checked: s.reveal, onSelect: () => update({ reveal: !s.reveal }) },
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
+            { kind: 'check', label: '0.2 s grid lines', shortcut: 'G', checked: s.fineGrid, onSelect: () => update({ fineGrid: !s.fineGrid }) },
+            { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
             { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
           ],
         },
@@ -628,8 +725,6 @@ export default function ReadingStation() {
       ],
     },
   ];
-
-  const status = error ? 'Error' : busy || !derived ? 'Generating…' : 'Ready';
 
   /* ---------- view ---------- */
   /* ---------- layout ---------- */
@@ -698,13 +793,15 @@ export default function ReadingStation() {
                 <dt>Value</dt>
                 <dd class="mono">{cursorValue !== null ? `${cursorValue > 0 ? '+' : ''}${cursorValue.toFixed(1)} µV` : '--'}</dd>
               </div>
-              <div>
-                <dt>State</dt>
-                <dd class="mono">{pageState ? STATE_LABELS[pageState] : '--'}</dd>
-              </div>
+              {s.reveal && (
+                <div>
+                  <dt>Stage</dt>
+                  <dd class="mono" data-testid="cursor-stage">{(cursorState ?? pageState) ? STATE_LABELS[(cursorState ?? pageState)!] : '--'}</dd>
+                </div>
+              )}
             </dl>
         <p class="readout__hint">
-            Point at the tracing for values{s.field ? ' and the scalp field' : ''}; point at a channel label to light its electrodes.
+            Point at the tracing for values{s.field ? ' and the field' : ''}. Measure (B) or Shift+drag: box a stretch for µV and Hz.
           </p>
       </>
     ) : (
@@ -716,7 +813,7 @@ export default function ReadingStation() {
         clockStart={clockStart}
         themeTick={themeTick}
         mode={L.fft}
-        onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT: both hemispheres merged' : 'FFT: left and right separately')}
+        onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT spectrogram: global' : 'FFT spectrogram: hemispheric')}
         onSeek={(t) => goPage(Math.floor(t / s.timebase))}
       />
     );
@@ -758,7 +855,7 @@ export default function ReadingStation() {
     );
   };
   const spectroOpen = isOpen(L, 'spectrogram');
-  const chromeH = 290 + (spectroOpen ? 128 : 0) - (L.toolbar ? 0 : 34) - (L.status ? 0 : 22);
+  const chromeH = 268 + (spectroOpen ? 128 : 0) - (L.toolbar ? 0 : 34);
   const showLeft = L.docks.left.length > 0 || dropZone('left');
   const showRight = L.docks.right.length > 0 || dropZone('right');
   const bodyStyle = {
@@ -851,6 +948,20 @@ export default function ReadingStation() {
 
         <span class="tb-sep" aria-hidden="true" />
 
+        <div class="tb-group" role="group" aria-label="Tools">
+          <button
+            type="button"
+            class="btn tb"
+            aria-pressed={measureMode}
+            onClick={toggleMeasure}
+            title="Measure: drag a box over the tracing for amplitude (µV peak-to-peak) and dominant frequency (Hz). Shortcut B; Shift+drag also works."
+          >
+            Measure
+          </button>
+        </div>
+
+        <span class="tb-sep" aria-hidden="true" />
+
         <div class="tb-group" role="group" aria-label="Overlays">
           <button type="button" class="btn tb" aria-pressed={s.reveal} onClick={() => update({ reveal: !s.reveal })} title="Mark the generator's ground truth on the tracing (R)">
             Reveal
@@ -902,9 +1013,16 @@ export default function ReadingStation() {
           <div
             class="station__plot"
             ref={plotRef}
+            onPointerDown={onPlotDown as any}
             onPointerMove={onPlotMove as any}
+            onPointerUp={onPlotUp}
+            onPointerCancel={onPlotUp}
             onPointerLeave={() => (setCursor(null), setHoverRow(null))}
-            onClick={() => hoverRow !== null && setPinnedRow(pinnedRow === hoverRow ? null : hoverRow)}
+            onClick={() => {
+              if (suppressClick.current) return void (suppressClick.current = false);
+              if (!measureMode && hoverRow !== null) setPinnedRow(pinnedRow === hoverRow ? null : hoverRow);
+            }}
+            data-measure={measureMode ? 'true' : undefined}
           >
             {info && (
               <time class="station__stamp" dateTime={isoLocal(clockAt(clockStart, t0))} style={{ height: `${STAMP_H}px` }} data-testid="page-clock">
@@ -933,6 +1051,17 @@ export default function ReadingStation() {
               <div class="station__loading" role="alert">
                 <p class="note">The signal engine stopped with an error: {error}</p>
               </div>
+            )}
+            {measured && box && !boxDrag && (
+              <MeasureReadout
+                rows={measured.map((m) => ({ ...m, label: relabel(channels[m.ci].label, s.labels) }))}
+                x={((Math.max(box.ta, box.tb) - t0) / s.timebase) * layout.width}
+                xLeft={((Math.min(box.ta, box.tb) - t0) / s.timebase) * layout.width}
+                y={Math.min(box.ya, box.yb)}
+                width={layout.width}
+                height={layout.height}
+                onClose={() => setBox(null)}
+              />
             )}
             <div class="station__scalebar" aria-hidden="true" style={{ height: `${7 * PX_PER_MM}px` }}>
               <span>{scaleBarUv} µV</span>
@@ -985,26 +1114,57 @@ export default function ReadingStation() {
         </div>
       </div>
 
-      {L.status && (
-      <div class="win__status">
-        <span>{status}</span>
-        <span>{montage.label}</span>
-        <span>
-          {s.sensitivity} µV/mm · {s.timebase} s
-        </span>
-        <span>
-          LFF {hz(s.filters.lff)} · HFF {hz(s.filters.hff)} · Notch {hz(s.filters.notch)}
-        </span>
-        <span class="grow">{pageState ? STATE_LABELS[pageState] : ''}</span>
-        <span>{info ? `${info.fs} Hz` : ''}</span>
-      </div>
-      )}
-
       <div class="visually-hidden" aria-live="polite">
         {announce}
       </div>
 
       {help && <Shortcuts onClose={() => setHelp(false)} />}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ measure readout */
+
+function MeasureReadout(props: {
+  rows: Array<{ ci: number; label: string; seconds: number; peakToPeak: number; dominantHz: number | null }>;
+  x: number;
+  xLeft: number;
+  y: number;
+  width: number;
+  height: number;
+  onClose: () => void;
+}) {
+  const W = 236;
+  // Beside the box: to its right if there is room, else to its left.
+  const left = props.x + 8 + W <= props.width ? props.x + 8 : Math.max(4, props.xLeft - 8 - W);
+  const top = Math.min(Math.max(RULER_H + 4, props.y), props.height - 40 - 18 * props.rows.length);
+  const secs = props.rows[0].seconds;
+  return (
+    <div class="measure" role="group" aria-label="Measurement" data-testid="measure" style={{ left: `${left}px`, top: `${top}px`, width: `${W}px` }}>
+      <div class="measure__bar">
+        <span class="measure__title">Measure · {secs.toFixed(2)} s</span>
+        <button type="button" class="panel__btn" aria-label="Clear measurement" onClick={props.onClose}>
+          ×
+        </button>
+      </div>
+      <table class="measure__table mono">
+        <thead>
+          <tr>
+            <th scope="col">Channel</th>
+            <th scope="col">µV p-p</th>
+            <th scope="col">Hz</th>
+          </tr>
+        </thead>
+        <tbody>
+          {props.rows.map((r) => (
+            <tr>
+              <th scope="row">{r.label}</th>
+              <td>{r.peakToPeak.toFixed(1)}</td>
+              <td title={r.dominantHz === null ? (r.seconds < MIN_FREQ_SECONDS ? `Needs at least ${MIN_FREQ_SECONDS} s` : 'No spectral peak in the filter band') : 'Dominant frequency (FFT peak)'}>{r.dominantHz === null ? '--' : r.dominantHz.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -1019,12 +1179,14 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
   const rows: Array<[string, string]> = [
     ['← / →  (PgUp / PgDn)', 'Previous / next page'],
     ['Home / End', 'First / last page'],
-    ['↑ or +', 'Bigger traces (lower µV/mm)'],
-    ['↓ or −', 'Smaller traces (higher µV/mm)'],
+    ['↑ or +', 'Increase gain (lower µV/mm)'],
+    ['↓ or −', 'Decrease gain (higher µV/mm)'],
     ['M / Shift+M', 'Next / previous montage'],
     ['T / Shift+T', 'Cycle timebase (10, 15, 20, 30 s)'],
     ['N', 'Toggle the 60 Hz notch'],
-    ['R', 'Reveal: mark the ground truth'],
+    ['G', '0.2 s grid lines'],
+    ['B  (or Shift+drag)', 'Measure box: µV peak-to-peak and dominant Hz'],
+    ['R', 'Reveal: mark the ground truth and the stage'],
     ['F', 'Field map at the cursor'],
     ['L', 'ACNS (T7/P7) or classic (T3/T5) names'],
     ['Esc', 'Close / clear pinned channel'],

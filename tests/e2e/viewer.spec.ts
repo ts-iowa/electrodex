@@ -9,8 +9,8 @@ test.describe('Reading Station smoke test', () => {
     const station = page.locator('.station');
     await expect(station).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
 
-    // The canvas has ink on it (not a blank page).
-    const inked = await page.locator('[data-testid="eeg-canvas"]').evaluate((c: HTMLCanvasElement) => {
+    // The canvas has ink on it (not a blank page). It is drawn on the next animation frame.
+    const inked = () => page.locator('[data-testid="eeg-canvas"]').evaluate((c: HTMLCanvasElement) => {
       const ctx = c.getContext('2d')!;
       const { data } = ctx.getImageData(0, 0, c.width, c.height);
       const bg = [data[0], data[1], data[2]];
@@ -20,7 +20,7 @@ test.describe('Reading Station smoke test', () => {
       }
       return differ;
     });
-    expect(inked).toBeGreaterThan(2000);
+    await expect.poll(inked).toBeGreaterThan(2000);
 
     // Double banana labels are drawn.
     await expect(page.getByRole('button', { name: /^Fp1-F7/ })).toBeVisible();
