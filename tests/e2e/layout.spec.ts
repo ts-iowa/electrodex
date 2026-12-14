@@ -11,7 +11,7 @@ const panel = (page: import('@playwright/test').Page, name: string) => page.getB
 
 async function viewItem(page: import('@playwright/test').Page, role: 'menuitemradio' | 'menuitemcheckbox' | 'menuitem', name: string) {
   await page.getByRole('menuitem', { name: 'View' }).click();
-  await page.getByRole(role, { name }).click();
+  await page.getByRole(role, { name, exact: true }).click();
 }
 
 test.describe('Reading Station layout', () => {

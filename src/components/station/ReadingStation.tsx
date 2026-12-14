@@ -7,10 +7,11 @@ import { SCENARIOS } from '../../engine/scenarios';
 import { measure, MIN_FREQ_SECONDS } from '../../engine/measure';
 import { STATE_LABELS, type State } from '../../engine/timeline';
 import HeadMap from './HeadMap';
+import { montageOverlay } from './montage-map';
 import Menubar, { type Menu } from './Menubar';
 import { iconRects } from '../../lib/pixel-icons';
 import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/display';
-import { regionVar, relabel, type LabelStyle } from './regions';
+import { electrodeName, regionVar, relabel, type LabelStyle } from './regions';
 import Spectrogram from './Spectrogram';
 import JumpBar, { type JumpEvent } from './JumpBar';
 import DockPanel, { type PanelAction } from './DockPanel';
@@ -65,6 +66,8 @@ interface Settings {
   fineGrid: boolean;
   /** Horizontal amplitude lines every 5 mm (off by default). */
   ampGrid: boolean;
+  /** Draw the montage's derivations and references on the head map. */
+  mapMontage: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -81,6 +84,7 @@ const DEFAULTS: Settings = {
   field: true,
   fineGrid: false,
   ampGrid: false,
+  mapMontage: true,
 };
 
 const STORE = 'electrodex:station';
@@ -92,7 +96,7 @@ function loadSettings(): { s: Settings; t: number } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
     // Version 1 saved the old 10 s timebase default; keep the rest of those preferences.
-    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid', 'paperMode', 'speed'];
+    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid', 'paperMode', 'speed', 'mapMontage'];
     if (saved.v === STORE_VERSION) keys.push('timebase');
     s = { ...s, ...pick(saved, keys) };
     if (saved.filters) s.filters = { ...s.filters, ...saved.filters };
@@ -495,9 +499,13 @@ export default function ReadingStation() {
     setAnnounce(on ? 'Add event: click the tracing where it is' : 'Add event cancelled');
   };
 
+  // The montage just chosen, so a second M pressed before the redraw steps on from it.
+  const montageNow = useRef(s.montage);
+  montageNow.current = s.montage;
   const cycleMontage = (dir: 1 | -1) => {
-    const i = MONTAGES.findIndex((m) => m.id === s.montage);
+    const i = MONTAGES.findIndex((m) => m.id === montageNow.current);
     const m = MONTAGES[(i + dir + MONTAGES.length) % MONTAGES.length];
+    montageNow.current = m.id;
     setPinnedRow(null);
     update({ montage: m.id }, `Montage: ${m.label}`);
   };
@@ -748,6 +756,27 @@ export default function ReadingStation() {
   const hiChannel = activeRow !== null ? channels[activeRow] : null;
   const mapIn1 = hiChannel?.input1 ?? (hoverElectrode ? [hoverElectrode] : []);
   const mapIn2 = hiChannel?.input2 ?? [];
+  const mapChannel = hiChannel && hiChannel.input1.length > 0 ? hiChannel : null;
+  const mapOverlay = useMemo(() => montageOverlay(channels), [channels]);
+  const mapCaption: [string, string] = mapChannel
+    ? [
+        relabel(mapChannel.label, s.labels),
+        `${mapChannel.input1.map((e) => electrodeName(e, s.labels)).join(', ')} − ${describeInput2(mapChannel.input2, s.labels)}`,
+      ]
+    : [
+        montage.label,
+        hoverElectrode
+          ? electrodeName(hoverElectrode, s.labels)
+          : !s.mapMontage
+            ? ''
+            : mapOverlay.refs.size
+              ? `Reference ${[...mapOverlay.refs].map((e) => electrodeName(e, s.labels)).join(', ')} (ringed)`
+              : mapOverlay.computed
+                ? channels.some((c) => c.input2.length > 6)
+                  ? 'Reference: average of all'
+                  : "Reference: neighbours' mean"
+                : 'One line per channel',
+      ];
   const scaleBarUv = s.sensitivity * 7; // 7 mm bar
 
   const newExample = () => (update({ seed: Math.floor(Math.random() * 1e6) }, 'New example generated'), setAnchor(0));
@@ -870,6 +899,7 @@ export default function ReadingStation() {
           items: [
             { kind: 'check', label: 'Reveal ground truth', shortcut: 'R', checked: s.reveal, onSelect: () => update({ reveal: !s.reveal }) },
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
+            { kind: 'check', label: 'Montage on head map', checked: s.mapMontage, onSelect: () => update({ mapMontage: !s.mapMontage }) },
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
             { kind: 'check', label: 'Add event (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
             { kind: 'action', label: 'Previous event', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
@@ -972,7 +1002,25 @@ export default function ReadingStation() {
                 labelStyle={s.labels}
                 onElectrode={setHoverElectrode}
                 activeElectrode={hoverElectrode}
+                montage={s.mapMontage ? channels : null}
+                activeChannel={mapChannel}
               />
+            </div>
+            <div class="headmap-caption">
+              <span class="mono" data-testid="headmap-caption">
+                <b>{mapCaption[0]}</b>
+                {mapCaption[1] && <br />}
+                {mapCaption[1]}
+              </span>
+              <button
+                type="button"
+                class="btn tb"
+                aria-pressed={s.mapMontage}
+                onClick={() => update({ mapMontage: !s.mapMontage })}
+                title="Draw the montage on the head map"
+              >
+                Montage
+              </button>
             </div>
             {s.field && (
               <div class="legend" aria-hidden={!field}>
@@ -1544,4 +1592,11 @@ function StationIcon() {
       ))}
     </svg>
   );
+}
+
+/** Input 2 of a channel in words: one electrode, the two ears, or a computed reference. */
+function describeInput2(input2: string[], labels: LabelStyle): string {
+  const names = input2.map((e) => electrodeName(e, labels));
+  if (input2.length > 6) return `average of all ${input2.length}`;
+  return input2.length > 1 ? `mean of ${names.join(', ')}` : names[0];
 }

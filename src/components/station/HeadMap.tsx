@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { ELECTRODES, projectToHeadMap } from '../../engine/electrodes';
+import { MAX_LINKS, montageOverlay, type MapChannel } from './montage-map';
 import { cssVar, electrodeName, regionVar, type LabelStyle } from './regions';
 
 const SIZE = 240;
@@ -14,6 +15,16 @@ function pos(name: string) {
   return { x: C + p.x, y: C + p.y + 4 };
 }
 
+/** Line from electrode a to b, stopping at the edge of each electrode's circle. */
+function segment(a: string, b: string, inset = 12) {
+  const p = pos(a);
+  const q = pos(b);
+  const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  const ux = (q.x - p.x) / d;
+  const uy = (q.y - p.y) / d;
+  return { x1: p.x + ux * inset, y1: p.y + uy * inset, x2: q.x - ux * inset, y2: q.y - uy * inset };
+}
+
 interface Props {
   /** Electrodes at input 1 / input 2 of the highlighted channel. */
   input1: string[];
@@ -25,10 +36,20 @@ interface Props {
   labelStyle: LabelStyle;
   onElectrode?: (name: string | null) => void;
   activeElectrode?: string | null;
+  /** The current montage's channels, to draw on the head; null hides the overlay. */
+  montage?: MapChannel[] | null;
+  /** The channel under the pointer (or pinned) on the tracing. */
+  activeChannel?: MapChannel | null;
 }
 
-export default function HeadMap({ input1, input2, field, fieldScale, labelStyle, onElectrode, activeElectrode }: Props) {
+export default function HeadMap({ input1, input2, field, fieldScale, labelStyle, onElectrode, activeElectrode, montage, activeChannel }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const overlay = useMemo(() => (montage ? montageOverlay(montage) : null), [montage]);
+  // The highlighted channel's own derivation: input 1 to each input-2 electrode.
+  const activeLinks =
+    activeChannel && activeChannel.input1.length > 0 && activeChannel.input2.length <= MAX_LINKS
+      ? activeChannel.input1.flatMap((a) => activeChannel.input2.map((b) => [a, b] as [string, string]))
+      : [];
 
   useEffect(() => {
     const cv = canvas.current;
@@ -91,17 +112,38 @@ export default function HeadMap({ input1, input2, field, fieldScale, labelStyle,
           <line x1={C} y1={C - RIM + 2} x2={C} y2={C + RIM + 6} class="headmap__axis" />
           <line x1={C - RIM - 2} y1={C + 4} x2={C + RIM + 2} y2={C + 4} class="headmap__axis" />
         </g>
+        {overlay && (
+          <g class="headmap__montage" data-testid="headmap-montage" aria-hidden="true">
+            {overlay.links.map(([a, b]) => (
+              <line key={`${a}|${b}`} {...segment(a, b)} />
+            ))}
+          </g>
+        )}
+        {activeLinks.length > 0 && (
+          <g class="headmap__derivation" data-testid="headmap-derivation" aria-hidden="true">
+            <defs>
+              <marker id="headmap-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 8 4 L 0 8 z" />
+              </marker>
+            </defs>
+            {activeLinks.map(([a, b]) => (
+              <line key={`${a}>${b}`} {...segment(a, b, 13)} marker-end="url(#headmap-arrow)" />
+            ))}
+          </g>
+        )}
         {ELECTRODES.map((e) => {
           const p = pos(e.name);
           const color = `var(${regionVar(e.name)})`;
           const isIn1 = in1.has(e.name);
           const isIn2 = in2.has(e.name);
           const active = activeElectrode === e.name;
+          const isRef = !!overlay?.refs.has(e.name);
+          const unused = !!overlay && !overlay.computed && !overlay.used.has(e.name) && !isIn1 && !isIn2;
           const label = electrodeName(e.name, labelStyle);
           return (
             <g
               key={e.name}
-              class={`headmap__el${isIn1 ? ' is-in1' : ''}${isIn2 ? ' is-in2' : ''}${active ? ' is-active' : ''}`}
+              class={`headmap__el${isIn1 ? ' is-in1' : ''}${isIn2 ? ' is-in2' : ''}${active ? ' is-active' : ''}${isRef ? ' is-ref' : ''}${unused ? ' is-unused' : ''}`}
               transform={`translate(${p.x} ${p.y})`}
               onPointerEnter={() => onElectrode?.(e.name)}
               onPointerLeave={() => onElectrode?.(null)}

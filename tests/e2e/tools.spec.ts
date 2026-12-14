@@ -219,4 +219,37 @@ test.describe('Reading Station tools', () => {
     await expect(page.getByTestId('page-position')).toContainText('3/');
     await expect(recording).toHaveValue('awake-reactivity');
   });
+
+  test('the head map shows the montage and the hovered channel\'s electrodes', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    const caption = page.getByTestId('headmap-caption');
+    await expect(caption).toContainText('Longitudinal bipolar');
+    await expect(page.getByTestId('headmap-montage').locator('line')).toHaveCount(18);
+
+    // Hovering a channel draws its derivation and names its inputs.
+    const c = (await page.getByTestId('eeg-canvas').boundingBox())!;
+    await page.mouse.move(c.x + c.width / 2, await rowY(page, 'P3-O1'));
+    await expect(caption).toContainText('P3-O1');
+    await expect(caption).toContainText('P3 − O1');
+    await expect(page.getByTestId('headmap-derivation').locator('line')).toHaveCount(1);
+    await expect(page.locator('.headmap__el.is-in1 text')).toHaveText('P3');
+    await expect(page.locator('.headmap__el.is-in2 text')).toHaveText('O1');
+
+    // Referential montages ring the reference rather than drawing lines to it.
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height + 200);
+    await page.keyboard.press('m');
+    await page.keyboard.press('m');
+    await expect(caption).toContainText('Reference A1, A2 (ringed)');
+    await expect(page.locator('.headmap__el.is-ref')).toHaveCount(2);
+
+    // The overlay can be turned off, and stays off.
+    const toggle = page.getByRole('button', { name: 'Montage', exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('headmap-montage')).toHaveCount(0);
+    await expect(page.locator('.headmap__el.is-ref')).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Montage', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  });
 });
