@@ -24,7 +24,7 @@ self.onmessage = (ev: MessageEvent<Msg>) => {
       const spectrogram = computeSpectrogram(current);
       self.postMessage(
         { type: 'generated', id: msg.id, recording: { ...meta, spectrogram } },
-        { transfer: [spectrogram.left.buffer, spectrogram.right.buffer] },
+        { transfer: [spectrogram.left.buffer, spectrogram.right.buffer, spectrogram.both.buffer] },
       );
     } else if (msg.type === 'derive') {
       if (!current) throw new Error('No recording loaded');

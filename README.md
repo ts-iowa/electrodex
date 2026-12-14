@@ -17,7 +17,10 @@ timebase, and page through, as you would at a real EEG reading station.
 - **Reading Station**: canvas viewer for 19-channel 10-20 data with six montages (double banana,
   transverse, ipsilateral ear, Cz, average, Laplacian), sensitivity, 10/15/20/30 s pages, LFF/HFF/notch
   filters in a Web Worker, keyboard shortcuts, a synchronized 10-20 head map with a voltage field at the
-  cursor, a reveal overlay and a sleep-stage overview. Pages can be shared by URL.
+  cursor, a reveal overlay, the page date and time, and an FFT spectrogram of the whole recording
+  (both hemispheres merged, or left and right). Panels can be moved, closed and reopened by dragging,
+  title-bar buttons or the View menu, with built-in layouts and a saved "My layout". Pages can be
+  shared by URL.
 - **Synthetic signal engine**: seeded and deterministic; normal awake adult background (PDR with
   reactivity, anterior-posterior gradient, beta, 1/f noise) and sleep (vertex waves, spindles,
   K-complexes, POSTS), with a pattern-generator interface ready for the Phase 1 variants.

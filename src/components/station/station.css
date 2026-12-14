@@ -40,7 +40,10 @@
   position: absolute;
   top: 100%;
   left: 0;
+  z-index: 20;
   min-width: 230px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
   padding: 3px;
   background: var(--face);
   box-shadow: var(--raised), 2px 2px 0 rgba(0, 0, 0, 0.35);
@@ -378,18 +381,128 @@
   white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- side panel */
-.station__rail {
+/* ---------------------------------------------------------------- docked panels */
+/* Panels dock in a rail left or right of the tracing (head map, cursor readout) or in a strip
+   above or below it (FFT spectrogram). See layout.ts. */
+.dock {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 10px 2px 2px;
-  overflow-y: auto;
+  gap: 6px;
+  min-width: 0;
   min-height: 0;
 }
 
-.station__rail .group {
-  padding: 14px 8px 8px;
+.station__rail {
+  overflow-y: auto;
+}
+
+.dock--top {
+  margin-bottom: 4px;
+}
+
+.dock--bottom {
+  margin-top: 4px;
+}
+
+/* While a panel is dragged, the docks it fits become drop zones. */
+.dock.is-zone {
+  min-height: 64px;
+  outline: 2px dashed var(--mark);
+  outline-offset: -2px;
+  background: var(--mark-soft);
+}
+
+.dock__hint {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  color: var(--mark);
+  font: 12px / 1 var(--font-mono);
+  pointer-events: none;
+}
+
+.panel {
+  min-width: 0;
+  background: var(--face);
+  box-shadow: var(--etched);
+}
+
+.panel__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 3px 0 4px;
+  background: var(--face-2);
+  border-bottom: 1px solid var(--lo);
+  cursor: grab;
+  user-select: none;
+}
+
+.panel__bar:active {
+  cursor: grabbing;
+}
+
+/* Gripper: a column of raised dots. */
+.panel__grip {
+  width: 6px;
+  height: 12px;
+  background: radial-gradient(circle at 1px 1px, var(--hi) 1px, transparent 1.2px) 0 0 / 3px 3px,
+    radial-gradient(circle at 2px 2px, var(--lo) 1px, transparent 1.2px) 0 0 / 3px 3px;
+}
+
+.panel__title {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font: 700 12px / 1 var(--font-ui);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.panel__btns {
+  display: flex;
+  gap: 2px;
+}
+
+.panel__btn {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+  color: var(--ink);
+  font: 10px / 1 var(--font-ui);
+  cursor: pointer;
+}
+
+.panel__btn[data-act='up'],
+.panel__btn[data-act='down'] {
+  font-size: 8px;
+}
+
+.panel__btn:active:not(:disabled) {
+  box-shadow: var(--pressed);
+}
+
+.panel__btn:disabled {
+  color: var(--ink-off);
+  cursor: default;
+}
+
+.panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+}
+
+.panel--spectrogram .panel__body {
+  padding: 4px;
 }
 
 .headmap-well {
@@ -515,9 +628,21 @@
 /* ---------------------------------------------------------------- FFT spectrogram */
 .spectro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  grid-template-columns: minmax(0, 1fr) calc(var(--rail-w) - 12px);
   gap: 4px;
-  margin-top: 4px;
+}
+
+.spectro__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.spectro__mode {
+  min-height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
 }
 
 .spectro__frame {
@@ -604,6 +729,7 @@
 .spectro__scale {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
 }
 
@@ -701,7 +827,7 @@
 /* ---------------------------------------------------------------- narrow screens (lite) */
 @media (max-width: 980px) {
   .station__body {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   .station__rail {
     display: none;

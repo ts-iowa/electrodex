@@ -49,6 +49,12 @@ describe('spectrogram', () => {
     expect(f).toBeLessThanOrEqual(12);
     expect(peakHz(spec, spec.right, 1, 14)).toBeCloseTo(f, 0);
     expect(spec.hi).toBeGreaterThan(spec.lo);
+    // The merged view lies between the two hemispheres and has the same alpha peak.
+    for (let i = 0; i < spec.both.length; i += 97) {
+      expect(spec.both[i]).toBeGreaterThanOrEqual(Math.min(spec.left[i], spec.right[i]) - 1e-3);
+      expect(spec.both[i]).toBeLessThanOrEqual(Math.max(spec.left[i], spec.right[i]) + 1e-3);
+    }
+    expect(peakHz(spec, spec.both, 1, 14)).toBeCloseTo(f, 0);
   });
 
   it('has more delta power in N3 than in wakefulness', () => {

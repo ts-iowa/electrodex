@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Spectrogram as Spec } from '../../engine/spectrogram';
 import { turbo } from '../../engine/spectrogram';
 import { clockAt, fmtClock } from '../../lib/clock';
+import type { FftMode } from './layout';
 import { cssVar } from './regions';
 
 /** Height of each hemisphere's band, the gap between them, and the time axis (CSS px). */
 const ROW_H = 38;
 const GAP = 3;
 const AXIS_H = 15;
-const HEIGHT = 2 * ROW_H + GAP + AXIS_H;
+const BAND_H = 2 * ROW_H + GAP;
+const HEIGHT = BAND_H + AXIS_H;
 
 interface Props {
   spec: Spec | null;
@@ -18,6 +20,9 @@ interface Props {
   seconds: number;
   clockStart: number;
   themeTick: number;
+  /** One merged row (both hemispheres) or separate left and right rows. */
+  mode: FftMode;
+  onMode: (m: FftMode) => void;
   onSeek: (t: number) => void;
 }
 
@@ -25,7 +30,7 @@ interface Hover {
   t: number;
   f: number;
   db: number;
-  side: 'Left' | 'Right';
+  side: 'Both' | 'Left' | 'Right';
 }
 
 /** Colour image (cols × bins) of one hemisphere: low frequencies at the bottom. */
@@ -50,7 +55,7 @@ function toImage(spec: Spec, side: Float32Array): HTMLCanvasElement {
   return c;
 }
 
-export default function Spectrogram({ spec, duration, t0, seconds, clockStart, themeTick, onSeek }: Props) {
+export default function Spectrogram({ spec, duration, t0, seconds, clockStart, themeTick, mode, onMode, onSeek }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -64,7 +69,10 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     return () => ro.disconnect();
   }, []);
 
-  const images = useMemo(() => (spec ? { left: toImage(spec, spec.left), right: toImage(spec, spec.right) } : null), [spec]);
+  const images = useMemo(
+    () => (spec ? { left: toImage(spec, spec.left), right: toImage(spec, spec.right), both: toImage(spec, spec.both) } : null),
+    [spec],
+  );
 
   useEffect(() => {
     const cv = canvas.current;
@@ -82,13 +90,16 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     const iw = (covered / duration) * w;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(images.left, 0, 0, iw, ROW_H);
-    ctx.drawImage(images.right, 0, ROW_H + GAP, iw, ROW_H);
+    if (mode === 'merged') ctx.drawImage(images.both, 0, 0, iw, BAND_H);
+    else {
+      ctx.drawImage(images.left, 0, 0, iw, ROW_H);
+      ctx.drawImage(images.right, 0, ROW_H + GAP, iw, ROW_H);
+    }
 
     // Current page: a white-and-black outline that shows on every colour.
     const x0 = Math.round((t0 / duration) * w);
     const x1 = Math.max(x0 + 3, Math.round(((t0 + seconds) / duration) * w));
-    const bandH = 2 * ROW_H + GAP;
+    const bandH = BAND_H;
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#ffffff';
     ctx.strokeRect(x0 + 1.5, 1.5, x1 - x0 - 3, bandH - 3);
@@ -117,7 +128,7 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
       ctx.fillText(label, Math.min(Math.max(2, x - tw / 2), w - tw - 2), axisY + AXIS_H / 2 + 2);
     }
     ctx.stroke();
-  }, [spec, images, width, duration, t0, seconds, clockStart, themeTick]);
+  }, [spec, images, width, duration, t0, seconds, clockStart, themeTick, mode]);
 
   const locate = (e: PointerEvent): Hover | null => {
     if (!spec || !width) return null;
@@ -125,13 +136,18 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
     const t = Math.min(duration, Math.max(0, (x / r.width) * duration));
-    const inLeft = y < ROW_H;
-    const inRight = y >= ROW_H + GAP && y < 2 * ROW_H + GAP;
-    if (!inLeft && !inRight) return null;
-    const yy = inLeft ? y : y - ROW_H - GAP;
     const bins = spec.freqs.length;
-    const k = Math.min(bins - 1, Math.max(0, Math.floor((1 - yy / ROW_H) * bins)));
     const col = Math.min(spec.cols - 1, Math.floor(t / spec.step));
+    const bin = (yy: number, h: number) => Math.min(bins - 1, Math.max(0, Math.floor((1 - yy / h) * bins)));
+    if (mode === 'merged') {
+      if (y < 0 || y >= BAND_H) return null;
+      const k = bin(y, BAND_H);
+      return { t, f: spec.freqs[k], db: spec.both[col * bins + k], side: 'Both' };
+    }
+    const inLeft = y < ROW_H;
+    const inRight = y >= ROW_H + GAP && y < BAND_H;
+    if (!inLeft && !inRight) return null;
+    const k = bin(inLeft ? y : y - ROW_H - GAP, ROW_H);
     const side = inLeft ? spec.left : spec.right;
     return { t, f: spec.freqs[k], db: side[col * bins + k], side: inLeft ? 'Left' : 'Right' };
   };
@@ -155,8 +171,8 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     <div class="spectro">
       <div class="spectro__frame">
         <div class="spectro__axis mono" aria-hidden="true">
-          {(['Left', 'Right'] as const).map((side) => (
-            <div class="spectro__row" style={{ height: `${ROW_H}px` }}>
+          {(mode === 'merged' ? (['Both'] as const) : (['Left', 'Right'] as const)).map((side) => (
+            <div class="spectro__row" style={{ height: `${mode === 'merged' ? BAND_H : ROW_H}px` }}>
               <span class="spectro__side">{side}</span>
               <span class="spectro__hz spectro__hz--top">{Math.round(fmax)}</span>
               <span class="spectro__hz spectro__hz--bottom">{Math.round(fmin)}</span>
@@ -183,13 +199,18 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
             ref={canvas}
             role="img"
             data-testid="spectrogram"
-            aria-label={`FFT spectrogram of the whole recording, left and right hemispheres, ${Math.round(fmin)} to ${Math.round(fmax)} Hz, colour coded from low power (dark blue) to high power (red). The current page is outlined. Click to go to a time.`}
+            aria-label={`FFT spectrogram of the whole recording, ${mode === 'merged' ? 'both hemispheres merged' : 'left and right hemispheres'}, ${Math.round(fmin)} to ${Math.round(fmax)} Hz, colour coded from low power (dark blue) to high power (red). The current page is outlined. Click to go to a time.`}
             style={{ width: `${width}px`, height: `${HEIGHT}px` }}
           />
         </div>
       </div>
       <div class="spectro__key">
-        <div class="spectro__title">FFT spectrogram</div>
+        <div class="spectro__head">
+          <span class="spectro__title">{mode === 'merged' ? 'Both hemispheres' : 'Left and right'}</span>
+          <button type="button" class="btn spectro__mode" onClick={() => onMode(mode === 'merged' ? 'split' : 'merged')}>
+            {mode === 'merged' ? 'Split L/R' : 'Merge'}
+          </button>
+        </div>
         <div class="spectro__bar" style={{ background: gradient }} aria-hidden="true" />
         <div class="spectro__scale mono">
           <span>{spec ? `${spec.lo.toFixed(0)}` : '--'}</span>
