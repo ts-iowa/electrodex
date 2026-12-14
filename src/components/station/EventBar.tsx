@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JumpEvent } from './JumpBar';
+import { MARK_COLORS, markColorName, markColorStyle, type MarkColor } from './markColors';
 
 /**
  * Event bar: a strip under the time ruler with one chip per mark on the page.
@@ -8,6 +9,7 @@ import type { JumpEvent } from './JumpBar';
  *   - Drag a chip: move the mark (within the page).
  *   - × on a chip, Delete/Backspace on a focused chip, or right-click → Delete: delete it.
  *   - ← / → on a focused chip: nudge it by 0.1 s (Shift: 1 s).
+ *   - Colour: in the editor or the right-click menu.
  */
 
 type Mark = JumpEvent;
@@ -33,6 +35,7 @@ interface Props {
   onMove: (id: string, t: number) => void;
   onEdit: (id: string, patch: Partial<Pick<Mark, 'label' | 'note'>>) => void;
   onDelete: (id: string) => void;
+  onColor: (id: string, color: MarkColor) => void;
 }
 
 const DRAG_PX = 4;
@@ -92,13 +95,13 @@ export default function EventBar(p: Props) {
             <div
               key={m.id}
               class={`evchip${sel ? ' is-selected' : ''}${drag?.id === m.id && drag.moved ? ' is-dragging' : ''}`}
-              style={{ left: `${Math.min(x, width - 22)}px`, maxWidth: `${w}px` }}
+              style={{ left: `${Math.min(x, width - 22)}px`, maxWidth: `${w}px`, ...markColorStyle(m.color) }}
               data-testid="event-chip"
             >
               <button
                 type="button"
                 class="evchip__main"
-                aria-label={`${name} at ${p.clockOf(m.t)}${m.note ? `: ${m.note}` : ''}. Enter to edit, Delete to remove, arrows to move.`}
+                aria-label={`${name} at ${p.clockOf(m.t)}${m.color && m.color !== 'violet' ? ` (${markColorName(m.color)})` : ''}${m.note ? `: ${m.note}` : ''}. Enter to edit, Delete to remove, arrows to move.`}
                 aria-pressed={sel}
                 title={`${name} · ${p.clockOf(m.t)}${m.note ? `\n${m.note}` : ''}\nClick to edit · drag to move · right-click for more`}
                 onPointerDown={(e) => {
@@ -177,6 +180,23 @@ export default function EventBar(p: Props) {
           <button type="button" role="menuitem" onClick={() => (p.onSelect(menu.id, true), setMenu(null))}>
             Edit name and comment…
           </button>
+          <div class="evmenu__colors" role="group" aria-label="Colour">
+            {MARK_COLORS.map((c) => {
+              const cur = (marks.find((m) => m.id === menu.id)?.color ?? 'violet') === c.id;
+              return (
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={cur}
+                  class={`mkswatch${cur ? ' is-on' : ''}`}
+                  style={markColorStyle(c.id, true)}
+                  aria-label={c.name}
+                  title={c.name}
+                  onClick={() => (p.onColor(menu.id, c.id), setMenu(null))}
+                />
+              );
+            })}
+          </div>
           <button type="button" role="menuitem" onClick={() => (p.onDelete(menu.id), setMenu(null))}>
             Delete mark
           </button>
@@ -195,6 +215,7 @@ export default function EventBar(p: Props) {
           onEdit={(patch) => p.onEdit(editingMark.id, patch)}
           onNudge={(dt) => p.onMove(editingMark.id, Math.min(t0 + seconds - 0.01, Math.max(t0, editingMark.t + dt)))}
           onDelete={() => p.onDelete(editingMark.id)}
+          onColor={(c) => p.onColor(editingMark.id, c)}
           onClose={() => p.onSelect(editingMark.id, false)}
         />
       )}
@@ -212,6 +233,7 @@ function MarkEditor(props: {
   onEdit: (patch: Partial<Pick<Mark, 'label' | 'note'>>) => void;
   onNudge: (dt: number) => void;
   onDelete: () => void;
+  onColor: (c: MarkColor) => void;
   onClose: () => void;
 }) {
   const { mark } = props;
@@ -221,7 +243,7 @@ function MarkEditor(props: {
       role="dialog"
       aria-label={`Edit ${mark.label || 'mark'}`}
       data-testid="mark-editor"
-      style={{ left: `${props.left}px`, top: `${props.top}px`, width: `${EDITOR_W}px` }}
+      style={{ left: `${props.left}px`, top: `${props.top}px`, width: `${EDITOR_W}px`, ...markColorStyle(mark.color) }}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerMove={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
@@ -262,6 +284,26 @@ function MarkEditor(props: {
             onInput={(e) => props.onEdit({ note: (e.target as HTMLTextAreaElement).value })}
           />
         </label>
+        <div class="evedit__row">
+          <span id={`mkcolor-${mark.id}`}>Colour</span>
+          <span class="evedit__colors" role="radiogroup" aria-labelledby={`mkcolor-${mark.id}`}>
+            {MARK_COLORS.map((c) => {
+              const cur = (mark.color ?? 'violet') === c.id;
+              return (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={cur}
+                  class={`mkswatch${cur ? ' is-on' : ''}`}
+                  style={markColorStyle(c.id, true)}
+                  aria-label={c.name}
+                  title={c.name}
+                  onClick={() => props.onColor(c.id)}
+                />
+              );
+            })}
+          </span>
+        </div>
         <div class="evedit__row">
           <span>Time</span>
           <span class="evedit__time mono">

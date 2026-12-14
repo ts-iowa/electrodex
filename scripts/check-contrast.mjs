@@ -48,6 +48,9 @@ const TRACING = [
   ['trace-highlight', ['viewer-bg']],
   ['trace-mark', ['viewer-bg']],
   ['on-trace-mark', ['trace-mark']],
+  ['trace-event', ['viewer-bg']],
+  ['on-trace-event', ['trace-event']],
+  ...['violet', 'blue', 'teal', 'orange', 'pink', 'slate'].flatMap((c) => [[`evc-${c}`, ['viewer-bg']], [`on-evc-${c}`, [`evc-${c}`]]]),
   ...REGIONS.map((r) => [r, ['viewer-bg']]),
 ];
 

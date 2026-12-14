@@ -1105,11 +1105,10 @@
   align-items: center;
   gap: 4px;
   padding: 1px 2px;
-  border-left: 3px solid transparent;
+  border-left: 3px solid var(--trace-event);
 }
 
 .events__item.is-here {
-  border-left-color: var(--trace-event);
   background: var(--trace-event-soft);
 }
 
@@ -1241,6 +1240,53 @@
 .evmenu button:focus-visible {
   background: var(--trace-event);
   color: var(--on-trace-event);
+}
+
+/* Colour swatches (editor and right-click menu); each recolours --trace-event for itself. */
+.evedit__colors,
+.evmenu__colors {
+  display: flex;
+  gap: 5px;
+}
+
+.evmenu__colors {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.mkswatch,
+.evmenu .mkswatch {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--ink-2);
+  background: var(--trace-event);
+  color: var(--on-trace-event);
+  cursor: pointer;
+}
+
+.evmenu .mkswatch:hover,
+.evmenu .mkswatch:focus-visible,
+.mkswatch:hover,
+.mkswatch:focus-visible {
+  background: var(--trace-event);
+  outline: 2px solid var(--ink-2);
+  outline-offset: 1px;
+}
+
+.mkswatch.is-on {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.mkswatch.is-on::after {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: bold 11px/1 var(--font-ui);
 }
 
 /* Editor of the selected mark, under its chip. */

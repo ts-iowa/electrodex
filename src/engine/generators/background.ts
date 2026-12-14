@@ -1,5 +1,5 @@
 import { combineFields, gaussianField, headPoints, uniformField } from '../fields';
-import { ELECTRODES, RECORDED } from '../electrodes';
+import { ELECTRODES, RECORDED, angleBetween, sphericalToVector } from '../electrodes';
 import { band, pink, shapedNoise, shapedNoisePair, slowEnvelope } from '../noise';
 import type { PatternGenerator } from '../types';
 import { phaseFromFrequency } from './shapes';
@@ -75,6 +75,23 @@ export const backgroundNoise: PatternGenerator<BackgroundNoiseParams> = {
     }
   },
 };
+
+/** Catmull-Rom upsampling by an integer factor, to length n. */
+function upsample(x: Float32Array, factor: number, n: number): Float32Array {
+  const out = new Float32Array(n);
+  const last = x.length - 1;
+  for (let i = 0; i < n; i++) {
+    const pos = i / factor;
+    const k = Math.floor(pos);
+    const t = pos - k;
+    const p0 = x[Math.max(0, k - 1)];
+    const p1 = x[Math.min(last, k)];
+    const p2 = x[Math.min(last, k + 1)];
+    const p3 = x[Math.min(last, k + 2)];
+    out[i] = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  }
+  return out;
+}
 
 function scale(a: Float32Array, k: number): Float32Array {
   for (let i = 0; i < a.length; i++) a[i] *= k;
@@ -260,7 +277,38 @@ export interface BandParams {
   width: number;
   /** Extra widespread (diffuse) component, relative to the regional one. */
   diffuse: number;
+  /**
+   * Patchy component: RMS (relative to `rms`) of activity from many small, independent sources
+   * spread over the whole scalp, temporal and occipital regions included. A broad field cancels
+   * in bipolar derivations; this is what puts the activity in every channel of a bipolar chain.
+   * 0 for none.
+   */
+  patchy?: number;
+  /** How much stronger the patchy sources are at the front of the head than at the back (0 = even). */
+  patchyFront?: number;
 }
+
+const PATCHES = headPoints(26, 118);
+const PATCH_WIDTH = 26;
+/**
+ * The patches share PATCH_SIGNALS noise signals (to keep synthesis quick); each signal drives
+ * patches far apart on the head, so neighbouring patches are always independent.
+ */
+const PATCH_SIGNALS = 12;
+const PATCH_SIGNAL: number[] = (() => {
+  const v = PATCHES.map((pt) => sphericalToVector(pt.polar, pt.azimuth));
+  const owners: number[][] = Array.from({ length: PATCH_SIGNALS }, () => []);
+  return v.map((pv, j) => {
+    let best = 0;
+    let bestD = -1;
+    owners.forEach((o, sIdx) => {
+      const d = o.length ? Math.min(...o.map((k) => angleBetween(pv, v[k]))) : Infinity;
+      if (d > bestD) (best = sIdx), (bestD = d);
+    });
+    owners[best].push(j);
+    return best;
+  });
+})();
 
 function bandGenerator(
   id: string,
@@ -292,6 +340,36 @@ function bandGenerator(
       ctx.add(gaussianField(p.left, p.width), a);
       ctx.add(gaussianField(p.right, p.width), b);
       if (p.diffuse > 0) ctx.add(combineFields([[gaussianField('Cz', 70), 1], [uniformField(0.15), 1]]), c);
+      if (p.patchy) {
+        // Normalise so the average electrode gets the requested RMS from the patches together.
+        const front = p.patchyFront ?? 0;
+        const weights = PATCHES.map((pt) => 1 + front * Math.cos((pt.azimuth * Math.PI) / 180) * Math.sin((Math.min(pt.polar, 90) * Math.PI) / 180));
+        // One field per noise signal: the sum of the (far-apart) patches it drives.
+        const fields = Array.from({ length: PATCH_SIGNALS }, () => new Float32Array(RECORDED.length));
+        PATCHES.forEach((pt, j) => {
+          const fl = gaussianField(pt, PATCH_WIDTH);
+          const out = fields[PATCH_SIGNAL[j]];
+          for (let e = 0; e < fl.length; e++) out[e] += fl[e] * weights[j];
+        });
+        // Drop the far tails: they are invisible and each electrode costs a pass over the signal.
+        for (const fl of fields) for (let e = 0; e < fl.length; e++) if (fl[e] < 0.04) fl[e] = 0;
+        const power = new Float64Array(RECORDED.length);
+        for (const fl of fields) for (let e = 0; e < fl.length; e++) power[e] += fl[e] ** 2;
+        const k = (p.rms * p.patchy) / Math.sqrt(power.reduce((x, y) => x + y, 0) / power.length);
+        // Slow activity: make the noise at a quarter of the rate and interpolate (much quicker).
+        const down = p.frequency + 2 * p.bandwidth < fs / 16 ? 4 : 1;
+        for (let j = 0; j < PATCH_SIGNALS; j += 2) {
+          const [u, v] = down === 1
+            ? shapedNoisePair(n, fs, rng, shape)
+            : shapedNoisePair(Math.ceil(n / down) + 4, fs / down, rng, shape).map((x) => upsample(x, down, n));
+          for (let i = 0; i < n; i++) {
+            u[i] *= k * g[i];
+            v[i] *= k * g[i];
+          }
+          ctx.add(fields[j], u);
+          ctx.add(fields[j + 1], v);
+        }
+      }
     },
   };
 }
@@ -312,9 +390,9 @@ export const thetaActivity = bandGenerator(
   'Theta activity',
   'Diffuse 4–7 Hz activity: scant when awake, increasing in drowsiness and persisting through NREM sleep, where it rides on the delta.',
   {
-    rms: 8, frequency: 5.5, bandwidth: 1.6,
-    awakeEc: 0.3, awakeEo: 0.25, drowsy: 1.2, n2: 1.6, n3: 1.5,
-    left: 'C3', right: 'C4', width: 34, diffuse: 0.6,
+    rms: 7, frequency: 5.5, bandwidth: 1.6,
+    awakeEc: 0.34, awakeEo: 0.28, drowsy: 1.3, n2: 1.5, n3: 1.5,
+    left: 'C3', right: 'C4', width: 34, diffuse: 0.4, patchy: 0.75,
   },
 );
 
@@ -324,7 +402,7 @@ export const deltaActivity = bandGenerator(
   'Irregular, frontally predominant 0.5–4 Hz delta between the slow waves of NREM sleep (the slow waves themselves come from the slow-waves generator).',
   {
     rms: 15, frequency: 1.2, bandwidth: 1.5,
-    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.35, n3: 1.1,
-    left: 'F3', right: 'F4', width: 34, diffuse: 0.5,
+    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.35, n3: 0.8,
+    left: 'F3', right: 'F4', width: 34, diffuse: 0.4, patchy: 0.6, patchyFront: 0.4,
   },
 );

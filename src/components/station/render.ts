@@ -1,3 +1,4 @@
+import { markColorVar, type MarkColor } from './markColors';
 import type { DerivedChannel } from '../../engine/pipeline';
 import type { Annotation } from '../../engine/types';
 import { clockAt, fmtClock } from '../../lib/clock';
@@ -61,7 +62,7 @@ export interface DrawState {
   /** Draw horizontal amplitude lines every 5 mm. */
   ampGrid?: boolean;
   /** The reader's marks (s), drawn as violet lines with a name tag. */
-  events?: Array<{ id?: string; t: number; label: string }>;
+  events?: Array<{ id?: string; t: number; label: string; color?: MarkColor }>;
   /** The mark under the pointer, or else the selected one: drawn solid and thicker. */
   hoverEvent?: string | null;
 }
@@ -231,22 +232,21 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 
 }
 
-/** Marks: a dashed violet line from the ruler down (under the traces); the hovered one solid. */
-function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ id?: string; t: number }>, pxPerSec: number) {
+/** Marks: a dashed line in the mark's colour from the ruler down (under the traces); the hovered one solid. */
+function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ id?: string; t: number; color?: MarkColor }>, pxPerSec: number) {
   ctx.save();
-  ctx.strokeStyle = cssVar('--trace-event');
   for (const hover of [false, true]) {
-    const some = events.filter((e) => (s.hoverEvent != null && e.id === s.hoverEvent) === hover);
-    if (!some.length) continue;
-    ctx.lineWidth = hover ? 3 : 1.5;
-    ctx.setLineDash(hover ? [] : [6, 4]);
-    ctx.beginPath();
-    for (const e of some) {
+    for (const e of events) {
+      if ((s.hoverEvent != null && e.id === s.hoverEvent) !== hover) continue;
+      ctx.strokeStyle = cssVar(markColorVar(e.color));
+      ctx.lineWidth = hover ? 3 : 1.5;
+      ctx.setLineDash(hover ? [] : [6, 4]);
       const x = Math.round((e.t - s.t0) * pxPerSec) + 0.5;
+      ctx.beginPath();
       ctx.moveTo(x, RULER_H);
       ctx.lineTo(x, L.height);
+      ctx.stroke();
     }
-    ctx.stroke();
   }
   ctx.restore();
 }

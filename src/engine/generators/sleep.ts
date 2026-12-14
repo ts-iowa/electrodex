@@ -464,8 +464,8 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
   kind: 'background',
   defaults: {
     occupancy: { n2: 0.05, n3: 0.92 },
-    amplitudeMin: 90,
-    amplitudeMax: 170,
+    amplitudeMin: 70,
+    amplitudeMax: 135,
     n2Scale: 0.65,
     positiveMin: 0.35,
     positiveMax: 0.9,
@@ -543,9 +543,9 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
       // and then the back) of the head; the two sides a little different.
       const origin = broad
         ? { polar: rng.uniform(40, 75), azimuth: rng.uniform(-30, 30) }
-        : rng.chance(0.12)
-          ? { polar: rng.uniform(40, 85), azimuth: 180 + rng.uniform(-50, 50) }
-          : { polar: rng.uniform(30, 90), azimuth: rng.uniform(-80, 80) };
+        : rng.chance(0.2)
+          ? { polar: rng.uniform(45, 105), azimuth: 180 + rng.uniform(-60, 60) }
+          : { polar: rng.uniform(30, 105), azimuth: rng.uniform(-120, 120) };
       const width = broad ? rng.uniform(48, 65) : rng.uniform(28, 40);
       const left = rng.uniform(0.75, 1);
       const right = rng.uniform(0.75, 1);

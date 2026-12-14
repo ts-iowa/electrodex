@@ -157,6 +157,25 @@
   --trace-event: #6a1fb0;
   --trace-event-soft: rgba(106, 31, 176, 0.14);
   --on-trace-event: #ffffff;
+  /* Colours a mark can have (markColors.ts); violet is --trace-event */
+  --evc-violet: #6a1fb0;
+  --evc-violet-soft: rgba(106, 31, 176, 0.14);
+  --on-evc-violet: #ffffff;
+  --evc-blue: #1f4fbf;
+  --evc-blue-soft: rgba(31, 79, 191, 0.14);
+  --on-evc-blue: #ffffff;
+  --evc-teal: #00676d;
+  --evc-teal-soft: rgba(0, 103, 109, 0.14);
+  --on-evc-teal: #ffffff;
+  --evc-orange: #a14600;
+  --evc-orange-soft: rgba(161, 70, 0, 0.14);
+  --on-evc-orange: #ffffff;
+  --evc-pink: #a8185f;
+  --evc-pink-soft: rgba(168, 24, 95, 0.14);
+  --on-evc-pink: #ffffff;
+  --evc-slate: #4a5260;
+  --evc-slate-soft: rgba(74, 82, 96, 0.14);
+  --on-evc-slate: #ffffff;
 
   --frontal-l: #0b4a86;
   --frontal-r: #2a68a6;
@@ -195,6 +214,24 @@
   --trace-event: #d29bff;
   --trace-event-soft: rgba(210, 155, 255, 0.18);
   --on-trace-event: #16001f;
+  --evc-violet: #d29bff;
+  --evc-violet-soft: rgba(210, 155, 255, 0.18);
+  --on-evc-violet: #16001f;
+  --evc-blue: #84b6ff;
+  --evc-blue-soft: rgba(132, 182, 255, 0.18);
+  --on-evc-blue: #0a0a10;
+  --evc-teal: #5fd6e0;
+  --evc-teal-soft: rgba(95, 214, 224, 0.18);
+  --on-evc-teal: #0a0a10;
+  --evc-orange: #ff9a52;
+  --evc-orange-soft: rgba(255, 154, 82, 0.18);
+  --on-evc-orange: #0a0a10;
+  --evc-pink: #ff8fc7;
+  --evc-pink-soft: rgba(255, 143, 199, 0.18);
+  --on-evc-pink: #0a0a10;
+  --evc-slate: #b4bcc8;
+  --evc-slate-soft: rgba(180, 188, 200, 0.18);
+  --on-evc-slate: #0a0a10;
 
   --frontal-l: #8cc4ff;
   --frontal-r: #5ba2ea;

@@ -1,3 +1,4 @@
+import { markColorStyle, type MarkColor } from './markColors';
 import { useState } from 'preact/hooks';
 import { clockAt, fmtClock } from '../../lib/clock';
 
@@ -13,6 +14,8 @@ export interface JumpEvent {
   label: string;
   /** The reader's comment: what the mark is for. */
   note?: string;
+  /** Its colour (violet when not set). */
+  color?: MarkColor;
 }
 
 interface Props {
@@ -88,7 +91,7 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
             aria-hidden="true"
           />
           {events.map((v) => (
-            <span class={`jump__event${hover?.ev?.id === v.id ? ' is-hover' : ''}${selected === v.id ? ' is-selected' : ''}`} style={{ left: pct(v.t) }} aria-hidden="true" data-testid="jump-event" />
+            <span class={`jump__event${hover?.ev?.id === v.id ? ' is-hover' : ''}${selected === v.id ? ' is-selected' : ''}`} style={{ left: pct(v.t), ...markColorStyle(v.color) }} aria-hidden="true" data-testid="jump-event" />
           ))}
         </div>
       </div>

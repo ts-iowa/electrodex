@@ -74,13 +74,23 @@ about a third carry 3–7 Hz activity (notched and compound waves). Waves follow
 irregular intervals with only brief pauses, in runs that wax and wane, and a second stream of
 smaller local waves overlaps them, so N3 is nearly continuous polymorphic delta. Slow waves are not
 annotated one by one: the stage (N3) is the ground truth. About half are broad and maximal frontally (type I),
-the rest smaller and local (type II; Siclari et al. 2014), and each travels from a mostly
+the rest smaller and local (type II; Siclari et al. 2014), starting anywhere over the head,
+temporal and occipital regions included, and each travels from a mostly
 prefrontal origin at 1.5–5 m/s, so posterior electrodes lag by up to about 0.1 s (Massimini et al.
-2004). In F4-A1 the waves are about 75–200 µV peak to peak and fill well over the AASM's 20 % of
-N3; N2 has a few smaller ones, under 20 %. Between them, irregular 1–3 Hz delta and theta continue:
-theta is a little stronger in N3 than in N2, so it shows riding on and between the delta.
+2004). In F4-A1 the waves are about 75–170 µV peak to peak (measured below 4 Hz, without the theta
+riding on them) and fill well over the AASM's 20 % of N3; N2 has a few smaller ones, under 20 %.
+Between them, irregular 1–3 Hz delta and theta continue, at least as much theta in N3 as in N2.
+
+Delta and theta are diffuse, not just a broad field: a broad field is nearly the same at
+neighbouring electrodes, so it cancels in bipolar derivations and leaves the outer (temporal) and
+occipital channels of the double banana flat. So the theta and the background delta also come from
+26 small, independent patches spread over the whole scalp (`patchy` in the band generators; the
+delta ones a little stronger at the front). In N3 the temporal chains get about two thirds to three
+quarters of the parasagittal chains' theta and delta, and the occipital channels about two thirds
+of the theta and half of the delta (which stays frontally predominant).
 `tests/unit/slow-waves.test.ts` checks the AASM share, the irregularity (wave-to-wave variation and
-no repeating rhythm), the frontal predominance, the front-to-back lag and the theta.
+no repeating rhythm), the frontal predominance, the front-to-back lag, the spread over the double
+banana and the theta.
 
 The PDR generator annotates the rhythm where a reader would measure it: in each 10 s of relaxed
 eyes-closed wakefulness, the 3 s where it is best developed, labelled with its frequency and the

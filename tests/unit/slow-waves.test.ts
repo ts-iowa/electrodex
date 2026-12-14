@@ -33,10 +33,14 @@ const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.
 const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
 const cv = (v: number[]) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2))) / mean(v);
 
-/** Share of the time in 0.5–2 s waves (negative-going zero crossing to the next) ≥ 75 µV p-p in F4-A1. */
+/**
+ * Share of the time in 0.5–2 s waves (negative-going zero crossing to the next) ≥ 75 µV p-p in
+ * F4-A1. The amplitude is the slow wave's own, measured below 4 Hz: theta riding on a wave does
+ * not make it a slow wave.
+ */
 function slowWaveShare(rec: Recording): number {
   const fs = rec.fs;
-  const wide = filt(diff(rec, 'F4', 'A1'), fs, 0.3, 35);
+  const wide = filt(diff(rec, 'F4', 'A1'), fs, 0.3, 4);
   const slow = filt(diff(rec, 'F4', 'A1'), fs, 0.3, 2);
   const zc: number[] = [];
   for (let i = 1; i < slow.length; i++) if (slow[i - 1] >= 0 && slow[i] < 0) zc.push(i);
@@ -51,7 +55,8 @@ function slowWaveShare(rec: Recording): number {
   return covered / (rec.data[0].length / fs);
 }
 
-describe('N3 slow waves', () => {
+// Each test synthesises several 5-minute recordings with every background and sleep generator.
+describe('N3 slow waves', { timeout: 20_000 }, () => {
   it('meet the AASM N3 criterion in N3 but not in N2', () => {
     for (const seed of [1, 2]) {
       expect(slowWaveShare(synthesize(all('n3'), seed))).toBeGreaterThan(0.35);
@@ -135,6 +140,22 @@ describe('N3 slow waves', () => {
   it('are not annotated one by one (the stage is the ground truth)', () => {
     const rec = synthesize(all('n3'), 1);
     expect(rec.annotations.filter((a) => a.pattern === 'slow-wave-sleep' || a.pattern === 'slow-waves')).toHaveLength(0);
+  });
+
+  it('are diffuse: delta and theta in every channel of the double banana', () => {
+    const rec = synthesize(all('n3'), 1);
+    const lb = (lo: number, hi: number, d: string) => {
+      const [a, b] = d.split('-');
+      return rms(filt(diff(rec, a, b), rec.fs, lo, hi));
+    };
+    const inner = ['F3-C3', 'C3-P3', 'F4-C4', 'C4-P4'];
+    const outer = ['Fp1-F7', 'F7-T7', 'T7-P7', 'Fp2-F8', 'F8-T8', 'T8-P8'];
+    const back = ['P7-O1', 'P3-O1', 'P4-O2', 'P8-O2'];
+    for (const [lo, hi, outerMin, backMin] of [[1, 3, 0.6, 0.4], [4, 7, 0.65, 0.55]]) {
+      const ref = mean(inner.map((d) => lb(lo, hi, d)));
+      for (const d of outer) expect(lb(lo, hi, d) / ref, `${d} ${lo}-${hi} Hz`).toBeGreaterThan(outerMin);
+      for (const d of back) expect(lb(lo, hi, d) / ref, `${d} ${lo}-${hi} Hz`).toBeGreaterThan(backMin);
+    }
   });
 
   it('leave theta mixed in: N3 keeps at least the theta of N2', () => {

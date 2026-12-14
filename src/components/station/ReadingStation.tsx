@@ -43,6 +43,7 @@ import {
 } from './layout';
 import { AUX_GAIN, EVENTS_H, PX_PER_MM, RULER_H, STAMP_H, TICKS_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
+import { isMarkColor, markColorName, markColorStyle, type MarkColor } from './markColors';
 
 export const SENSITIVITIES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100];
 export const TIMEBASES = [10, 15, 20, 30];
@@ -140,10 +141,27 @@ function readEvents(key: string, oldKey?: string): ReviewEvent[] {
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((e) => e && typeof e.id === 'string' && Number.isFinite(e.t) && e.t >= 0 && typeof e.label === 'string')
-      .map((e) => ({ id: e.id, t: e.t, label: e.label.slice(0, 80), ...(typeof e.note === 'string' && e.note ? { note: e.note.slice(0, NOTE_MAX) } : {}) }))
+      .map((e) => ({
+        id: e.id,
+        t: e.t,
+        label: e.label.slice(0, 80),
+        ...(typeof e.note === 'string' && e.note ? { note: e.note.slice(0, NOTE_MAX) } : {}),
+        ...(isMarkColor(e.color) && e.color !== 'violet' ? { color: e.color } : {}),
+      }))
       .sort((a, b) => a.t - b.t);
   } catch {
     return [];
+  }
+}
+
+/** The colour new marks get: the last one picked, kept across recordings. */
+const MARK_COLOR_KEY = 'electrodex:mark-color';
+function readMarkColor(): MarkColor {
+  try {
+    const v = localStorage.getItem(MARK_COLOR_KEY);
+    return isMarkColor(v) ? v : 'violet';
+  } catch {
+    return 'violet';
   }
 }
 
@@ -175,6 +193,8 @@ export default function ReadingStation() {
   const [measureMode, setMeasureMode] = useState(false);
   // Mark placing: the next click on the tracing drops a mark there.
   const [markMode, setMarkMode] = useState(false);
+  const [newColor, setNewColor] = useState<MarkColor>('violet');
+  useEffect(() => setNewColor(readMarkColor()), []);
   // Marks of the recording on screen; `key` says which recording they belong to.
   const [ev, setEv] = useState<{ key: string; list: ReviewEvent[] }>({ key: '', list: [] });
   const events = ev.list;
@@ -534,7 +554,7 @@ export default function ReadingStation() {
     while (events.some((x) => x.label === `Mark ${n}`)) n++;
     const label = `Mark ${n}`;
     const at = Math.round(Math.min(duration, Math.max(0, t)) * 100) / 100;
-    commit([...events, { id, t: at, label }], `${label} added at ${clockOf(at)}`, false);
+    commit([...events, { id, t: at, label, ...(newColor !== 'violet' ? { color: newColor } : {}) }], `${label} added at ${clockOf(at)}`, false);
     setMarkMode(false);
     setSelMark(id);
     setEditMark(id);
@@ -568,6 +588,27 @@ export default function ReadingStation() {
           : x,
       ),
     }));
+  /** Recolour a mark (undoable); new marks then get the same colour. */
+  const colorEvent = (id: string, color: MarkColor) => {
+    const e = events.find((x) => x.id === id);
+    if (!e) return;
+    setNewColor(color);
+    try {
+      localStorage.setItem(MARK_COLOR_KEY, color);
+    } catch {
+      /* private mode: just this session */
+    }
+    if ((e.color ?? 'violet') === color) return;
+    commit(
+      events.map((x) => {
+        if (x.id !== id) return x;
+        const { color: _old, ...rest } = x;
+        return color === 'violet' ? rest : { ...rest, color };
+      }),
+      `${e.label || 'Mark'} is now ${markColorName(color).toLowerCase()}`,
+      false,
+    );
+  };
   const renameEvent = (id: string, label: string) => editEvent(id, { label });
   const commentEvent = (id: string, note: string) => editEvent(id, { note });
   const canUndo = hist.key === ev.key && hist.undo.length > 0;
@@ -592,10 +633,13 @@ export default function ReadingStation() {
     if (edit !== undefined) setEditMark(edit ? id : null);
     else if (id !== editMark) setEditMark(null);
   };
-  /** Download the marks as a CSV file (clock time, seconds, name, comment). */
+  /** Download the marks as a CSV file (clock time, seconds, name, comment, colour). */
   const exportEvents = () => {
     const q = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const rows = [['time', 'seconds', 'name', 'comment'].join(','), ...events.map((x) => [clockOf(x.t), x.t.toFixed(2), q(x.label), q(x.note ?? '')].join(','))];
+    const rows = [
+      ['time', 'seconds', 'name', 'comment', 'colour'].join(','),
+      ...events.map((x) => [clockOf(x.t), x.t.toFixed(2), q(x.label), q(x.note ?? ''), markColorName(x.color).toLowerCase()].join(',')),
+    ];
     const url = URL.createObjectURL(new Blob([rows.join('\r\n') + '\r\n'], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
@@ -1235,7 +1279,7 @@ export default function ReadingStation() {
               const here = x.t >= t0 - 1e-6 && x.t < t0 + secs;
               const sel = selMark === x.id;
               return (
-                <li class={`events__item${here ? ' is-here' : ''}${sel ? ' is-selected' : ''}`} key={x.id}>
+                <li class={`events__item${here ? ' is-here' : ''}${sel ? ' is-selected' : ''}`} key={x.id} style={markColorStyle(x.color)}>
                   <button
                     type="button"
                     class="events__time mono"
@@ -1676,6 +1720,7 @@ export default function ReadingStation() {
                 onMove={moveEvent}
                 onEdit={editEvent}
                 onDelete={removeEvent}
+                onColor={colorEvent}
               />
             )}
             {toast && (

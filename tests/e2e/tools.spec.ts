@@ -180,7 +180,20 @@ test.describe('Reading Station tools', () => {
     await expect(editor).toBeVisible();
     await editor.getByLabel('Name').fill('Spike');
     await editor.getByPlaceholder('What is this mark for?').fill('Left temporal? Check the transverse montage');
+    // Colour: the chip, its tick and the next new mark take it; Ctrl+Z puts it back.
+    await page.evaluate(() => localStorage.removeItem('electrodex:mark-color'));
+    await editor.getByRole('radio', { name: 'Teal' }).click();
+    await expect(editor.getByRole('radio', { name: 'Teal' })).toHaveAttribute('aria-checked', 'true');
     await editor.getByRole('button', { name: 'Done' }).click();
+    const bg = (l: ReturnType<Page['locator']>) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const violet = 'rgb(106, 31, 176)';
+    const teal = 'rgb(0, 103, 109)';
+    await expect.poll(() => bg(page.getByTestId('event-chip').first())).toBe(teal);
+    await expect.poll(() => bg(page.getByTestId('jump-event').first())).toBe(teal);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => bg(page.getByTestId('event-chip').first())).toBe(violet);
+    await page.keyboard.press('Control+y');
+    await expect.poll(() => bg(page.getByTestId('event-chip').first())).toBe(teal);
     await expect(editor).toHaveCount(0);
     await expect(chips).toHaveCount(1);
     await expect(chips.first()).toContainText('Spike');
@@ -193,6 +206,11 @@ test.describe('Reading Station tools', () => {
     await page.keyboard.press('Escape');
     await expect(ticks).toHaveCount(3);
     await expect(page.getByTestId('jump-readout')).toContainText('3 marks');
+    await expect.poll(() => bg(chips.nth(1))).toBe(teal);
+    // The right-click menu recolours too.
+    await chips.nth(2).getByRole('button').first().click({ button: 'right' });
+    await page.getByRole('menuitemradio', { name: 'Violet' }).click();
+    await expect.poll(() => bg(chips.nth(2))).toBe(violet);
 
     // Drag a chip to move its mark.
     const c0 = (await chips.first().boundingBox())!;
@@ -271,7 +289,7 @@ test.describe('Reading Station tools', () => {
     const file = await download;
     expect(file.suggestedFilename()).toBe('marks-routine-adult-1020.csv');
     const csv = await (await file.createReadStream())!.toArray();
-    expect(Buffer.concat(csv).toString()).toContain('"Spike","Left temporal? Check the transverse montage"');
+    expect(Buffer.concat(csv).toString()).toContain('"Spike","Left temporal? Check the transverse montage",violet');
 
     // Kept for this recording, with its comment.
     await page.reload();
