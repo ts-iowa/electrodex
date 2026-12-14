@@ -55,9 +55,13 @@ vertex waves.
 
 Vertex waves are maximal at Cz with a broad central field: about half the Cz voltage at C3, C4, Fz
 and Pz and a third at F3, F4, P3 and P4, so they appear in the parasagittal chains and reverse phase
-around Cz. POSTS are low voltage (about 17–35 µV at O1/O2, referential) and sail-shaped: a steep
-leading limb to a pointed positive apex and a longer, concave trailing limb (about 50 ms up and
-150 ms down). `tests/unit/sleep-transients.test.ts` checks both.
+around Cz. POSTS are modest in voltage (about 30–65 µV at O1/O2, referential, and 20–40 µV in the
+parieto-occipital chain) and shaped like a reversed check mark: a surface-positive triangle with
+straight, near-symmetric limbs (about 40–50 ms each) to a pointed apex, whose falling limb runs on
+through the baseline into a small negative trough (up to a sixth of the peak, deepened on screen by
+the 1 Hz low-frequency filter) before a slower return. They are bilaterally synchronous, mildly
+asymmetric in some recordings, and mostly come in short runs of 3–7 at 4–6 Hz (under 2 s); about one
+in five occurrences is a lone transient. `tests/unit/sleep-transients.test.ts` checks both.
 
 The PDR generator annotates the rhythm where a reader would measure it: in each 10 s of relaxed
 eyes-closed wakefulness, the 3 s where it is best developed, labelled with its frequency and the
