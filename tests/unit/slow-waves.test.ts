@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fft } from '../../src/engine/fft';
 import { applyFilters } from '../../src/engine/filters';
 import { NORMAL_BACKGROUND, NORMAL_SLEEP } from '../../src/engine/generators';
 import { synthesize } from '../../src/engine/synth';
@@ -29,6 +30,24 @@ const diff = (rec: Recording, a: string, b: string) => {
   return Float32Array.from(x, (v, i) => v - y[i]);
 };
 const filt = (x: Float32Array, fs: number, lff: number, hff: number) => applyFilters(x, { lff, hff, notch: 0 }, fs);
+/**
+ * RMS of x in [lo, hi) Hz from its spectrum. The display filters are first order, like an EEG
+ * machine's, so "4–7 Hz" through them still lets through much of the delta: use this for bands.
+ */
+function bandRms(x: Float32Array, fs: number, lo: number, hi: number): number {
+  let N = 1;
+  while (N < x.length) N *= 2;
+  const re = new Float64Array(N);
+  const im = new Float64Array(N);
+  re.set(x);
+  fft(re, im);
+  let p = 0;
+  for (let k = 1; k < N / 2; k++) {
+    const f = (k * fs) / N;
+    if (f >= lo && f < hi) p += 2 * (re[k] * re[k] + im[k] * im[k]);
+  }
+  return Math.sqrt(p / N / x.length);
+}
 const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
 const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
 const cv = (v: number[]) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2))) / mean(v);
@@ -146,25 +165,30 @@ describe('N3 slow waves', { timeout: 20_000 }, () => {
     const rec = synthesize(all('n3'), 1);
     const lb = (lo: number, hi: number, d: string) => {
       const [a, b] = d.split('-');
-      return rms(filt(diff(rec, a, b), rec.fs, lo, hi));
+      return bandRms(diff(rec, a, b), rec.fs, lo, hi);
     };
     const inner = ['F3-C3', 'C3-P3', 'F4-C4', 'C4-P4'];
     const outer = ['Fp1-F7', 'F7-T7', 'T7-P7', 'Fp2-F8', 'F8-T8', 'T8-P8'];
     const back = ['P7-O1', 'P3-O1', 'P4-O2', 'P8-O2'];
-    for (const [lo, hi, outerMin, backMin] of [[1, 3, 0.6, 0.4], [4, 7, 0.65, 0.55]]) {
+    for (const [lo, hi, outerMin, backMin] of [[0.5, 3.5, 0.6, 0.4], [4, 7.5, 0.65, 0.55]]) {
       const ref = mean(inner.map((d) => lb(lo, hi, d)));
       for (const d of outer) expect(lb(lo, hi, d) / ref, `${d} ${lo}-${hi} Hz`).toBeGreaterThan(outerMin);
       for (const d of back) expect(lb(lo, hi, d) / ref, `${d} ${lo}-${hi} Hz`).toBeGreaterThan(backMin);
     }
   });
 
-  it('leave theta mixed in: N3 keeps at least the theta of N2', () => {
+  it('are delta with some theta mixed in: delta dominates N3, theta is less than in N2', () => {
     for (const seed of [1, 2]) {
-      const theta = (rec: Recording) => rms(filt(diff(rec, 'C3', 'A1'), rec.fs, 4, 7));
-      const n3 = theta(synthesize(all('n3'), seed));
-      const n2 = theta(synthesize(all('n2'), seed));
-      expect(n3).toBeGreaterThan(6);
-      expect(n3).toBeGreaterThan(0.85 * n2);
+      const n3 = synthesize(all('n3'), seed);
+      const n2 = synthesize(all('n2'), seed);
+      for (const [x, y] of [['C3', 'A1'], ['F3', 'C3'], ['Fp1', 'F7'], ['T7', 'P7']]) {
+        const d3 = bandRms(diff(n3, x, y), n3.fs, 0.5, 3.5);
+        const t3 = bandRms(diff(n3, x, y), n3.fs, 4, 7.5);
+        const t2 = bandRms(diff(n2, x, y), n2.fs, 4, 7.5);
+        expect(d3 / t3, `${x}-${y} delta/theta`).toBeGreaterThan(3.5);
+        expect(t3, `${x}-${y} theta`).toBeGreaterThan(2.5);
+        expect(t3, `${x}-${y} theta N3 vs N2`).toBeLessThan(t2);
+      }
     }
   });
 });

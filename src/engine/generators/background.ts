@@ -391,7 +391,7 @@ export const thetaActivity = bandGenerator(
   'Diffuse 4–7 Hz activity: scant when awake, increasing in drowsiness and persisting through NREM sleep, where it rides on the delta.',
   {
     rms: 7, frequency: 5.5, bandwidth: 1.6,
-    awakeEc: 0.34, awakeEo: 0.28, drowsy: 1.3, n2: 1.5, n3: 1.5,
+    awakeEc: 0.34, awakeEo: 0.28, drowsy: 1.3, n2: 1.5, n3: 0.6,
     left: 'C3', right: 'C4', width: 34, diffuse: 0.4, patchy: 0.75,
   },
 );
@@ -402,7 +402,7 @@ export const deltaActivity = bandGenerator(
   'Irregular, frontally predominant 0.5–4 Hz delta between the slow waves of NREM sleep (the slow waves themselves come from the slow-waves generator).',
   {
     rms: 15, frequency: 1.2, bandwidth: 1.5,
-    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.35, n3: 0.8,
+    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.35, n3: 1.1,
     left: 'F3', right: 'F4', width: 34, diffuse: 0.4, patchy: 0.6, patchyFront: 0.4,
   },
 );

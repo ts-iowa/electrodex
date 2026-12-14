@@ -464,8 +464,8 @@ export const slowWaves: PatternGenerator<SlowWaveParams> = {
   kind: 'background',
   defaults: {
     occupancy: { n2: 0.05, n3: 0.92 },
-    amplitudeMin: 70,
-    amplitudeMax: 135,
+    amplitudeMin: 80,
+    amplitudeMax: 155,
     n2Scale: 0.65,
     positiveMin: 0.35,
     positiveMax: 0.9,

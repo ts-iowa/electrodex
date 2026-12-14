@@ -77,9 +77,10 @@ annotated one by one: the stage (N3) is the ground truth. About half are broad a
 the rest smaller and local (type II; Siclari et al. 2014), starting anywhere over the head,
 temporal and occipital regions included, and each travels from a mostly
 prefrontal origin at 1.5–5 m/s, so posterior electrodes lag by up to about 0.1 s (Massimini et al.
-2004). In F4-A1 the waves are about 75–170 µV peak to peak (measured below 4 Hz, without the theta
-riding on them) and fill well over the AASM's 20 % of N3; N2 has a few smaller ones, under 20 %.
-Between them, irregular 1–3 Hz delta and theta continue, at least as much theta in N3 as in N2.
+2004). In F4-A1, waves over 75 µV peak to peak (measured below 4 Hz, without the theta riding on
+them) fill well over the AASM's 20 % of N3; N2 has a few smaller ones, under 20 %. Between them,
+irregular 0.5–3 Hz delta continues, with some theta mixed in: less than in N2, so delta dominates
+(delta at least 3.5 times the theta, by RMS, in every chain).
 
 Delta and theta are diffuse, not just a broad field: a broad field is nearly the same at
 neighbouring electrodes, so it cancels in bipolar derivations and leaves the outer (temporal) and
@@ -90,7 +91,8 @@ quarters of the parasagittal chains' theta and delta, and the occipital channels
 of the theta and half of the delta (which stays frontally predominant).
 `tests/unit/slow-waves.test.ts` checks the AASM share, the irregularity (wave-to-wave variation and
 no repeating rhythm), the frontal predominance, the front-to-back lag, the spread over the double
-banana and the theta.
+banana and the balance of delta and theta. It measures bands from the spectrum: the display filters
+are first order, like an EEG machine's, so a "4–7 Hz" display filter still passes much of the delta.
 
 The PDR generator annotates the rhythm where a reader would measure it: in each 10 s of relaxed
 eyes-closed wakefulness, the 3 s where it is best developed, labelled with its frequency and the
