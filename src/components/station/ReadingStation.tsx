@@ -12,6 +12,7 @@ import { iconRects } from '../../lib/pixel-icons';
 import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/display';
 import { regionVar, relabel, type LabelStyle } from './regions';
 import Spectrogram from './Spectrogram';
+import JumpBar, { type JumpEvent } from './JumpBar';
 import DockPanel, { type PanelAction } from './DockPanel';
 import {
   DEFAULT_LAYOUT,
@@ -115,6 +116,25 @@ function pick<T extends object>(o: any, keys: (keyof T)[]): Partial<T> {
   return out;
 }
 
+/* ---------- review events: the reader's own markers, kept per recording (scenario + seed) ---------- */
+type ReviewEvent = JumpEvent;
+const eventKey = (scenario: string, seed: number) => `electrodex:events:${scenario}:${seed}`;
+/** Suggested event names (any text can be typed). */
+const EVENT_NAMES = ['Review', 'Spike', 'Sharp wave', 'Spike and wave', 'Seizure onset', 'Seizure end', 'Artifact', 'Eyes open', 'Eyes closed', 'Arousal', 'Teaching point'];
+
+function readEvents(key: string): ReviewEvent[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((e) => e && typeof e.id === 'string' && Number.isFinite(e.t) && e.t >= 0 && typeof e.label === 'string')
+      .map((e) => ({ id: e.id, t: e.t, label: e.label.slice(0, 80) }))
+      .sort((a, b) => a.t - b.t);
+  } catch {
+    return [];
+  }
+}
+
 const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const hz = (v: number) => (v === 0 ? 'Off' : `${v} Hz`);
 
@@ -135,6 +155,11 @@ export default function ReadingStation() {
   const [help, setHelp] = useState(false);
   // Measure box: drag over the tracing (Measure tool on, or Shift+drag). Times in s, y in px.
   const [measureMode, setMeasureMode] = useState(false);
+  // Event placing: the next click on the tracing drops a review event there.
+  const [markMode, setMarkMode] = useState(false);
+  // Review events of the recording on screen; `key` says which recording they belong to.
+  const [ev, setEv] = useState<{ key: string; list: ReviewEvent[] }>({ key: '', list: [] });
+  const events = ev.list;
   const [box, setBox] = useState<{ ta: number; tb: number; ya: number; yb: number } | null>(null);
   const [boxDrag, setBoxDrag] = useState(false);
   const suppressClick = useRef(false);
@@ -235,6 +260,20 @@ export default function ReadingStation() {
     };
   }, [ready, s.scenario, s.seed]);
 
+  // Review events: load the recording's own list when it changes; save every edit.
+  useEffect(() => {
+    if (!ready) return;
+    const key = eventKey(s.scenario, s.seed);
+    if (ev.key !== key) setEv({ key, list: readEvents(key) });
+  }, [ready, s.scenario, s.seed]);
+  useEffect(() => {
+    if (!ev.key) return;
+    try {
+      if (ev.list.length) localStorage.setItem(ev.key, JSON.stringify(ev.list));
+      else localStorage.removeItem(ev.key);
+    } catch {}
+  }, [ev]);
+
   // Montage + filters (in the worker).
   useEffect(() => {
     if (!info || !client.current) return;
@@ -278,7 +317,7 @@ export default function ReadingStation() {
       // below the station is free space for the tracing.
       const slack = main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom) - root.getBoundingClientRect().bottom;
       const overflow = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const target = Math.max(420, Math.floor(cur + slack - overflow));
+      const target = Math.max(380, Math.floor(cur + slack - overflow));
       if (Math.abs(target - cur) >= 1) setFitH(target);
     };
     let raf = requestAnimationFrame(fit);
@@ -378,10 +417,11 @@ export default function ReadingStation() {
         fineGrid: s.fineGrid,
         ampGrid: s.ampGrid,
         clockStart,
+        events,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, themeTick]);
+  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -414,6 +454,45 @@ export default function ReadingStation() {
     const np = Math.max(0, Math.min(pages - 1, p));
     setAnchor(np * secs);
     setAnnounce(`Page ${np + 1} of ${pages}, ${fmt(np * secs)} to ${fmt(Math.min(duration, (np + 1) * secs))}`);
+  };
+
+  /** Show the page holding time `t` (s). */
+  const goTime = (t: number, say?: string) => {
+    const tt = Math.max(0, Math.min(duration - 0.001, t));
+    setAnchor(tt);
+    const p = Math.min(Math.floor(tt / secs + 1e-9), pages - 1);
+    setAnnounce(say ?? `Page ${p + 1} of ${pages}, ${fmt(p * secs)} to ${fmt(Math.min(duration, (p + 1) * secs))}`);
+  };
+
+  /* ---------- review events ---------- */
+  const clockOf = (t: number) => fmtClock(clockAt(clockStart, t));
+  // A click that placed an event is not also the first half of a double-click that adds one.
+  const lastAdd = useRef(0);
+  const addEvent = (t: number) => {
+    const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const label = `Event ${events.length + 1}`;
+    setEv((p) => ({ ...p, list: [...p.list, { id, t: Math.round(t * 100) / 100, label }].sort((a, b) => a.t - b.t) }));
+    setMarkMode(false);
+    setAnnounce(`${label} added at ${clockOf(t)}`);
+  };
+  const removeEvent = (id: string) => {
+    const e = events.find((x) => x.id === id);
+    setEv((p) => ({ ...p, list: p.list.filter((x) => x.id !== id) }));
+    if (e) setAnnounce(`${e.label} removed`);
+  };
+  const renameEvent = (id: string, label: string) =>
+    setEv((p) => ({ ...p, list: p.list.map((x) => (x.id === id ? { ...x, label: label.slice(0, 80) } : x)) }));
+  /** Previous (-1) or next (+1) event off this page. */
+  const stepEvent = (dir: 1 | -1) => {
+    const e = dir > 0 ? events.find((x) => x.t >= t0 + secs - 1e-6) : [...events].reverse().find((x) => x.t < t0 - 1e-6);
+    if (!e) return setAnnounce(dir > 0 ? 'No later events' : 'No earlier events');
+    goTime(e.t, `${e.label} at ${clockOf(e.t)}`);
+  };
+  const toggleMarkMode = () => {
+    const on = !markMode;
+    setMarkMode(on);
+    if (on) setMeasureMode(false), setBox(null);
+    setAnnounce(on ? 'Add event: click the tracing where it is' : 'Add event cancelled');
   };
 
   const cycleMontage = (dir: 1 | -1) => {
@@ -544,10 +623,23 @@ export default function ReadingStation() {
         case 'B':
           toggleMeasure();
           break;
+        case 'e':
+        case 'E':
+          // Over the tracing: an event at the pointer. Elsewhere: click the tracing to place it.
+          if (cursor) addEvent(cursor.t);
+          else toggleMarkMode();
+          break;
+        case '[':
+          stepEvent(-1);
+          break;
+        case ']':
+          stepEvent(1);
+          break;
         case 'Escape':
           setHelp(false);
           setPinnedRow(null);
           setBox(null);
+          setMarkMode(false);
           break;
         default:
           handled = false;
@@ -561,6 +653,7 @@ export default function ReadingStation() {
   const toggleMeasure = () => {
     const on = !measureMode;
     setMeasureMode(on);
+    if (on) setMarkMode(false);
     if (!on) setBox(null);
     setAnnounce(on ? 'Measure on: drag a box over the tracing to read amplitude and frequency' : 'Measure off');
   };
@@ -778,6 +871,9 @@ export default function ReadingStation() {
             { kind: 'check', label: 'Reveal ground truth', shortcut: 'R', checked: s.reveal, onSelect: () => update({ reveal: !s.reveal }) },
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
+            { kind: 'check', label: 'Add event (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
+            { kind: 'action', label: 'Previous event', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
+            { kind: 'action', label: 'Next event', shortcut: ']', disabled: !events.some((x) => x.t >= t0 + secs - 1e-6), onSelect: () => stepEvent(1) },
             { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
           ],
         },
@@ -913,6 +1009,58 @@ export default function ReadingStation() {
             Point at the tracing for values{s.field ? ' and the field' : ''}. Measure (B) or Shift+drag: box a stretch for µV and Hz.
           </p>
       </>
+    ) : id === 'events' ? (
+      <>
+        <div class="events__head">
+          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add an event there (E over the tracing, or double-click it)">
+            + Add event
+          </button>
+          <span class="events__nav">
+            <button type="button" class="btn tb" onClick={() => stepEvent(-1)} disabled={!events.some((x) => x.t < t0 - 1e-6)} aria-label="Previous event" title="Previous event ([)">
+              ◀
+            </button>
+            <button type="button" class="btn tb" onClick={() => stepEvent(1)} disabled={!events.some((x) => x.t >= t0 + secs - 1e-6)} aria-label="Next event" title="Next event (])">
+              ▶
+            </button>
+          </span>
+        </div>
+        {events.length === 0 ? (
+          <p class="readout__hint">
+            No events yet. Press E with the pointer on the tracing, double-click it, or use + Add event. Events show on the jump bar and are kept for this recording.
+          </p>
+        ) : (
+          <ol class="events__list" aria-label="Review events" data-testid="event-list">
+            {events.map((x) => {
+              const here = x.t >= t0 - 1e-6 && x.t < t0 + secs;
+              return (
+                <li class={`events__item${here ? ' is-here' : ''}`} key={x.id}>
+                  <button type="button" class="events__time mono" onClick={() => goTime(x.t, `${x.label} at ${clockOf(x.t)}`)} title="Go to this event" aria-label={`Go to ${x.label}, ${clockOf(x.t)}`}>
+                    {clockOf(x.t)}
+                  </button>
+                  <input
+                    class="events__name"
+                    type="text"
+                    value={x.label}
+                    list="event-names"
+                    maxLength={80}
+                    aria-label={`Name of the event at ${clockOf(x.t)}`}
+                    onInput={(e) => renameEvent(x.id, (e.target as HTMLInputElement).value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                  />
+                  <button type="button" class="panel__btn" onClick={() => removeEvent(x.id)} aria-label={`Delete ${x.label}`} title="Delete">
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <datalist id="event-names">
+          {EVENT_NAMES.map((n) => (
+            <option value={n} />
+          ))}
+        </datalist>
+      </>
     ) : (
       <Spectrogram
         spec={info?.spectrogram ?? null}
@@ -923,7 +1071,7 @@ export default function ReadingStation() {
         themeTick={themeTick}
         mode={L.fft}
         onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT spectrogram: global' : 'FFT spectrogram: hemispheric')}
-        onSeek={(t) => goPage(Math.floor(t / secs))}
+        onSeek={(t) => goTime(t)}
       />
     );
   const renderDock = (dock: Dock) => {
@@ -965,12 +1113,12 @@ export default function ReadingStation() {
   };
   const spectroOpen = isOpen(L, 'spectrogram');
   // First guess at everything above and below the tracing (site bar, title, menus, toolbar,
-  // spectrogram panel, footer); the measured fit (fitH) replaces it once the page is laid out.
-  const chromeH = 190 + (spectroOpen ? 85 : 0) - (L.toolbar ? 0 : 34);
+  // jump bar, spectrogram panel, footer); the measured fit (fitH) replaces it once the page is laid out.
+  const chromeH = 214 + (spectroOpen ? 85 : 0) - (L.toolbar ? 0 : 34);
   const showLeft = L.docks.left.length > 0 || dropZone('left');
   const showRight = L.docks.right.length > 0 || dropZone('right');
   const bodyStyle = {
-    height: fitH !== null ? `${fitH}px` : `max(420px, calc(100vh - ${chromeH}px))`,
+    height: fitH !== null ? `${fitH}px` : `max(380px, calc(100vh - ${chromeH}px))`,
     gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)'].filter(Boolean).join(' '),
   };
 
@@ -1058,38 +1206,44 @@ export default function ReadingStation() {
 
         <span class="tb-sep" aria-hidden="true" />
 
-        <div class="tb-group" role="radiogroup" aria-label="Display time">
-          {TIMEBASES.map((tb) => (
-            <button
-              type="button"
-              class="btn tb"
-              role="radio"
-              aria-checked={!s.paperMode && tb === s.timebase}
-              onClick={() => setTimebase(tb)}
-              title={`${tb} seconds per page (T)`}
-            >
-              {tb}s
-            </button>
-          ))}
-        </div>
-
-        <span class="tb-sep" aria-hidden="true" />
-
-        <div class="tb-group" role="radiogroup" aria-label="Paper speed">
-          {SPEEDS.map((v) => (
-            <button
-              type="button"
-              class="btn tb"
-              role="radio"
-              aria-checked={s.paperMode && v === s.speed}
-              onClick={() => setSpeed(v)}
-              title={`${v} mm/s: the page holds as many seconds as fit the tracing's width${s.paperMode && v === s.speed ? ` (${secs.toFixed(1)} s now)` : ''}`}
-            >
-              {v}
-              <span class="visually-hidden"> mm/s</span>
-            </button>
-          ))}
-          <span class="tb-unit" aria-hidden="true">mm/s</span>
+        <div class="tb-group tb-timebase" role="group" aria-labelledby="tb-timebase-label">
+          <span class="tb-label" id="tb-timebase-label">Timebase</span>
+          <select
+            data-testid="timebase-mode"
+            aria-label="Timebase as"
+            value={s.paperMode ? 'speed' : 'time'}
+            onChange={(e) => setPaperMode(chose(e) === 'speed')}
+            title="Set the page by display time (seconds per page) or by paper speed (mm/s) (P)"
+          >
+            <option value="time">Display time</option>
+            <option value="speed">Paper speed</option>
+          </select>
+          {s.paperMode ? (
+            <div class="tb-group" role="radiogroup" aria-label="Paper speed">
+              {SPEEDS.map((v) => (
+                <button
+                  type="button"
+                  class="btn tb"
+                  role="radio"
+                  aria-checked={v === s.speed}
+                  onClick={() => setSpeed(v)}
+                  title={`${v} mm/s: the page holds as many seconds as fit the tracing's width${v === s.speed ? ` (${secs.toFixed(1)} s now)` : ''} (T)`}
+                >
+                  {v}
+                  <span class="visually-hidden"> mm/s</span>
+                </button>
+              ))}
+              <span class="tb-unit" aria-hidden="true">mm/s</span>
+            </div>
+          ) : (
+            <div class="tb-group" role="radiogroup" aria-label="Display time">
+              {TIMEBASES.map((tb) => (
+                <button type="button" class="btn tb" role="radio" aria-checked={tb === s.timebase} onClick={() => setTimebase(tb)} title={`${tb} seconds per page (T)`}>
+                  {tb}s
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <span class="tb-sep" aria-hidden="true" />
@@ -1130,6 +1284,15 @@ export default function ReadingStation() {
             title="Measure: drag a box over the tracing for amplitude (µV peak-to-peak) and dominant frequency (Hz). Shortcut B; Shift+drag also works."
           >
             Measure
+          </button>
+          <button
+            type="button"
+            class="btn tb"
+            aria-pressed={markMode}
+            onClick={toggleMarkMode}
+            title="Add a review event: click the tracing where it is. Shortcut E (at the pointer); double-click also works."
+          >
+            + Event
           </button>
         </div>
 
@@ -1191,11 +1354,14 @@ export default function ReadingStation() {
             onPointerUp={onPlotUp}
             onPointerCancel={onPlotUp}
             onPointerLeave={() => (setCursor(null), setHoverRow(null))}
-            onClick={() => {
+            onClick={(e) => {
               if (suppressClick.current) return void (suppressClick.current = false);
+              if (markMode && derived) return void ((lastAdd.current = performance.now()), addEvent(plotPoint(e as unknown as PointerEvent).t));
               if (!measureMode && hoverRow !== null) setPinnedRow(pinnedRow === hoverRow ? null : hoverRow);
             }}
-            data-measure={measureMode ? 'true' : undefined}
+            onDblClick={(e) => !measureMode && derived && performance.now() - lastAdd.current > 700 && addEvent(plotPoint(e as unknown as PointerEvent).t)}
+            data-measure={measureMode || markMode ? 'true' : undefined}
+            title={markMode ? 'Click to add an event here (Esc to cancel)' : undefined}
           >
             {info && (
               <time class="station__stamp" dateTime={isoLocal(clockAt(clockStart, t0))} style={{ height: `${STAMP_H}px` }} data-testid="page-clock">
@@ -1244,6 +1410,10 @@ export default function ReadingStation() {
 
         {renderDock('right')}
       </div>
+
+      {info && (
+        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} clockStart={clockStart} onSeek={(t) => goTime(t)} />
+      )}
 
       {renderDock('bottom')}
 
@@ -1321,6 +1491,8 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['G', '0.2 s time lines'],
     ['H', '5 mm amplitude lines'],
     ['B  (or Shift+drag)', 'Measure box: µV peak-to-peak and dominant Hz'],
+    ['E  (or double-click)', 'Add a review event at the pointer'],
+    ['[ / ]', 'Previous / next event'],
     ['R', 'Reveal: mark the ground truth and the stage'],
     ['F', 'Field map at the cursor'],
     ['L', 'ACNS (T7/P7) or classic (T3/T5) names'],

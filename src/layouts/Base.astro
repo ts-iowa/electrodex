@@ -177,6 +177,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     font-size: 11px;
     color: var(--ink);
   }
+  /* The Reading Station fills the window: give the tracing the room, not the gap above the footer. */
+  .main--wide + .statusbar {
+    margin-top: 6px;
+  }
   .statusbar__cell {
     margin: 0;
     padding: 3px 8px;

@@ -41,6 +41,23 @@ describe('vertex waves', () => {
     }
   });
 
+  it('are high-voltage and sharply contoured', () => {
+    for (const a of ann) {
+      const cz = ch('Cz');
+      const from = Math.round(a.start * rec.fs);
+      const to = Math.round(a.end * rec.fs);
+      let ip = from;
+      for (let i = from; i < to; i++) if (cz[i] < cz[ip]) ip = i;
+      const pk = -cz[ip];
+      expect(pk).toBeGreaterThan(75);
+      let hl = ip;
+      while (-cz[hl] > 0.5 * pk) hl--;
+      let hr = ip;
+      while (-cz[hr] > 0.5 * pk) hr++;
+      expect((hr - hl) / rec.fs).toBeLessThan(0.1);
+    }
+  });
+
   it('show in the parasagittal chains, not only at the midline', () => {
     for (const a of ann) {
       const i = (() => {
@@ -64,7 +81,7 @@ describe('POSTS', () => {
   const o1 = rec.data[rec.channels.indexOf('O1')];
   const o2 = rec.data[rec.channels.indexOf('O2')];
 
-  it('are low-voltage, surface-positive and bilateral', () => {
+  it('are clearly visible, surface-positive and bilateral', () => {
     expect(ann.length).toBeGreaterThan(10);
     for (const a of ann) {
       let pk = 0;
@@ -75,9 +92,10 @@ describe('POSTS', () => {
         pk2 = Math.max(pk2, o2[i]);
         mn = Math.min(mn, o1[i]);
       }
-      expect(pk).toBeGreaterThan(10);
-      expect(pk).toBeLessThan(40);
-      expect(pk2).toBeGreaterThan(10);
+      // 25–55 µV or so: about 4–8 mm at 7 µV/mm.
+      expect(pk).toBeGreaterThan(18);
+      expect(pk).toBeLessThan(65);
+      expect(pk2).toBeGreaterThan(18);
       expect(mn).toBeGreaterThan(-0.05 * pk); // monophasic positive
     }
   });
@@ -110,5 +128,22 @@ describe('POSTS', () => {
       const mid = Math.round((ip + off) / 2);
       expect(o1[mid]).toBeLessThan(0.45 * pk);
     }
+  });
+});
+
+describe('POSTS trains', () => {
+  it('mostly come in chains of 3 to 6', () => {
+    const scenario: Scenario = {
+      id: 'posts-trains',
+      label: 'posts',
+      description: 'test',
+      duration: 600,
+      segments: [{ start: 0, end: 600, state: 'n2' }],
+      generators: [{ id: 'posts', params: {} }],
+    };
+    const ann = synthesize(scenario, 11).annotations.filter((a) => a.pattern === 'posts');
+    expect(ann.length).toBeGreaterThan(20);
+    const trains = ann.filter((a) => a.label === 'POSTS (train)').length;
+    expect(trains / ann.length).toBeGreaterThan(0.6);
   });
 });

@@ -58,6 +58,8 @@ export interface DrawState {
   fineGrid?: boolean;
   /** Draw horizontal amplitude lines every 5 mm. */
   ampGrid?: boolean;
+  /** The reader's review events (s), drawn as violet lines with a name tag. */
+  events?: Array<{ t: number; label: string }>;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -170,6 +172,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   // Reveal overlay (under the traces)
   if (s.annotations) drawReveal(ctx, L, s, pxPerSec);
   if (s.stages) drawStages(ctx, L, s, pxPerSec);
+  const pageEvents = (s.events ?? []).filter((e) => e.t >= s.t0 - 1e-6 && e.t < s.t0 + s.seconds);
+  if (pageEvents.length) drawEventLines(ctx, L, s, pageEvents, pxPerSec);
 
   // Traces
   const i0 = Math.round(s.t0 * s.fs);
@@ -212,6 +216,54 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.stroke();
     ctx.globalAlpha = 1;
   });
+
+  if (pageEvents.length) drawEventTags(ctx, L, s, pageEvents, pxPerSec);
+}
+
+/** Review events: a dashed violet line from the ruler down (under the traces). */
+function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ t: number }>, pxPerSec: number) {
+  ctx.save();
+  ctx.strokeStyle = cssVar('--trace-event');
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (const e of events) {
+    const x = Math.round((e.t - s.t0) * pxPerSec) + 0.5;
+    ctx.moveTo(x, RULER_H);
+    ctx.lineTo(x, L.height);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Review events: a name tag at the top of each line (over the traces), clipped to the plot. */
+function drawEventTags(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ t: number; label: string }>, pxPerSec: number) {
+  ctx.save();
+  ctx.font = `700 11px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.textBaseline = 'middle';
+  const h = 16;
+  let lastRight = -Infinity;
+  let row = 0;
+  for (const e of events) {
+    const x = Math.round((e.t - s.t0) * pxPerSec);
+    const text = e.label || 'Event';
+    const tw = Math.min(160, ctx.measureText(text).width) + 8;
+    // Tags that would overlap the one before drop to a second row.
+    row = x < lastRight + 4 && row === 0 ? 1 : 0;
+    const left = Math.min(x, L.width - tw);
+    const y = RULER_H + 3 + row * (h + 2);
+    ctx.fillStyle = cssVar('--trace-event');
+    ctx.fillRect(left, y, tw, h);
+    ctx.fillStyle = cssVar('--on-trace-event');
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, y, tw, h);
+    ctx.clip();
+    ctx.fillText(text, left + 4, y + h / 2 + 1);
+    ctx.restore();
+    if (row === 0) lastRight = left + tw;
+  }
+  ctx.restore();
 }
 
 function drawReveal(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {

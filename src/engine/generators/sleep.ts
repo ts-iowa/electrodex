@@ -12,7 +12,10 @@ type Rates = Partial<StateTable>;
 export interface VertexParams {
   /** Events per minute by state. */
   rates: Rates;
-  /** Peak negativity range (µV) in N2; drowsiness uses `drowsyScale` of it. */
+  /**
+   * Peak negativity range (µV) at Cz in N2; drowsiness uses `drowsyScale` of it. Vertex waves
+   * are often the highest-voltage transient of light sleep (commonly 75–200 µV, more in youth).
+   */
   amplitudeMin: number;
   amplitudeMax: number;
   drowsyScale: number;
@@ -32,9 +35,9 @@ export const vertexWave: PatternGenerator<VertexParams> = {
   kind: 'transient',
   defaults: {
     rates: { drowsy: 3, n2: 5, n3: 1 },
-    amplitudeMin: 60,
-    amplitudeMax: 140,
-    drowsyScale: 0.6,
+    amplitudeMin: 85,
+    amplitudeMax: 170,
+    drowsyScale: 0.75,
     width: 42,
   },
   generate(ctx, p) {
@@ -43,8 +46,9 @@ export const vertexWave: PatternGenerator<VertexParams> = {
     for (const t of timeline.events(rng, p.rates, 1.2, 1)) {
       const drowsy = timeline.stateAt(t) === 'drowsy';
       const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax) * (drowsy ? p.drowsyScale : 1);
-      // Sharp negative peak with a small, slower positive afterwave.
-      const neg = pulse(fs, rng.uniform(0.028, 0.04), rng.uniform(0.045, 0.065));
+      // Sharply contoured negative peak (pointed apex, steep limbs; about 70–90 ms wide at half
+      // height) with a small, slower positive afterwave.
+      const neg = shapedPulse(fs, rng.uniform(0.019, 0.025), rng.uniform(0.03, 0.04), 1.35, 1.4);
       const pos = pulse(fs, 0.06, 0.09);
       const start = Math.round(t * fs) - neg.peakIndex;
       const w = new Float32Array(neg.wave.length + Math.round(0.45 * fs));
@@ -211,11 +215,12 @@ export interface PostsParams {
   rates: Rates;
   /**
    * Peak of each hemisphere's source (µV). Both sources reach both occipital electrodes, so the
-   * referential peak at O1/O2 is about 1.4 times this: roughly 17–35 µV, low voltage as POSTS are.
+   * referential peak at O1/O2 is about 1.4 times this: roughly 25–55 µV, easy to see at the usual
+   * 7 µV/mm while still below the alpha and vertex waves.
    */
   amplitudeMin: number;
   amplitudeMax: number;
-  /** Chance that a POST comes as a short train at about 4–5 Hz. */
+  /** Chance that POSTS come as a train (3–6 at about 4–5 Hz), as they usually do. */
   trainChance: number;
   width: number;
 }
@@ -228,17 +233,17 @@ export const posts: PatternGenerator<PostsParams> = {
   kind: 'transient',
   defaults: {
     rates: { drowsy: 3, n2: 5, n3: 1 },
-    amplitudeMin: 12,
-    amplitudeMax: 24,
-    trainChance: 0.4,
+    amplitudeMin: 19,
+    amplitudeMax: 34,
+    trainChance: 0.75,
     width: 26,
   },
   generate(ctx, p) {
     const { fs, rng, timeline } = ctx;
     const fl = gaussianField('O1', p.width);
     const fr = gaussianField('O2', p.width);
-    for (const t of timeline.events(rng, p.rates, 2, 1)) {
-      const count = rng.chance(p.trainChance) ? 2 + Math.floor(rng.next() * 3) : 1;
+    for (const t of timeline.events(rng, p.rates, 2.5, 1)) {
+      const count = rng.chance(p.trainChance) ? 3 + Math.floor(rng.next() * 4) : 1;
       const gap = rng.uniform(0.2, 0.26);
       const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
       const asym = rng.uniform(0.85, 1.15);

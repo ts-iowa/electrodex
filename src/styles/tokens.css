@@ -153,6 +153,11 @@
   --trace-mark-soft: rgba(168, 29, 14, 0.12);
   --on-trace-mark: #ffffff;
 
+  /* Review event markers (yours, not the ground truth): violet */
+  --trace-event: #6a1fb0;
+  --trace-event-soft: rgba(106, 31, 176, 0.14);
+  --on-trace-event: #ffffff;
+
   --frontal-l: #0b4a86;
   --frontal-r: #2a68a6;
   --central-l: #00644a;
@@ -185,6 +190,11 @@
   --trace-mark: #ffb000;
   --trace-mark-soft: rgba(255, 176, 0, 0.16);
   --on-trace-mark: #140e00;
+
+  /* Review event markers: lilac */
+  --trace-event: #d29bff;
+  --trace-event-soft: rgba(210, 155, 255, 0.18);
+  --on-trace-event: #16001f;
 
   --frontal-l: #8cc4ff;
   --frontal-r: #5ba2ea;

@@ -128,20 +128,23 @@ test.describe('Reading Station tools', () => {
     await expect(page.getByTestId('sensitivity')).toHaveValue('5');
   });
 
-  test('sensitivity is a dropdown; display time and paper speed are toggles', async ({ page }) => {
+  test('sensitivity is a dropdown; the labelled timebase picks display time or paper speed', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=30');
     await page.getByTestId('sensitivity').selectOption('10');
     await expect(page.getByTestId('eeg-canvas')).toHaveAttribute('aria-label', /Sensitivity 10 µV\/mm/);
+    const timebase = page.getByRole('group', { name: 'Timebase' });
+    await expect(timebase).toBeVisible();
+    await expect(page.getByTestId('timebase-mode')).toHaveValue('time');
     const time = page.getByRole('radiogroup', { name: 'Display time' });
-    const speed = page.getByRole('radiogroup', { name: 'Paper speed' });
     await time.getByRole('radio', { name: '20s' }).click();
     await expect(page.getByTestId('page-position')).toContainText('0:20–0:40');
 
-    // Paper speed: the page holds as many seconds as fit the tracing's width, and stays on 0:30.
-    // Choosing it clears the display-time toggle.
-    await speed.getByRole('radio', { name: '30 mm/s' }).click();
+    // Paper speed: its own toggles; the page holds as many seconds as fit the tracing's width
+    // and stays on 0:30.
+    await page.getByTestId('timebase-mode').selectOption('speed');
+    const speed = page.getByRole('radiogroup', { name: 'Paper speed' });
     await expect(speed.getByRole('radio', { name: '30 mm/s' })).toHaveAttribute('aria-checked', 'true');
-    await expect(time.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(time).toHaveCount(0);
     const range = async () => {
       const m = (await page.getByTestId('page-position').textContent())!.match(/(\d+):(\d+)–(\d+):(\d+)/)!;
       return [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])];
@@ -156,8 +159,46 @@ test.describe('Reading Station tools', () => {
 
     // P goes back to the display time, on the same page as before.
     await page.keyboard.press('p');
+    await expect(page.getByTestId('timebase-mode')).toHaveValue('time');
     await expect(time.getByRole('radio', { name: '20s' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('page-position')).toContainText('0:20–0:40');
+  });
+
+  test('review events: add, name, find on the jump bar and in the Events panel, keep, delete', async ({ page }) => {
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('electrodex:events')).forEach((k) => localStorage.removeItem(k)));
+    const plot = page.locator('.station__plot');
+    const box = (await plot.boundingBox())!;
+    // E with the pointer on the tracing, and a double-click.
+    await plot.hover({ position: { x: box.width * 0.25, y: 200 } });
+    await page.keyboard.press('e');
+    await plot.dblclick({ position: { x: box.width * 0.75, y: 260 } });
+    await expect(page.getByTestId('jump-event')).toHaveCount(2);
+    await expect(page.getByTestId('jump-readout')).toContainText('2 events');
+
+    // The Events panel lists them; a name can be typed.
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Events' }).click();
+    const list = page.getByTestId('event-list');
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await list.getByRole('combobox').first().fill('Spike');
+    await expect(page.getByTestId('eeg-canvas')).toBeVisible();
+
+    // Jump bar: click near the end, then come back through the list.
+    const jump = page.getByTestId('jump-bar');
+    const jb = (await jump.boundingBox())!;
+    await jump.click({ position: { x: jb.width * 0.9, y: jb.height / 2 } });
+    await expect(page.getByTestId('page-position')).not.toContainText(/^1\//);
+    await list.getByRole('button', { name: /^Go to Spike/ }).click();
+    await expect(page.getByTestId('page-position')).toContainText(/^1\//);
+
+    // Kept for this recording.
+    await page.reload();
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    await expect(page.getByTestId('jump-event')).toHaveCount(2);
+    await expect(page.getByTestId('event-list').getByRole('combobox').first()).toHaveValue('Spike');
+    await page.getByRole('button', { name: 'Delete Spike' }).click();
+    await expect(page.getByTestId('jump-event')).toHaveCount(1);
   });
 
   test('arrow keys keep paging after a dropdown choice', async ({ page }) => {
