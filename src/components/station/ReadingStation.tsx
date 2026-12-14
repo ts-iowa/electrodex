@@ -34,7 +34,7 @@ const DEFAULTS: Settings = {
   seed: 1020,
   montage: 'longitudinal-bipolar',
   sensitivity: 7,
-  timebase: 10,
+  timebase: 15,
   filters: { lff: 1, hff: 70, notch: 0 },
   labels: 'acns',
   reveal: false,
@@ -42,12 +42,17 @@ const DEFAULTS: Settings = {
 };
 
 const STORE = 'electrodex:station';
+/** Bump when a default changes, so saved copies of the old default are not kept. */
+const STORE_VERSION = 2;
 
 function loadSettings(): { s: Settings; page: number } {
   let s = { ...DEFAULTS, filters: { ...DEFAULTS.filters } };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
-    s = { ...s, ...pick(saved, ['montage', 'sensitivity', 'timebase', 'labels', 'reveal', 'field']) };
+    // Version 1 saved the old 10 s timebase default; keep the rest of those preferences.
+    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field'];
+    if (saved.v === STORE_VERSION) keys.push('timebase');
+    s = { ...s, ...pick(saved, keys) };
     if (saved.filters) s.filters = { ...s.filters, ...saved.filters };
   } catch {}
   // Deep links (for teaching conferences) override saved preferences.
@@ -120,7 +125,7 @@ export default function ReadingStation() {
     if (!ready) return;
     try {
       const { scenario: _a, seed: _b, ...prefs } = s;
-      localStorage.setItem(STORE, JSON.stringify(prefs));
+      localStorage.setItem(STORE, JSON.stringify({ ...prefs, v: STORE_VERSION }));
     } catch {}
     const q = new URLSearchParams({ scenario: s.scenario, seed: String(s.seed), montage: s.montage, t: String(page * s.timebase) });
     history.replaceState(null, '', `${location.pathname}?${q}`);

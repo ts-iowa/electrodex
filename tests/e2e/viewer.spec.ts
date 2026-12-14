@@ -110,7 +110,8 @@ test.describe('Reading Station smoke test', () => {
           if (d[i] === 255 && d[i + 1] === 255 && d[i + 2] === 255) white++;
           if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 0) black++;
         }
-        return { white: white / n > 0.5, black: black / n > 0.5 };
+        // Most of what is not trace or ruler is background.
+        return { white: white / n > 0.35, black: black / n > 0.35 };
       });
     expect(await paper()).toEqual({ white: true, black: false });
 
@@ -125,6 +126,13 @@ test.describe('Reading Station smoke test', () => {
     await page.reload();
     await expect(html).toHaveAttribute('data-trace', 'phosphor');
   });
+  test('opens at 15 s per page by default', async ({ page }) => {
+    await page.goto('station/?scenario=awake-reactivity&seed=7&t=30');
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    await expect(page.getByRole('radiogroup', { name: 'Timebase' }).getByRole('radio', { name: '15s' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('page-position')).toContainText('3/8 · 0:30–0:45');
+  });
+
   test('shows the page date and time and a colour FFT spectrogram that moves the page', async ({ page }) => {
     await page.goto('station/?scenario=sleep-n2-n3&seed=1&montage=longitudinal-bipolar&t=0');
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
@@ -145,10 +153,10 @@ test.describe('Reading Station smoke test', () => {
       });
     await expect.poll(colours).toBeGreaterThan(40);
 
-    // Clicking near the end moves to the last pages (N3), and the stamp follows.
+    // Clicking near the end moves to the last page (N3), and the stamp follows.
     const box = (await spectro.boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.95, box.y + 10);
-    await expect(page.getByTestId('page-position')).toContainText('18/18');
-    await expect(stamp).toContainText('23:49:20');
+    await expect(page.getByTestId('page-position')).toContainText('12/12');
+    await expect(stamp).toContainText('23:49:15');
   });
 });

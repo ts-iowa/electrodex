@@ -12,16 +12,16 @@ stats:
   prevalence: "Seen in most normal adults"
 confused_with: [mu-rhythm, slow-alpha-variant, alpha-squeak]
 examples:
-  - caption: Eyes-closed PDR, then attenuation on eye opening at 15 s
+  - caption: Eyes-closed PDR, then attenuation on eye opening at 39 s
     scenario: awake-reactivity
     seed: 2101
     montage: longitudinal-bipolar
-    start: 10
+    start: 30
   - caption: Same recording in an ear-referential montage
     scenario: awake-reactivity
     seed: 2101
     montage: referential-ear
-    start: 10
+    start: 30
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. PMID: 30214992."
   - "Acharya JN, Hani AJ, Cheek J, Thirumala P, Tsuchida TN. American Clinical Neurophysiology Society Guideline 2: Guidelines for Standard Electrode Position Nomenclature. J Clin Neurophysiol. 2016;33(4):308-311. PMID: 27482794."
