@@ -92,13 +92,28 @@ describe('POSTS', () => {
     for (const a of ann) {
       const ip = apex(a);
       const pk = o1[ip];
-      // 30–65 µV or so at O1 (published range 20–75 µV).
-      expect(pk).toBeGreaterThan(22);
-      expect(pk).toBeLessThan(80);
+      // 20–45 µV or so at O1 (published range 20–75 µV, mean about 31 µV).
+      expect(pk).toBeGreaterThan(16);
+      expect(pk).toBeLessThan(55);
       expect(o2[ip]).toBeGreaterThan(0.6 * pk);
       let ip2 = ip - 20;
       for (let i = ip - 20; i < ip + 20; i++) if (o2[i] > o2[ip2]) ip2 = i;
       expect(Math.abs(ip2 - ip) / rec.fs).toBeLessThan(0.006);
+    }
+  });
+
+  it('stay occipital: little at the parietal and temporal electrodes, nothing further forward', () => {
+    const at = (e: string) => rec.data[rec.channels.indexOf(e)];
+    for (const a of ann) {
+      const ip = apex(a);
+      const pk = o1[ip];
+      for (const e of ['P3', 'P4', 'P7', 'P8']) expect(Math.abs(at(e)[ip]) / pk).toBeLessThan(0.15);
+      for (const e of ['Pz', 'C3', 'C4', 'Cz', 'T7', 'T8', 'A1', 'A2']) expect(Math.abs(at(e)[ip]) / pk).toBeLessThan(0.08);
+      // So in the double banana only the chains ending at O1/O2 show them: C3-P3 and T7-P7
+      // deflect by under a sixth of P3-O1.
+      const p3o1 = at('P3')[ip] - o1[ip];
+      expect(Math.abs(at('C3')[ip] - at('P3')[ip])).toBeLessThan(Math.abs(p3o1) / 6);
+      expect(Math.abs(at('T7')[ip] - at('P7')[ip])).toBeLessThan(Math.abs(p3o1) / 6);
     }
   });
 
@@ -154,8 +169,9 @@ describe('POSTS', () => {
         bp = Math.max(bp, O1[i] - P3[i]);
         tr = Math.min(tr, O1[i]);
       }
-      // At least 2.5 mm at 7 µV/mm in P3-O1, and the trough stays clearly the smaller phase.
-      expect(bp).toBeGreaterThan(17);
+      // About 2–6 mm at 7 µV/mm in P3-O1, and the trough stays clearly the smaller phase.
+      expect(bp).toBeGreaterThan(13);
+      expect(bp).toBeLessThan(45);
       expect(-tr).toBeLessThan(0.55 * pk);
     }
   });

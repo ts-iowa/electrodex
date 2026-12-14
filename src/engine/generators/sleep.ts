@@ -263,9 +263,9 @@ export function postsWave(
 export interface PostsParams {
   rates: Rates;
   /**
-   * Peak of each hemisphere's source (µV). Both sources reach both occipital electrodes, so the
-   * referential peak at O1/O2 is about 1.4 times this: roughly 30–65 µV, or 20–40 µV in the
-   * P3-O1 / P4-O2 chain (published range 20–75 µV, mean about 31 µV), easy to see at 7 µV/mm.
+   * Peak of each hemisphere's source (µV). The referential peak at O1/O2 is about 1.1 times
+   * this: roughly 20–45 µV, and much the same in the P3-O1 / P4-O2 chain (published range
+   * 20–75 µV, mean about 31 µV), so about 3–6 mm at 7 µV/mm.
    */
   amplitudeMin: number;
   amplitudeMax: number;
@@ -277,6 +277,11 @@ export interface PostsParams {
   /** Repetition rate range within a run (Hz). */
   rateMin: number;
   rateMax: number;
+  /**
+   * Angular spread of each occipital source (degrees). POSTS are confined to the occipital
+   * electrodes: at 17° the parietal and posterior temporal electrodes (P3/P4, P7/P8) get about
+   * a tenth of the O1/O2 voltage, so the chains above P3-O1 and P7-O1 stay quiet.
+   */
   width: number;
 }
 
@@ -291,12 +296,12 @@ export const posts: PatternGenerator<PostsParams> = {
   kind: 'transient',
   defaults: {
     rates: { drowsy: 2, n2: 5, n3: 1 },
-    amplitudeMin: 26,
-    amplitudeMax: 48,
+    amplitudeMin: 20,
+    amplitudeMax: 36,
     trainChance: 0.8,
     rateMin: 4,
     rateMax: 6,
-    width: 26,
+    width: 17,
   },
   generate(ctx, p) {
     const { fs, rng, timeline } = ctx;
