@@ -9,8 +9,11 @@ import { reviewMeta } from '../../lib/build-info';
 import ReviewToggle from '../../components/dex/ReviewToggle.astro';
 
 const pages = await getCollection('atlas');
-const shown = pages.filter((p) => p.data.reviewed || SHOW_DRAFTS);
-const byId = new Map(shown.map((p) => [p.data.id, p]));
+// Every tutorial is built. Learners see the reviewed ones (all of them on the dev server or with
+// PUBLIC_SHOW_DRAFTS=true); unreviewed drafts are listed only in physician review mode.
+const byId = new Map(pages.map((p) => [p.data.id, p]));
+const forLearners = (id: string) => !!byId.get(id) && (byId.get(id)!.data.reviewed || SHOW_DRAFTS);
+const reviewOnly = (id: string) => !!byId.get(id) && !forLearners(id);
 
 /** Steps in a tutorial: overview + one per "## " section + examples + exercises + quiz. */
 function tutorialOf(id: string) {
@@ -27,7 +30,8 @@ function status(id: string, phase: number): 'unlogged' | 'draft' | 'locked' {
 const open = DEX_SECTIONS.filter((s) => s.phase <= 1);
 const later = DEX_SECTIONS.filter((s) => s.phase > 1);
 const available = DEX_ENTRIES.filter((e) => byId.has(e.id));
-const titles = Object.fromEntries(available.map((e) => [e.id, e.name]));
+const learnerTutorials = available.filter((e) => forLearners(e.id));
+const titles = Object.fromEntries(learnerTutorials.map((e) => [e.id, e.name]));
 const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
 ---
 
@@ -62,8 +66,8 @@ const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
         </div>
         <fieldset class="group dex-progress" aria-live="polite">
           <legend>Your progress</legend>
-          <p class="dex-progress__count"><span data-count>0</span> of {available.length} tutorials completed</p>
-          <div class="dex-progress__ruler" style={`--ticks:${Math.max(1, available.length)}`} aria-hidden="true">
+          <p class="dex-progress__count"><span data-count>0</span> of {learnerTutorials.length} tutorials completed</p>
+          <div class="dex-progress__ruler" style={`--ticks:${Math.max(1, learnerTutorials.length)}`} aria-hidden="true">
             <span data-bar></span>
           </div>
           <p class="dex-progress__line mono" data-summary>Not started yet.</p>
@@ -79,7 +83,7 @@ const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
       {
         open.map((s, i) => {
           const entries = DEX_ENTRIES.filter((e) => e.section === s.id);
-          const ready = entries.filter((e) => byId.has(e.id)).length;
+          const ready = entries.filter((e) => forLearners(e.id)).length;
           return (
             <fieldset class="group dex-section">
               <legend id={`sec-${s.id}`}>
@@ -88,7 +92,14 @@ const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
               <div class="dex-grid" role="list" aria-labelledby={`sec-${s.id}`}>
                 {entries.map((e) => (
                   <div role="listitem">
-                    <DexCard entry={e} status={status(e.id, s.phase)} href={byId.has(e.id) ? url(`dex/${e.id}/`) : undefined} tutorial={tutorialOf(e.id)} />
+                    {reviewOnly(e.id) && s.phase <= 1 ? (
+                      <>
+                        <DexCard entry={e} status="unlogged" only="learner" />
+                        <DexCard entry={e} status="draft" href={url(`dex/${e.id}/`)} tutorial={tutorialOf(e.id)} only="review" />
+                      </>
+                    ) : (
+                      <DexCard entry={e} status={status(e.id, s.phase)} href={byId.has(e.id) ? url(`dex/${e.id}/`) : undefined} tutorial={tutorialOf(e.id)} />
+                    )}
                   </div>
                 ))}
               </div>
@@ -124,7 +135,7 @@ const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
 
       <Fragment slot="status">
         <span>{DEX_ENTRIES.length} entries</span>
-        <span>{available.length} tutorials</span>
+        <span>{learnerTutorials.length} tutorials</span>
         <span class="grow" data-status-bar>0 completed</span>
       </Fragment>
     </Window>
@@ -157,7 +168,6 @@ const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
         card.classList.toggle('is-started', !!p && !p.completed);
         let frac = 0;
         if (p?.completed) {
-          done++;
           frac = 1;
           status.textContent = `Completed · quiz ${p.score} of ${p.outOf}`;
         } else if (p) {
@@ -166,6 +176,7 @@ const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
         } else status.textContent = status.dataset.base;
         card.style.setProperty('--done', String(frac));
       });
+      done = ids.filter((id) => all[id]?.completed).length;
       root.querySelector('[data-count]')!.textContent = String(done);
       root.querySelector<HTMLElement>('[data-bar]')!.style.setProperty('--done', String(ids.length ? done / ids.length : 0));
       const bar = root.querySelector('[data-status-bar]');

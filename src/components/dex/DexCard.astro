@@ -11,9 +11,11 @@ interface Props {
   compact?: boolean;
   /** The entry's tutorial, if it has one: the Dex index fills in the learner's progress. */
   tutorial?: { steps: number; questions: number };
+  /** Shown only to learners, or only in physician review mode (a draft's two cards; see review.css). */
+  only?: 'learner' | 'review';
 }
 
-const { entry, href, status = 'unlogged', compact = false, tutorial } = Astro.props;
+const { entry, href, status = 'unlogged', compact = false, tutorial, only } = Astro.props;
 const portrait = status === 'locked' ? null : dexPortrait(entry);
 const Tag = href ? 'a' : 'article';
 const STATUS_TEXT = { logged: 'Logged', unlogged: 'Unlogged', draft: 'Draft, in review', locked: 'Locked' } as const;
@@ -24,6 +26,7 @@ const tutorialText = tutorial ? `Tutorial · ${tutorial.steps} steps · ${tutori
   class:list={['dex-card', `is-${status}`, `sig-${entry.significance}`, { 'is-compact': compact, 'has-tutorial': !!tutorial }]}
   href={href}
   data-dex-id={tutorial ? entry.id : undefined}
+  data-only={only}
   aria-label={`${entryNumber(entry)} ${entry.name}, ${SIGNIFICANCE_LABEL[entry.significance]}${tutorial ? `, ${tutorialText}` : ''}${status === 'draft' ? ', draft awaiting review' : ''}`}
 >
   <header class="dex-card__head">

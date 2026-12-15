@@ -1,13 +1,41 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-// Physician review mode. The tutorials are drafts, built only with PUBLIC_SHOW_DRAFTS=true.
+// Physician review mode. Draft tutorials are built everywhere; the public Dex lists them only in
+// review mode (with PUBLIC_SHOW_DRAFTS=true, or on the dev server, they are listed for everyone).
 test.describe('Dex physician review', () => {
+  test('the public Dex hides drafts from learners until review mode is on', async ({ page }) => {
+    await page.goto('dex/');
+    await page.evaluate(() => localStorage.removeItem('electrodex:review-mode'));
+    await page.reload();
+    const reviewCards = page.locator('.dex-card[data-only="review"]');
+    test.skip((await reviewCards.count()) === 0, 'This build lists drafts for everyone (PUBLIC_SHOW_DRAFTS=true).');
+
+    // Learners: the switch is there, drafts show as tutorials in preparation, with no link.
+    const toggle = page.getByRole('button', { name: 'Physician review mode' });
+    await expect(toggle).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Review' })).toBeHidden();
+    await expect(reviewCards.first()).toBeHidden();
+    const learnerCard = page.locator('.dex-card[data-only="learner"]').first();
+    await expect(learnerCard).toBeVisible();
+    await expect(learnerCard).toContainText('Tutorial in preparation');
+    await expect(page.locator('a.dex-card[href$="/dex/mu-rhythm/"]')).toBeHidden();
+
+    // Review mode: the drafts are listed and linked, and the Review tab opens.
+    await toggle.click();
+    await expect(page.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Tutorials' }).click();
+    await expect(page.locator('a.dex-card[href$="/dex/mu-rhythm/"]')).toBeVisible();
+    await expect(learnerCard).toBeHidden();
+    await page.locator('a.dex-card[href$="/dex/mu-rhythm/"]').click();
+    await expect(page.locator('[data-review-panel]')).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  });
+
   test('notes, sign-off and activity are saved and exported', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const res = await page.goto('dex/lambda-waves/');
-    test.skip(res?.status() === 404, 'Draft tutorials are not in this build (set PUBLIC_SHOW_DRAFTS=true).');
+    await page.goto('dex/lambda-waves/');
     await page.evaluate(() => {
       localStorage.removeItem('electrodex:review');
       localStorage.removeItem('electrodex:review-mode');
@@ -95,8 +123,7 @@ test.describe('Dex physician review', () => {
   });
 
   test('a review file can be imported into another browser', async ({ page }) => {
-    const res = await page.goto('dex/?review=1#review');
-    test.skip(res?.status() === 404, 'No Dex.');
+    await page.goto('dex/?review=1#review');
     await page.evaluate(() => localStorage.removeItem('electrodex:review'));
     await page.reload();
     const file = {

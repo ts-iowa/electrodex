@@ -57,8 +57,9 @@ npm run build        # content check + static build into dist/
 npm run test:e2e     # Playwright smoke test (builds must exist; uses Edge locally)
 ```
 
-Unreviewed drafts are shown by the dev server only. To include them in a build, set
-`PUBLIC_SHOW_DRAFTS=true`.
+Unreviewed draft tutorials are built everywhere, but the public Dex lists them only in Physician
+review mode (the switch at the top of the Dex, or `?review=1`). The dev server, or a build with
+`PUBLIC_SHOW_DRAFTS=true`, lists them for everyone.
 
 Deployment: pushing to `main` runs `.github/workflows/deploy.yml`, which builds and publishes to
 GitHub Pages (repository setting: *Pages → Source: GitHub Actions*).

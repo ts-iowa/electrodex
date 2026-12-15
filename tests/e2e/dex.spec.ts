@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The tutorials are unreviewed drafts, built only with PUBLIC_SHOW_DRAFTS=true (or on the dev
-// server). Against a build without drafts these tests skip.
+// The tutorials are unreviewed drafts. They are built into every build (the public Dex lists them
+// only in physician review mode), so these tests run against any build.
 async function openTutorial(page: Page, id: string) {
-  const res = await page.goto(`dex/${id}/`);
-  test.skip(res?.status() === 404, 'Draft tutorials are not in this build (set PUBLIC_SHOW_DRAFTS=true).');
+  await page.goto(`dex/${id}/`);
   await page.evaluate(() => localStorage.removeItem('electrodex:dex-progress'));
   await page.reload();
 }

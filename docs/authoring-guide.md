@@ -26,8 +26,10 @@ need to install anything or know how to code: everything can be done on github.c
 Every atlas page and question points at a Dex entry by its **id** (for example
 `posterior-dominant-rhythm` or `wicket-spikes`). The ids are listed in `src/content/dex.yaml`.
 
-**Drafts are never published.** A file with `reviewed: false` stays in the repository, but the public
-site leaves it out until a physician reviewer signs it off.
+**Drafts are not shown to learners.** A Dex tutorial with `reviewed: false` is built into the site so
+physicians can review it there, but the Dex lists it only in Physician review mode, the page carries an
+"Unreviewed draft" banner and is kept out of search engines. Learners see it once a reviewer signs it
+off.
 
 ## Editing on github.com, step by step
 

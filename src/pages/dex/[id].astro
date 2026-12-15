@@ -26,8 +26,9 @@ import ReviewToggle from '../../components/dex/ReviewToggle.astro';
 
 export async function getStaticPaths() {
   const pages = await getCollection('atlas');
-  // Unreviewed drafts are only built when drafts are shown (dev server or PUBLIC_SHOW_DRAFTS=true).
-  return pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p) => ({ params: { id: p.data.id }, props: { page: p } }));
+  // Every tutorial is built, drafts included, so physicians can review them on the live site.
+  // Learners only find a draft through review mode (the Dex lists drafts only there).
+  return pages.map((p) => ({ params: { id: p.data.id }, props: { page: p } }));
 }
 
 const { page } = Astro.props;
@@ -101,13 +102,16 @@ const parts = (['learn', 'see', 'compare', 'find', 'check'] as Part[]).filter((p
 
 // The next tutorial in Dex order (for the "next" link after the quiz).
 const pages = await getCollection('atlas');
-const built = new Set(pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p) => p.data.id));
+// Tutorials this page may link to: reviewed ones, plus drafts when this page is itself a draft or
+// drafts are shown to everyone (dev server, PUBLIC_SHOW_DRAFTS=true).
+const built = new Set(pages.filter((p) => p.data.reviewed || SHOW_DRAFTS || !d.reviewed).map((p) => p.data.id));
 for (const e of compares) e.otherBuilt = built.has(e.c.against);
 const next = DEX_ENTRIES.find((e) => e.number > entry.number && built.has(e.id));
 
 /** Review mode: what on the page a physician's note is about (see review-client.ts). */
 const rv = (target: string, label: string, kind: string) => ({ 'data-review-target': target, 'data-review-label': label, 'data-review-kind': kind });
-const meta = reviewMeta(pages.filter((p) => built.has(p.data.id)).sort((a, b) => (dexEntry(a.data.id)?.number ?? 999) - (dexEntry(b.data.id)?.number ?? 999)));
+// Review covers every tutorial, drafts included.
+const meta = reviewMeta([...pages].sort((a, b) => (dexEntry(a.data.id)?.number ?? 999) - (dexEntry(b.data.id)?.number ?? 999)));
 
 const shortRef = (r: string) => {
   const m = /^([^.,]+?)(?:,| et al\.?| [A-Z]{1,3}\b)/.exec(r);
@@ -117,8 +121,8 @@ const shortRef = (r: string) => {
 const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.length);
 ---
 
-<Base title={`${d.title} tutorial`} description={d.summary}>
-  <div class="tut" data-tutorial={d.id} data-total={total} data-questions={quiz.length} data-review-meta={JSON.stringify(meta)} data-review-available={SHOW_DRAFTS ? 'true' : undefined}>
+<Base title={`${d.title} tutorial`} description={d.summary} noindex={!d.reviewed}>
+  <div class="tut" data-tutorial={d.id} data-total={total} data-questions={quiz.length} data-review-meta={JSON.stringify(meta)}>
     <Window title={d.title} icon="dex" level={1} tag={`${entryNumber(entry)} · ${entry.code}`}>
       <Fragment slot="menu">
         <nav class="tut__address" aria-label="Breadcrumb">
@@ -134,7 +138,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
           <div class="note" role="note">
             <div>
               <strong>Unreviewed draft. Do not study from this page.</strong> A physician reviewer has not checked it
-              yet. It appears only in development builds and is not published until it is signed off.
+              yet. It is open for physician review and is not listed for learners until it is signed off.
             </div>
           </div>
         )

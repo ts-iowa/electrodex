@@ -7,10 +7,11 @@ request instead of signing off.
 
 Dex tutorials can be reviewed on the site itself, without editing files or opening a pull request.
 
-1. Open a build that includes the drafts: the dev server (`npm run dev`) or a build made with
-   `PUBLIC_SHOW_DRAFTS=true`. Unreviewed tutorials are not in the public site.
-2. Turn on **Physician review mode**: the switch under a tutorial's outline or at the top of the Dex.
-   Adding `?review=1` to any Dex address does the same; `?review=0` turns it off.
+1. Open the Dex on the live site (or the dev server) and turn on **Physician review mode**, the
+   switch at the top of the Dex or under a tutorial's outline. Adding `?review=1` to any Dex address
+   does the same; `?review=0` turns it off. Review mode lists the unreviewed draft tutorials, which
+   learners do not see, and adds the Review tab.
+2. Open a tutorial from its card.
 3. Work through each tutorial. A **✎ Note** button sits on every part of the page: each step, the
    summary and objectives, every tracing, comparison table, exercise and quiz question, the
    references and "often confused with". The Review panel beside the tutorial lists the parts of the

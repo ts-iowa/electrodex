@@ -432,3 +432,9 @@ details.rv-target > .rv-chip {
 .rv-badge--question {
   background: var(--frontal-l);
 }
+
+/* A draft tutorial has two cards in the Dex: a plain one for learners, a linked one for reviewers. */
+.dex-page:not(.is-reviewing) .dex-card[data-only='review'],
+.dex-page.is-reviewing .dex-card[data-only='learner'] {
+  display: none;
+}

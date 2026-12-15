@@ -14,12 +14,15 @@ interface Props {
   description?: string;
   /** Wide pages (the Reading Station) use the full window width. */
   wide?: boolean;
+  /** Keep the page out of search engines (unreviewed drafts). */
+  noindex?: boolean;
 }
 
 const {
   title,
   description = 'Electrodex is a free EEG pattern atlas and quiz with a live, adjustable EEG viewer, for neurology residents and clinical neurophysiology fellows.',
   wide = false,
+  noindex = false,
 } = Astro.props;
 const fullTitle = title ? `${title} · Electrodex EEG` : 'Electrodex: EEG pattern atlas and quiz';
 const path = Astro.url.pathname;
@@ -38,6 +41,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
     <meta name="theme-color" content="#d6d2c6" media="(prefers-color-scheme: light)" />

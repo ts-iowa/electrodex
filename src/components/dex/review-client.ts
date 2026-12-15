@@ -555,6 +555,7 @@ export function initReviewIndex(): void {
     on = next;
     tab!.hidden = !on;
     document.querySelector<HTMLElement>('[data-tablist]')?.classList.toggle('is-reviewing', on);
+    document.querySelector<HTMLElement>('[data-dex-index]')?.classList.toggle('is-reviewing', on);
     if (!on && tab!.getAttribute('aria-selected') === 'true') select('tutorials');
   }
   document.addEventListener('dex:review-mode', (e) => {
