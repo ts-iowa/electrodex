@@ -265,7 +265,7 @@ export function buildFigure(spec: FigureSpec, pattern: string): Figure {
     notes,
     meta: `${m.short} · ${sens} µV/mm · LFF ${lff} Hz · HFF ${hff} Hz · ${seconds} s · ${spec.start}–${spec.start + seconds} s of the recording`,
     stationHref: `${url('station/')}?${q}`,
-    alt: `${seconds} seconds of EEG, ${m.label}, channels ${wanted.join(', ')}${notes.length ? `. Technologist's notes: ${notes.map((n) => `${n.text} at ${n.t.toFixed(0)} s`).join('; ')}` : ''}.`,
+    alt: `${seconds} seconds of EEG, ${m.label}, channels ${wanted.join(', ')}${notes.length ? `. Technologist's notes: ${notes.map((n) => `${n.text} at ${n.t.toFixed(0)} s`).join('; ')}` : ''}${marks.length ? `. Marked: ${marks.map((mk) => `${mk.label === '?' ? 'a boxed wave' : mk.label} from ${mk.t0.toFixed(1)} to ${mk.t1.toFixed(1)} s${mk.rows.length ? ` in ${mk.rows.map((r) => rows[r].label).join(', ')}` : ''}`).join('; ')}` : ''}.`,
   };
 }
 

@@ -41,6 +41,40 @@ examples:
       - "C3-Cz and Cz-C4 swing in opposite directions: a phase reversal at Cz, in the middle of the head. The field is symmetric about the midline [4]."
       - "A transverse montage is the quickest way to confirm that a central sharp transient is at the midline rather than at C3 or C4."
 
+compare:
+  - title: "Vertex wave or K-complex?"
+    against: k-complex
+    intro: "Both are negative waves at the vertex in light sleep, and a K-complex often starts with a vertex-like sharp wave [5]. Duration, shape and what follows decide. The same channels are shown at the same scale (10 µV/mm) for each."
+    this:
+      label: A vertex wave
+      caption: "N2 sleep."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 54.5
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks: auto
+    that:
+      label: A K-complex
+      caption: "N2 sleep, another patient."
+      scenario: sleep-n2-n3
+      seed: 5102
+      start: 50.9
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks:
+        - { start: 51.13, end: 52.53, label: "K-complex", channels: [F3-C3, C3-P3, Fz-Cz, Cz-Pz, F4-C4, C4-P4] }
+    differences:
+      - { feature: "Duration", this: "Under 0.5 s [3]", that: "0.5 s or more in all [3]" }
+      - { feature: "Shape", this: "A sharp negative transient [1, 3]", that: "A sharp negative wave followed at once by a slower positive one [3, 5]" }
+      - { feature: "Field", this: "Focused on the vertex (Cz) and central regions [1, 4]", that: "Broad, usually largest frontally [3]" }
+      - { feature: "Size", this: "Often 50–150 µV; larger and sharper in children and young adults [4]", that: "Often larger, and always standing out clearly from the background; size alone does not separate them [3, 5]" }
+      - { feature: "What follows", this: "Usually nothing in particular [4]", that: "Often a spindle riding on or after it [5]" }
+      - { feature: "Stage", this: "Begins in N1 and continues into N2 [2]", that: "Defines N2 [2, 3]" }
+    takeaway: "Measure it: a sharp vertex negativity under half a second is a vertex wave; a biphasic wave of half a second or more, often followed by a spindle, is a K-complex [3]."
+
 identify:
   - title: "Your turn: find every vertex wave"
     prompt: "Click each vertex wave on this N2 page. Not every sharp transient is one."
@@ -75,6 +109,22 @@ quiz:
       - { id: b, text: "Fz", why_not: "If Fz were most negative, Fz-Cz would deflect up." }
       - { id: c, text: "Pz", why_not: "If Pz were most negative, Cz-Pz would deflect down." }
     explanation: "In Fz-Cz a down deflection means input 2 (Cz) is negative relative to Fz; in Cz-Pz an up deflection means input 1 (Cz) is negative relative to Pz. The shared electrode, Cz, is the negative maximum: a phase reversal [4]."
+  - stem: "What is the boxed wave?"
+    tracing:
+      scenario: sleep-n2-n3
+      seed: 5102
+      start: 50.9
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks:
+        - { start: 51.13, end: 52.53, label: "?" }
+    choices:
+      - { id: a, text: "A vertex wave", why_not: "It lasts well over half a second and has a slow positive phase after the negative one; a vertex wave is a brief sharp transient under 0.5 s." }
+      - { id: b, text: "A K-complex", correct: true }
+      - { id: c, text: "POSTS", why_not: "POSTS are occipital and positive; this wave is frontocentral." }
+      - { id: d, text: "A run of slow-wave sleep", why_not: "This is a single wave standing out from an N2 background, not continuous slow waves filling the page." }
+    explanation: "A large biphasic wave, a sharp negative followed by a slower positive component, lasting 0.5 s or more, is a K-complex [3, 5]. Vertex waves are briefer, sharper and more focal [1, 3]."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

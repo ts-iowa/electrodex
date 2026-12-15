@@ -52,6 +52,38 @@ examples:
       - "C3-Lap and C4-Lap carry the rhythm almost alone: the mu field is small and centred on C3 and C4 [3]."
       - "This is why mu is reported more often when Laplacian or other local montages are used [4]."
 
+compare:
+  - title: "Mu rhythm or the PDR?"
+    against: posterior-dominant-rhythm
+    intro: "Mu and the PDR share the alpha band and both appear in C3-P3 and C4-P4 of the double banana [2]. The same six channels are shown at the same scale for each."
+    this:
+      label: The mu rhythm
+      caption: "Eyes open, hands at rest."
+      scenario: mu-rhythm
+      seed: 3108
+      start: 86
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 86, end: 90, label: "Mu", channels: [F3-C3, C3-P3, F4-C4, C4-P4] }
+    that:
+      label: The PDR
+      caption: "Eyes closed, at rest."
+      scenario: awake-reactivity
+      seed: 2101
+      start: 4
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 4, end: 8, label: "PDR", channels: [C3-P3, P3-O1, C4-P4, P4-O2] }
+    differences:
+      - { feature: "Where it is largest", this: "Central (C3, C4): F3-C3 and C4-P4 show it, P3-O1 and P4-O2 do not [2, 3]", that: "Occipital: largest in P3-O1 and P4-O2 [1]" }
+      - { feature: "Eye opening", this: "No effect; mu is often clearest with the eyes open [2]", that: "Attenuates it [1]" }
+      - { feature: "What blocks it", this: "Movement, touch or the intention to move of the opposite limb [2, 3]", that: "Eye opening and alerting [1]" }
+      - { feature: "Shape", this: "Arch-shaped: sharp negative peaks, rounded positive troughs [1, 2]", that: "Rounded, near-sinusoidal, waxing and waning [4]" }
+      - { feature: "Sides", this: "Often asymmetric or independent on the two sides [2]", that: "Usually symmetric, the right often slightly larger [4]" }
+    takeaway: "Ask two questions: does it block when the eyes open (PDR), or when the opposite hand moves (mu) [1, 2]?"
+
 identify:
   - title: "Your turn: which side blocks?"
     prompt: "The patient moves one hand during this page (the note is hidden). Click a channel where the mu rhythm blocks."
@@ -102,6 +134,20 @@ quiz:
       - { id: c, text: "Normal asymmetry of mu", why_not: "Some asymmetry is normal, but a large one with enhanced beta over a craniotomy is a breach effect." }
       - { id: d, text: "Left hemisphere dysfunction", why_not: "Possible in principle, but the craniotomy and enhanced fast activity on the right point to a breach effect." }
     explanation: "A skull defect lets more of the fast and alpha-frequency activity reach the scalp, so mu and beta over it look larger and sharper (a breach rhythm). It should not be mistaken for a focal abnormality [4]."
+  - stem: "The eyes are closed and the patient is at rest. What is the boxed rhythm?"
+    tracing:
+      scenario: awake-reactivity
+      seed: 2101
+      start: 4
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 4, end: 8, label: "?", channels: [P3-O1, P4-O2] }
+    choices:
+      - { id: a, text: "The mu rhythm", why_not: "Mu is central and is not brought out by eye closure; this rhythm is largest in the P-O channels, with little in F3-C3 and F4-C4." }
+      - { id: b, text: "The PDR", correct: true }
+      - { id: c, text: "Beta activity", why_not: "There are about ten waves per second: alpha, not beta." }
+    explanation: "An alpha rhythm that is largest occipitally with the eyes closed is the PDR [1]. Some of it reaches C3-P3 and C4-P4 because P3 and P4 are near its field; that is why the P-O channels, and a test of eye opening, decide between the PDR and mu [2, 4]."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

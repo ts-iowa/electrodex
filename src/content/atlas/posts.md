@@ -42,6 +42,38 @@ examples:
       - "POSTS often come in runs of several at about 4–5 per second [3]."
       - "Both sides are involved together, though not always equally: mild asymmetry is common and normal [3, 4]."
 
+compare:
+  - title: "POSTS or lambda waves?"
+    against: lambda-waves
+    intro: "POSTS and lambda waves share their shape, polarity and field: sharp, triangular, positive at O1 and O2, pointing up at the occipital end of the double banana [1, 3]. What separates them is the state of the patient. The same channels are shown at the same scale for each."
+    this:
+      label: POSTS
+      caption: "N2 sleep. No eye movements in Fp1-F7 and Fp2-F8."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 80
+      seconds: 5
+      sensitivity: 10
+      channels: [Fp1-F7, F7-T7, P3-O1, P7-O1, Fp2-F8, F8-T8, P4-O2, P8-O2]
+      marks: auto
+    that:
+      label: Lambda waves
+      caption: "Awake, eyes open, scanning a picture. Note the saccades and a blink in Fp1-F7 and Fp2-F8."
+      scenario: visual-scanning
+      seed: 4101
+      start: 20
+      seconds: 5
+      sensitivity: 10
+      channels: [Fp1-F7, F7-T7, P3-O1, P7-O1, Fp2-F8, F8-T8, P4-O2, P8-O2]
+      marks:
+        - { start: 20.5, end: 23.5, label: "Lambda waves", channels: [P3-O1, P7-O1, P4-O2, P8-O2] }
+    differences:
+      - { feature: "State", this: "Late N1 and N2 sleep [2]", that: "Awake, eyes open, looking at a patterned scene [3]" }
+      - { feature: "Eye channels", this: "Quiet: no saccades [3]", that: "A saccade in Fp1-F7 and Fp2-F8 just before each wave [3]" }
+      - { feature: "Background", this: "Sleep: vertex waves, spindles, no PDR [3]", that: "Waking: low-voltage eyes-open activity, blinks [4]" }
+      - { feature: "Rhythm", this: "Single, or runs at about 4–5 per second [3]", that: "One per saccade, irregular, at the pace of scanning [3]" }
+    takeaway: "The same wave is POSTS in sleep and lambda when awake and scanning: always read the state before naming it [3]."
+
 identify:
   - title: "Your turn: find the POSTS"
     prompt: "This N2 page has several kinds of sleep transient. Click the POSTS."
@@ -75,6 +107,21 @@ quiz:
       - { id: b, text: "Normal: POSTS are often asymmetric", why_not: "Mild, variable asymmetry is normal; a consistent, complete absence on one side is not." }
       - { id: c, text: "Right occipital epileptiform activity", why_not: "The POSTS themselves are normal; the issue is their absence on the left." }
     explanation: "Mild asymmetry of POSTS is common, but a persistent, marked asymmetry of any normal sleep transient suggests dysfunction on the side where it is missing [3, 4]."
+  - stem: "The patient is awake with the eyes open, looking at a picture. What are the boxed occipital waves?"
+    tracing:
+      scenario: visual-scanning
+      seed: 4101
+      start: 20
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F7, P3-O1, P7-O1, Fp2-F8, P4-O2, P8-O2]
+      marks:
+        - { start: 20.5, end: 23.5, label: "?", channels: [P3-O1, P7-O1, P4-O2, P8-O2] }
+    choices:
+      - { id: a, text: "POSTS", why_not: "POSTS occur in drowsiness and sleep; this patient is awake, with the eyes open." }
+      - { id: b, text: "Lambda waves", correct: true }
+      - { id: c, text: "The PDR", why_not: "The PDR is a continuous rhythm with the eyes closed; these are separate sharp waves with the eyes open." }
+    explanation: "Sharp, positive occipital waves while the patient scans a scene are lambda waves, each following a saccade [1, 3]. POSTS have the same shape but occur in sleep [2]."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

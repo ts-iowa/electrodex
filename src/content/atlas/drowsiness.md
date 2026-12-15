@@ -57,6 +57,41 @@ examples:
       - "Vertex waves appear in late N1, before spindles and K-complexes, and continue into N2 [2]."
       - "The background is now low-voltage and mixed: theta, some delta and beta, without a PDR [1]."
 
+compare:
+  - title: "Drowsy, or did the eyes open?"
+    against: posterior-dominant-rhythm
+    intro: "In both, the PDR disappears. Drowsiness and eye opening are two common reasons, and the frontal and temporal channels tell them apart [1, 3]. The same channels are shown at the same scale and filters (LFF 0.3 Hz) for each."
+    this:
+      label: Drowsiness
+      caption: "The eyes stay closed as the patient becomes drowsy."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 7
+      seconds: 8
+      lff: 0.3
+      channels: [Fp1-F7, F7-T7, Fp2-F8, F8-T8, C3-P3, P3-O1, C4-P4, P4-O2]
+      marks:
+        - { start: 9.6, end: 15, label: "PDR fades", channels: [C3-P3, P3-O1, C4-P4, P4-O2] }
+        - { start: 10, end: 15, label: "Slow eye movements", channels: [Fp1-F7, F7-T7, Fp2-F8, F8-T8] }
+    that:
+      label: Eye opening
+      caption: "Awake; the eyes open at 15 s (see the note)."
+      scenario: awake-reactivity
+      seed: 2101
+      start: 11
+      seconds: 8
+      lff: 0.3
+      channels: [Fp1-F7, F7-T7, Fp2-F8, F8-T8, C3-P3, P3-O1, C4-P4, P4-O2]
+      marks:
+        - { start: 14.85, end: 15.5, label: "Blink", channels: [Fp1-F7, Fp2-F8] }
+        - { start: 15.3, end: 19, label: "PDR attenuated", channels: [C3-P3, P3-O1, C4-P4, P4-O2] }
+    differences:
+      - { feature: "How the PDR goes", this: "Gradually: it slows, breaks up and fades over seconds [1]", that: "Abruptly, within a fraction of a second of eye opening [3]" }
+      - { feature: "Eye channels", this: "Slow lateral eye movements: slow, opposite deflections in Fp1-F7 and Fp2-F8 (F7 and F8 move in opposite directions) [1, 5]", that: "Blinks: brief (under half a second), the same direction in Fp1-F7 and Fp2-F8 [3]" }
+      - { feature: "What replaces it", this: "Low-voltage mixed activity with more theta [2, 5]", that: "Low-voltage faster activity: beta and the eyes-open background [3]" }
+      - { feature: "What comes next", this: "Vertex waves, then N2 [2]", that: "The PDR returns at once when the eyes close [3]" }
+    takeaway: "When the PDR goes, look at the eye channels: blinks mean the eyes opened; slow, rolling, opposite-phase movements at F7 and F8 mean drowsiness [1, 3]."
+
 identify:
   - title: "Your turn: when does drowsiness begin?"
     prompt: "Click a channel at the point where this patient starts to become drowsy."
@@ -97,6 +132,23 @@ quiz:
       - { id: b, text: "They only occur in N3", why_not: "These variants belong to drowsiness and light sleep, not deep sleep." }
       - { id: c, text: "Drowsiness raises the voltage of all spikes", why_not: "Drowsiness lowers the background voltage; it does not make true spikes bigger." }
     explanation: "Drowsiness has its own rich set of normal patterns, and the benign variants cluster in it. Recognising drowsiness first is the best protection against over-reading them [1, 3]."
+  - stem: "The PDR disappears in the middle of this page (the notes are hidden). What does the boxed deflection tell you?"
+    tracing:
+      scenario: awake-reactivity
+      seed: 2101
+      start: 35
+      seconds: 6
+      lff: 0.3
+      notes: false
+      channels: [Fp1-F7, F7-T7, Fp2-F8, F8-T8, P3-O1, P7-O1, P4-O2, P8-O2]
+      marks:
+        - { start: 38.85, end: 39.5, label: "?", channels: [Fp1-F7, Fp2-F8] }
+    choices:
+      - { id: a, text: "A slow eye movement: the patient is becoming drowsy", why_not: "Slow eye movements last seconds and move F7 and F8 in opposite directions; this is brief and the same in Fp1-F7 and Fp2-F8." }
+      - { id: b, text: "A blink: the eyes have opened", correct: true }
+      - { id: c, text: "A vertex wave", why_not: "Vertex waves are largest at Cz in sleep; this is at the frontal poles, in an awake patient." }
+      - { id: d, text: "Frontal delta slowing", why_not: "It is a single brief deflection at Fp1 and Fp2 at the moment the PDR blocks: the picture of a blink, not of slowing." }
+    explanation: "A brief, symmetric deflection at Fp1 and Fp2 is a blink, and the abrupt loss of the PDR with it means the eyes opened [3]. In drowsiness the PDR fades gradually and slow lateral eye movements appear at F7 and F8 [1, 5]."
 
 references:
   - "Santamaria J, Chiappa KH. The EEG of drowsiness in normal adults. J Clin Neurophysiol. 1987;4(4):327-382. doi:10.1097/00004691-198710000-00002. PMID: 3316272."

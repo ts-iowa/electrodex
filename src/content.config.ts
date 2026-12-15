@@ -40,6 +40,28 @@ const tutorialExample = z.object({
   notice: z.array(z.string()).default([]),
 });
 
+/** One side of a "tell them apart" comparison: a labelled tracing of one of the two patterns. */
+const comparePanel = z.object({
+  label: z.string(),
+  caption: z.string(),
+  ...figure,
+  marks: z.union([z.literal('auto'), z.array(mark)]).default('auto'),
+  /** Engine pattern for `marks: auto` (default: the page's pattern for `this`, `against` for `that`). */
+  pattern: z.string().optional(),
+});
+
+/** "Tell them apart": this pattern beside a look-alike that is often mistaken for it. */
+const compare = z.object({
+  title: z.string(),
+  /** Dex id of the look-alike. */
+  against: z.string(),
+  intro: z.string().optional(),
+  this: comparePanel,
+  that: comparePanel,
+  differences: z.array(z.object({ feature: z.string(), this: z.string(), that: z.string() })),
+  takeaway: z.string().optional(),
+});
+
 /** "Your turn": find the pattern on the tracing by clicking it. */
 const identify = z.object({
   title: z.string().optional(),
@@ -75,6 +97,7 @@ const atlas = defineCollection({
     confused_with: z.array(z.string()).default([]),
     objectives: z.array(z.string()).default([]),
     examples: z.array(tutorialExample).default([]),
+    compare: z.array(compare).default([]),
     identify: z.array(identify).default([]),
     quiz: z.array(quizItem).default([]),
     ...reviewFields,

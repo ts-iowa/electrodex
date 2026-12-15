@@ -29,6 +29,31 @@ examples:
     notice:
       - "**<Feature>:** <what to look at on this figure> [1]."
 
+compare:
+  - title: "<Pattern> or <look-alike>?"
+    against: <dex-id of the look-alike, also in confused_with>
+    intro: "<Why they are confused> [1]."
+    this:
+      label: <Pattern name>
+      caption: "<State, what is shown>"
+      scenario: <scenario>
+      seed: <whole number>
+      start: <seconds>
+      channels: [<channel>, <channel>]
+      marks: auto
+    that:
+      label: <Look-alike name>
+      caption: "<State, what is shown>"
+      scenario: <scenario>
+      seed: <whole number>
+      start: <seconds>
+      channels: [<the same channels>]
+      marks: auto
+    differences:
+      - { feature: "<e.g. State>", this: "<...> [1]", that: "<...> [1]" }
+      - { feature: "<e.g. Field>", this: "<...> [1]", that: "<...> [1]" }
+    takeaway: "<The one thing to remember> [1]."
+
 identify:
   - title: "Your turn: find the <pattern>"
     prompt: "<What to click>"
@@ -49,6 +74,18 @@ quiz:
       - { id: b, text: "<Distractor>", why_not: "<Why it is wrong>" }
       - { id: c, text: "<Distractor>", why_not: "<Why it is wrong>" }
     explanation: "<The teaching point> [1]."
+  - stem: "<A look-alike question: what is the boxed wave?>"
+    tracing:
+      scenario: <scenario>
+      seed: <whole number>
+      start: <seconds>
+      seconds: 4
+      marks:
+        - { start: <seconds>, end: <seconds>, label: "?", channels: [<channel>] }
+    choices:
+      - { id: a, text: "<This pattern>", why_not: "<...>" }
+      - { id: b, text: "<The look-alike>", correct: true }
+    explanation: "<What decides between them> [1]."
 
 references:
   - "<Authors. Title. Journal. Year;Volume:pages. doi:...>"

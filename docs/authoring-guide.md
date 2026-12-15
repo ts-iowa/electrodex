@@ -82,13 +82,15 @@ time, and the steps are built from the page:
 1. **Overview**: the summary, the learning objectives and the stat block.
 2. **Learn**: one step for each `## ` heading in the body.
 3. **See it**: one step for each labelled example tracing.
-4. **Find it**: one step for each exercise, where the learner clicks the pattern on a tracing.
-5. **Check**: a quiz of 1 to 5 questions. When every question is answered the learner can mark the
+4. **Tell apart**: one step for each comparison, which shows the pattern beside a look-alike it is
+   often mistaken for, with a table of the differences.
+5. **Find it**: one step for each exercise, where the learner clicks the pattern on a tracing.
+6. **Check**: a quiz of 1 to 5 questions. When every question is answered the learner can mark the
    tutorial complete; progress is kept in their browser.
 
 Copy [`docs/atlas-template.md`](atlas-template.md) to `src/content/atlas/<dex-id>.md`. The header block
-between the two `---` lines holds the stat block, the objectives, the examples, the exercises, the
-quiz and the references. Below it, write the description under these headings, in this order:
+between the two `---` lines holds the stat block, the objectives, the examples, the comparisons,
+the exercises, the quiz and the references. Below it, write the description under these headings, in this order:
 
 `## Definition`, `## Key features`, then any you need (for example `## How to measure` or
 `## How it arises`), `## Clinical significance`, `## Don't confuse with`, `## Pearls & pitfalls`.
@@ -139,6 +141,49 @@ the same waves carry on unmarked beside them: for those, write the marks by hand
 `start` and `end` are seconds in the recording, and `channels` are the rows the mark covers (leave it
 out for every row). The technologist's notes run under the figure unless you add `notes: false`.
 
+### Comparisons (Tell apart)
+
+Learners misname a pattern most often as its look-alike, so every tutorial should show it beside the
+one or two patterns it is most often mistaken for. Each comparison has two tracings, `this` (the
+page's pattern) and `that` (the look-alike), and a table of differences:
+
+```yaml
+compare:
+  - title: "Lambda waves or POSTS?"
+    against: posts                           # Dex id of the look-alike; also list it in confused_with
+    intro: "Why they are confused, with citations [1]."
+    this:
+      label: Lambda waves
+      caption: "Awake, eyes open, scanning a picture."
+      scenario: visual-scanning              # the same figure fields as an example
+      seed: 4101
+      start: 20
+      seconds: 5
+      sensitivity: 10
+      channels: [Fp1-F7, P3-O1, P7-O1, Fp2-F8, P4-O2, P8-O2]
+      marks:
+        - { start: 20.5, end: 23.5, label: "Lambda waves", channels: [P3-O1, P7-O1, P4-O2, P8-O2] }
+    that:
+      label: POSTS
+      caption: "N2 sleep."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 80
+      seconds: 5
+      sensitivity: 10
+      channels: [Fp1-F7, P3-O1, P7-O1, Fp2-F8, P4-O2, P8-O2]
+      marks: auto                            # the engine's ground truth for the look-alike
+    differences:                             # at least two rows
+      - { feature: "State", this: "Awake, eyes open [3]", that: "Drowsiness and light sleep [3]" }
+      - { feature: "Eye channels", this: "A saccade before each wave [2]", that: "No saccades [3]" }
+    takeaway: "The one thing to remember [3]."
+```
+
+Show both tracings with the **same channels, sensitivity and filters**, so the learner compares like
+with like. `marks: auto` marks the page's pattern on `this` and the look-alike on `that`; add
+`pattern:` to a side to mark a different engine pattern. Pick features that decide between the two
+on a real tracing (state, field, reactivity, duration, what comes before and after), and cite each.
+
 ### Exercises (Find it)
 
 ```yaml
@@ -178,6 +223,23 @@ quiz:
 
 Write 1 to 5 questions, each with one correct choice and a `why_not` for every other choice. The
 learner sees whether they were right, every why-not and the explanation.
+
+Include at least one **look-alike question**: a tracing of the pattern or of a look-alike, with the
+wave in question boxed, and the look-alikes among the choices. Label the box `"?"` so it does not give
+the answer away (screen readers hear "a boxed wave"):
+
+```yaml
+    tracing:
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 80
+      seconds: 4
+      marks:
+        - { start: 81.93, end: 82.73, label: "?", channels: [P3-O1, P7-O1, P4-O2, P8-O2] }
+```
+
+It is often best when the right answer is the look-alike: a POSTS tracing in the lambda tutorial
+teaches the learner to check the state before naming the wave.
 
 ## Choosing a tracing
 

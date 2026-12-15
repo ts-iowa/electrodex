@@ -57,6 +57,37 @@ examples:
       - "Amplitude now rises steadily from Fp1-A1 to O1-A1: the PDR is largest at O1 and O2."
       - "Neighbouring electrodes share much of the rhythm, so bipolar channels (which subtract them) show it smaller than referential ones. Judge amplitude in a referential montage [3]."
 
+compare:
+  - title: "The PDR or the mu rhythm?"
+    against: mu-rhythm
+    intro: "Both are alpha-frequency rhythms of the awake brain, and both show in C3-P3 and C4-P4 of the double banana, so they are easily mistaken for each other [3]. The same six channels are shown at the same scale for each."
+    this:
+      label: The PDR
+      caption: "Eyes closed, at rest."
+      scenario: awake-reactivity
+      seed: 2101
+      start: 4
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 4, end: 8, label: "PDR", channels: [C3-P3, P3-O1, C4-P4, P4-O2] }
+    that:
+      label: The mu rhythm
+      caption: "Eyes open, hands at rest."
+      scenario: mu-rhythm
+      seed: 3108
+      start: 86
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 86, end: 90, label: "Mu", channels: [F3-C3, C3-P3, F4-C4, C4-P4] }
+    differences:
+      - { feature: "Where it is largest", this: "Occipital: biggest in P3-O1 and P4-O2 [1]", that: "Central (C3, C4): biggest in F3-C3 and C4-P4, absent from P3-O1 and P4-O2 [3]" }
+      - { feature: "Eye opening", this: "Attenuates (blocks) it [1]", that: "No effect; mu is often easier to see with the eyes open [3]" }
+      - { feature: "What blocks it", this: "Eye opening, alerting, mental effort [3]", that: "Movement, or the thought of movement, of the opposite hand [3]" }
+      - { feature: "Shape", this: "Rounded, near-sinusoidal waves that wax and wane [3]", that: "Arch-shaped (arciform): sharp negative peaks, rounded positive troughs [3]" }
+    takeaway: "Look at the P-O channels and test reactivity: a rhythm that is largest occipitally and blocks when the eyes open is the PDR; one that is central, persists with the eyes open and blocks with hand movement is mu [1, 3]."
+
 identify:
   - title: "Your turn: when do the eyes open?"
     prompt: "The technologist's note has been hidden. Click a posterior channel at the moment the PDR attenuates."
@@ -109,6 +140,21 @@ quiz:
       - { id: c, text: "A lesion on the right (the side that attenuates)", why_not: "The abnormal side is the one that fails to react." }
       - { id: d, text: "Drowsiness", why_not: "Drowsiness affects both sides; it does not cause a one-sided failure of reactivity." }
     explanation: "A one-sided failure of the PDR to attenuate (the Bancaud phenomenon) points to dysfunction on the side that fails to react, usually a parietal or temporal lesion [3, 4]."
+  - stem: "The eyes are open. What is the boxed alpha-frequency activity?"
+    tracing:
+      scenario: mu-rhythm
+      seed: 3108
+      start: 86
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 86, end: 90, label: "?", channels: [F3-C3, C3-P3, F4-C4, C4-P4] }
+    choices:
+      - { id: a, text: "The PDR", why_not: "The eyes are open, and P3-O1 and P4-O2 are quiet: the PDR would be largest there and attenuated by eye opening." }
+      - { id: b, text: "The mu rhythm", correct: true }
+      - { id: c, text: "Photic driving", why_not: "There are no flashes; photic driving appears only during photic stimulation." }
+      - { id: d, text: "Beta activity", why_not: "Count the waves in C3-P3: about ten per second, in the alpha band, not beta." }
+    explanation: "A central alpha-frequency rhythm that persists with the eyes open is the mu rhythm. The PDR is largest occipitally and is attenuated by eye opening [1, 3]. To confirm mu, ask the patient to move the opposite hand: mu blocks."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

@@ -199,10 +199,13 @@ const checkDexId = (fc, path, value, what) => {
 
 /* ------------------------------------------------------------------------------ atlas */
 
-const ATLAS_FIELDS = ['id', 'title', 'summary', 'significance', 'stats', 'confused_with', 'objectives', 'examples', 'identify', 'quiz', 'references', 'author', 'reviewer', 'reviewed', 'review_date'];
+const ATLAS_FIELDS = ['id', 'title', 'summary', 'significance', 'stats', 'confused_with', 'objectives', 'examples', 'compare', 'identify', 'quiz', 'references', 'author', 'reviewer', 'reviewed', 'review_date'];
 const STAT_FIELDS = ['frequency', 'location', 'state', 'age', 'prevalence'];
 const FIGURE_FIELDS = ['scenario', 'seed', 'montage', 'start', 'seconds', 'channels', 'sensitivity', 'lff', 'hff', 'notes', 'mark_patterns'];
 const EXAMPLE_FIELDS = ['title', 'caption', ...FIGURE_FIELDS, 'marks', 'notice'];
+const COMPARE_FIELDS = ['title', 'against', 'intro', 'this', 'that', 'differences', 'takeaway'];
+const PANEL_FIELDS = ['label', 'caption', ...FIGURE_FIELDS, 'marks', 'pattern'];
+const DIFFERENCE_FIELDS = ['feature', 'this', 'that'];
 const IDENTIFY_FIELDS = ['title', 'prompt', ...FIGURE_FIELDS, 'target', 'find', 'hint', 'explanation'];
 const QUIZ_FIELDS = ['stem', 'tracing', 'choices', 'explanation'];
 const MARK_FIELDS = ['start', 'end', 'label', 'channels'];
@@ -318,7 +321,7 @@ for (const name of existsSync(atlasDir) ? readdirSync(atlasDir) : []) {
     }
   }
   (data.confused_with ?? []).forEach((id, i) => checkDexId(fc, ['confused_with', i], id, 'The “confused with” entry'));
-  for (const k of ['objectives', 'examples', 'identify', 'quiz']) {
+  for (const k of ['objectives', 'examples', 'compare', 'identify', 'quiz']) {
     if (data[k] !== undefined && !Array.isArray(data[k])) fc.error([k], `“${k}” must be a list (each item starting with “- ”).`);
   }
   (data.objectives ?? []).forEach((o, i) => !isText(o) && fc.error(['objectives', i], `Objective ${i + 1} is empty.`));
@@ -337,6 +340,42 @@ for (const name of existsSync(atlasDir) ? readdirSync(atlasDir) : []) {
       else checkMarks(fc, ex.marks, [...p, 'marks'], 'Mark');
     }
     if (ex.notice !== undefined && !Array.isArray(ex.notice)) fc.error([...p, 'notice'], '“notice” must be a list of points (each starting with “- ”).');
+  });
+
+  // Tell apart: the pattern beside a look-alike.
+  const compare = Array.isArray(data.compare) ? data.compare : [];
+  if (compare.length === 0) fc.warn(['compare'], 'The tutorial has no “compare:” step, so learners never see the pattern beside the look-alike it is most often mistaken for.');
+  compare.forEach((c, i) => {
+    const p = ['compare', i];
+    checkUnknownFields(fc, c, COMPARE_FIELDS, p, `comparison ${i + 1}`);
+    requireText(fc, c, 'title', `The title of comparison ${i + 1}`, p);
+    if (isText(c?.against)) {
+      checkDexId(fc, [...p, 'against'], c.against, 'The look-alike');
+      if (c.against === data.id) fc.error([...p, 'against'], 'A comparison must be against a different pattern from the page’s own.');
+      else if (!(data.confused_with ?? []).includes(c.against)) fc.warn([...p, 'against'], `“${c.against}” is compared here but is not in “confused_with”. Add it there so it is listed with the look-alikes.`);
+    } else fc.error([...p, 'against'], `Comparison ${i + 1} needs “against”: the Dex id of the look-alike.`);
+    for (const side of ['this', 'that']) {
+      const panel = c?.[side];
+      const sp = [...p, side];
+      if (!panel || typeof panel !== 'object') {
+        fc.error(sp, `Comparison ${i + 1} needs “${side}:”, a tracing of ${side === 'this' ? 'this page’s pattern' : 'the look-alike'}.`);
+        continue;
+      }
+      checkUnknownFields(fc, panel, PANEL_FIELDS, sp, `the “${side}” tracing`);
+      requireText(fc, panel, 'label', `The label of the “${side}” tracing`, sp);
+      requireText(fc, panel, 'caption', `The caption of the “${side}” tracing`, sp);
+      checkFigure(fc, panel, sp);
+      if (panel.marks !== undefined && panel.marks !== 'auto') {
+        if (!Array.isArray(panel.marks)) fc.error([...sp, 'marks'], '“marks” must be “auto” or a list of marks with start, end and label.');
+        else checkMarks(fc, panel.marks, [...sp, 'marks'], 'Mark');
+      }
+    }
+    const diffs = Array.isArray(c?.differences) ? c.differences : [];
+    if (diffs.length < 2) fc.error([...p, 'differences'], `Comparison ${i + 1} needs at least two “differences” (feature, this, that), so the learner knows what to look at.`);
+    diffs.forEach((r, k) => {
+      checkUnknownFields(fc, r, DIFFERENCE_FIELDS, [...p, 'differences', k], `difference ${k + 1}`);
+      for (const key of DIFFERENCE_FIELDS) requireText(fc, r, key, `“${key}” of difference ${k + 1}`, [...p, 'differences', k]);
+    });
   });
 
   // Find it: exercises.
@@ -391,10 +430,10 @@ for (const name of existsSync(atlasDir) ? readdirSync(atlasDir) : []) {
       if (n < 1 || n > refCount) report('error', file, headerLines + k, `The citation [${n}] points at reference ${n}, but the page lists only ${refCount}. Number citations from 1 in the order of the “references:” list.`);
     }
   });
-  const inHeader = JSON.stringify([data.objectives, data.examples, data.identify, data.quiz]);
+  const inHeader = JSON.stringify([data.objectives, data.examples, data.compare, data.identify, data.quiz]);
   for (const n of citations(inHeader)) {
     cited.add(n);
-    if (n < 1 || n > refCount) fc.error(['references'], `A citation [${n}] in the examples, exercises or quiz points at reference ${n}, but the page lists only ${refCount}.`);
+    if (n < 1 || n > refCount) fc.error(['references'], `A citation [${n}] in the examples, comparisons, exercises or quiz points at reference ${n}, but the page lists only ${refCount}.`);
   }
   for (let n = 1; n <= refCount; n++) if (!cited.has(n)) fc.warn(['references', n - 1], `Reference ${n} is never cited. Cite it in the text as [${n}], or remove it.`);
 }

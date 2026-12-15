@@ -44,6 +44,37 @@ examples:
       - "C3-A1 and C4-A2 carry the largest spindles: the AASM places its central EEG derivation (C4-M1) for this reason [1, 4]."
       - "Spindles are still visible frontally; slower (about 12 Hz) spindles tend to be frontal and faster (about 14 Hz) ones centroparietal [2]."
 
+compare:
+  - title: "Sleep spindle or mu rhythm?"
+    against: mu-rhythm
+    intro: "Both are central, rhythmic and close in frequency, and both show in the central chains of the double banana [5]. The same channels are shown at the same scale for each."
+    this:
+      label: Sleep spindles
+      caption: "N2 sleep."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 52.5
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, Fz-Cz, Cz-Pz, F4-C4, C4-P4, P4-O2]
+      marks: auto
+    that:
+      label: The mu rhythm
+      caption: "Awake, eyes open, hands at rest."
+      scenario: mu-rhythm
+      seed: 3108
+      start: 86
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, Fz-Cz, Cz-Pz, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 86, end: 90, label: "Mu", channels: [F3-C3, C3-P3, F4-C4, C4-P4] }
+    differences:
+      - { feature: "State", this: "Sleep: defines N2 [1, 4]", that: "Awake, often clearest with the eyes open [5]" }
+      - { feature: "Time course", this: "Bursts of at least 0.5 s, usually 0.5–1.5 s, that wax and wane [2, 4]", that: "Trains lasting seconds, at a steady size until blocked [5]" }
+      - { feature: "Frequency", this: "11–16 Hz, most often 12–14 Hz [4]", that: "7–11 Hz [3, 5]" }
+      - { feature: "Field", this: "Largest at the vertex (Fz-Cz, Cz-Pz), the same on both sides at once [1, 2]", that: "C3 and C4, often independent on the two sides [5]" }
+      - { feature: "Shape", this: "Smooth, sinusoidal [5]", that: "Arch-shaped, with sharp negative peaks [3, 5]" }
+    takeaway: "A sleeping patient, a burst you can time, a vertex maximum and 12–14 Hz mean a spindle; an awake patient, a steady arch-shaped train at C3 or C4 and a block with hand movement mean mu [4, 5]."
+
 identify:
   - title: "Your turn: find every spindle"
     prompt: "Click each sleep spindle on this N2 page."
@@ -90,6 +121,20 @@ quiz:
       - { id: b, text: "About 12 Hz", correct: true }
       - { id: c, text: "About 25 Hz", why_not: "Too fast: these waves are spaced about 80 ms apart." }
     explanation: "About twelve waves fit into one second: a 12 Hz spindle (the engine's ground truth for this one is 12 Hz) [4]."
+  - stem: "The patient is awake with the eyes open. What is the boxed central rhythm?"
+    tracing:
+      scenario: mu-rhythm
+      seed: 3108
+      start: 86
+      seconds: 4
+      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 86, end: 90, label: "?", channels: [F3-C3, C3-P3, F4-C4, C4-P4] }
+    choices:
+      - { id: a, text: "Sleep spindles", why_not: "The patient is awake, and this is a steady train lasting seconds at about 10 Hz, not bursts of 0.5–1.5 s at 12–14 Hz." }
+      - { id: b, text: "The mu rhythm", correct: true }
+      - { id: c, text: "The PDR", why_not: "The eyes are open and the P-O channels are quiet; the PDR would be largest occipitally and blocked by eye opening." }
+    explanation: "An arch-shaped central rhythm of about 10 Hz in an awake patient is the mu rhythm [5]. Spindles are faster (11–16 Hz) bursts of sleep, largest at the vertex [4]."
 
 references:
   - "Silber MH, Ancoli-Israel S, Bonnet MH, et al. The visual scoring of sleep in adults. J Clin Sleep Med. 2007;3(2):121-131. PMID: 17557422."

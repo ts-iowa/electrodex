@@ -10,7 +10,7 @@ stats:
   state: [awake, drowsy, N1, N2]
   age: "All ages; more prominent in drowsiness and with sedative drugs"
   prevalence: "Present in almost every adult EEG"
-confused_with: [mu-rhythm, breach-rhythm]
+confused_with: [sleep-spindle, mu-rhythm, breach-rhythm]
 objectives:
   - Recognise beta by frequency and voltage, and know where it is best seen
   - Know when beta is excessive and the commonest cause
@@ -43,6 +43,39 @@ examples:
     notice:
       - "A 15 Hz HFF removes most of the beta: the frontal channels now look smooth and quiet."
       - "Low HFF settings can hide excessive beta and, worse, can make muscle artifact look like smooth beta or even like spikes. Read routinely at HFF 70 Hz and lower it only on purpose [4]."
+
+compare:
+  - title: "Beta or a sleep spindle?"
+    against: sleep-spindle
+    intro: "Spindles at 13–16 Hz overlap the beta band, and both are frontocentral, so a run of fast activity can be either [3]. The same channels are shown at the same scale and filters (HFF 70 Hz) for each."
+    this:
+      label: Beta activity
+      caption: "Awake, eyes open."
+      scenario: awake-reactivity
+      seed: 2101
+      start: 15.5
+      seconds: 5
+      hff: 70
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks:
+        - { start: 15.5, end: 20.5, label: "Beta", channels: [Fp1-F3, F3-C3, Fp2-F4, F4-C4] }
+    that:
+      label: Sleep spindles
+      caption: "N2 sleep."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 52
+      seconds: 5
+      hff: 70
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks: auto
+    differences:
+      - { feature: "State", this: "Awake and drowsy; it continues into light sleep [3]", that: "Sleep only: the defining feature of N2 [3]" }
+      - { feature: "Time course", this: "Continuous, low voltage, without a clear start and end [2]", that: "Discrete bursts, usually 0.5–1.5 s, that wax and wane, separated by background [3]" }
+      - { feature: "Frequency", this: "Above 13 Hz, most often 18–25 Hz [1, 2]", that: "11–16 Hz, most often 12–14 Hz [3]" }
+      - { feature: "Field", this: "Frontal and central [2]", that: "Central and frontocentral, largest near the vertex (Fz-Cz, Cz-Pz) [3]" }
+      - { feature: "Company", this: "PDR on eye closure, blinks and eye movements of wakefulness [4]", that: "Vertex waves and K-complexes, no PDR [3]" }
+    takeaway: "A spindle is an event: a burst you can put a start and an end to, in sleep. Beta is a state: a continuous fast background that runs through wakefulness and drowsiness, with no start or end [2, 3]."
 
 identify:
   - title: "Your turn: where is the beta easiest to see?"
@@ -82,6 +115,22 @@ quiz:
       - { id: b, text: "A low HFF removes slow waves", why_not: "Slow waves are affected by the low-frequency filter (LFF), not the HFF." }
       - { id: c, text: "A 70 Hz HFF removes 60 Hz mains interference", why_not: "That is the job of the notch filter; a 70 Hz HFF does not remove 60 Hz." }
     explanation: "A 15 Hz HFF filters out most beta, so excessive or asymmetric beta can be missed, and it smooths fast muscle potentials into waves that can look like beta or spikes [4]."
+  - stem: "The patient is asleep. What is the boxed burst of fast activity?"
+    tracing:
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 52.5
+      seconds: 4
+      hff: 70
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks:
+        - { start: 52.77, end: 54.04, label: "?", channels: [F3-C3, C3-P3, Fz-Cz, Cz-Pz, F4-C4, C4-P4] }
+    choices:
+      - { id: a, text: "Beta activity", why_not: "Beta is a continuous, low-voltage fast background, usually above 18 Hz; this is a single burst about 1 s long at about 14 Hz, in sleep." }
+      - { id: b, text: "A sleep spindle", correct: true }
+      - { id: c, text: "The mu rhythm", why_not: "Mu is a waking rhythm at 7–11 Hz; this burst is faster and the patient is asleep." }
+      - { id: d, text: "Muscle artifact", why_not: "Muscle artifact is a burst of very fast, spiky, irregular potentials; this is a smooth, rhythmic, waxing and waning burst." }
+    explanation: "A 1 s burst at about 14 Hz that waxes and wanes, largest at the vertex, during sleep is a sleep spindle [3]. Beta is a continuous background without a clear start and end [2]."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

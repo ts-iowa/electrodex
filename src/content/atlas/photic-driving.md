@@ -48,6 +48,36 @@ examples:
     notice:
       - "The background is unchanged: there is no driving at this rate. That is normal. Driving is variable from person to person and from rate to rate, and its absence on its own is not an abnormality [3, 4]."
 
+compare:
+  - title: "Photic driving or the PDR?"
+    against: posterior-dominant-rhythm
+    intro: "At flash rates near the patient's alpha frequency, driving and the PDR are both posterior rhythms of about the same frequency, so the occipital channels alone can look identical [3]. Here the flashes are at 9 Hz and this patient's PDR is about 9.5 Hz. The same channels, with the Photic channel, are shown at the same scale for each."
+    this:
+      label: Photic driving at 9 Hz
+      caption: "The 9 Hz train starts at 92 s (see the Photic channel)."
+      scenario: photic-stimulation
+      seed: 6101
+      start: 91
+      seconds: 5
+      channels: [P3-O1, P7-O1, P4-O2, P8-O2, Photic]
+      marks: auto
+    that:
+      label: The PDR
+      caption: "The same recording between two flash trains: eyes closed, no flashes."
+      scenario: photic-stimulation
+      seed: 6101
+      start: 84
+      seconds: 5
+      channels: [P3-O1, P7-O1, P4-O2, P8-O2, Photic]
+      marks:
+        - { start: 84.3, end: 89, label: "PDR", channels: [P3-O1, P7-O1, P4-O2, P8-O2] }
+    differences:
+      - { feature: "The Photic channel", this: "Flashing [2]", that: "Flat: no stimulus [2]" }
+      - { feature: "Onset and offset", this: "Starts within a fraction of a second of the train and stops with it [3]", that: "Present before, between and after the trains [3]" }
+      - { feature: "Frequency", this: "Exactly the flash rate, or a harmonic or subharmonic of it [1, 3]", that: "The patient's own frequency, whatever the flash rate [1]" }
+      - { feature: "Waxing and waning", this: "Steady while the train lasts [3]", that: "Waxes and wanes over one to two seconds [3]" }
+    takeaway: "Driving is time-locked to the stimulus: count the waves between two flashes and check that the rhythm starts and stops with the train [3]."
+
 identify:
   - title: "Your turn: when does the driving start?"
     prompt: "A flash train starts on this page. Click an occipital channel where the rhythm follows the flashes."
@@ -87,6 +117,20 @@ quiz:
       - { id: b, text: "One continuous minute of 20 Hz flashes", why_not: "Short trains with pauses are used, and a single long train at the most provocative rate is unsafe." }
       - { id: c, text: "Flashes only in darkness with eyes open, at 1 Hz", why_not: "A range of rates is needed, with eye closure and eyes-closed conditions included." }
     explanation: "The updated European algorithm uses trains of about 10 s at rates from 1 Hz to 60 Hz, in a set order, with eye-opening, eye-closure and eyes-closed conditions, and stops the train when a photoparoxysmal response appears [2]."
+  - stem: "This page is from the photic stimulation part of the recording, between two flash trains. What is the boxed posterior rhythm?"
+    tracing:
+      scenario: photic-stimulation
+      seed: 6101
+      start: 84
+      seconds: 4
+      channels: [P3-O1, P7-O1, P4-O2, P8-O2, Photic]
+      marks:
+        - { start: 84.3, end: 88, label: "?", channels: [P3-O1, P7-O1, P4-O2, P8-O2] }
+    choices:
+      - { id: a, text: "Photic driving", why_not: "The Photic channel is flat: there are no flashes to drive the rhythm." }
+      - { id: b, text: "The PDR", correct: true }
+      - { id: c, text: "A photoparoxysmal response", why_not: "A photoparoxysmal response is spikes or spike-and-wave provoked by the flashes; this is a smooth alpha rhythm with no stimulus." }
+    explanation: "With no flashes, a posterior alpha rhythm with the eyes closed is the PDR. Photic driving is time-locked to a flash train and stops when it ends [2, 3]."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

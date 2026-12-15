@@ -15,7 +15,7 @@ function tutorialOf(id: string) {
   const p = byId.get(id);
   if (!p) return undefined;
   const sections = ((p.body ?? '').match(/^##\s+/gm) ?? []).length;
-  return { steps: 1 + sections + p.data.examples.length + p.data.identify.length + 1, questions: p.data.quiz.length };
+  return { steps: 1 + sections + p.data.examples.length + p.data.compare.length + p.data.identify.length + 1, questions: p.data.quiz.length };
 }
 function status(id: string, phase: number): 'unlogged' | 'draft' | 'locked' {
   if (phase > 1) return 'locked';
@@ -40,8 +40,9 @@ const titles = Object.fromEntries(available.map((e) => [e.id, e.name]));
           <ol class="dex-flow">
             <li><span class="mono">1</span><strong>Learn</strong> a detailed description, with citations</li>
             <li><span class="mono">2</span><strong>See it</strong> on labelled tracings from the signal engine</li>
-            <li><span class="mono">3</span><strong>Find it</strong> yourself on an unlabelled tracing</li>
-            <li><span class="mono">4</span><strong>Check</strong> with a short quiz, then mark it complete</li>
+            <li><span class="mono">3</span><strong>Tell apart</strong> from the look-alikes it is most often mistaken for</li>
+            <li><span class="mono">4</span><strong>Find it</strong> yourself on an unlabelled tracing</li>
+            <li><span class="mono">5</span><strong>Check</strong> with a short quiz, look-alikes included, then mark it complete</li>
           </ol>
           <p class="dex-top__small">
             Cards stay drawn in dotted outline until you complete their tutorial. Progress is kept in this browser only.

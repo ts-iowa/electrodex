@@ -36,6 +36,11 @@ test.describe('Dex tutorials', () => {
     // Citations link to the reference list.
     await expect(page.locator('sup.cite a').first()).toHaveAttribute('href', /^#ref-\d+$/);
 
+    // Tell apart: the pattern beside a look-alike, with a table of the differences.
+    await page.locator('.tut__part').filter({ hasText: 'Tell apart' }).locator('.tut__step-link').first().click();
+    await expect(current.locator('figure.tf')).toHaveCount(2);
+    await expect(current.locator('.cmp__table tbody tr').first()).toBeVisible();
+
     // Find it: a miss, then a hit.
     await page.locator('.tut__step-link').filter({ hasText: /Your turn/ }).click();
     const fig = page.locator('.step.is-current figure.tf--exercise');

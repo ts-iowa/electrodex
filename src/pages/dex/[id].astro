@@ -4,6 +4,7 @@
  *
  *   Learn    an overview, then one step per "## " section of the page body (with citations)
  *   See it   labelled examples on real engine tracings, with what to notice
+ *   Tell apart  the pattern beside a look-alike that is often mistaken for it, with the differences
  *   Find it  "your turn": the learner finds the pattern on an unlabelled tracing
  *   Check    a short quiz (1–5 questions), then the tutorial can be marked complete
  *
@@ -43,6 +44,25 @@ const examples = d.examples.map((ex) => ({
   notice: ex.notice.map((n) => renderInline(n, refs)),
   cites: citedIn([ex.caption, ...ex.notice].join(' ')),
 }));
+const compares = d.compare.map((c) => {
+  const other = dexEntry(c.against);
+  const panel = (p: (typeof c)['this'], pattern: string) => ({
+    label: p.label,
+    figure: buildFigure(p, p.pattern ?? pattern),
+    caption: renderInline(p.caption, refs),
+  });
+  return {
+    c,
+    other,
+    otherBuilt: false,
+    a: panel(c.this, d.id),
+    b: panel(c.that, c.against),
+    intro: c.intro ? renderMarkdown(c.intro, refs) : '',
+    rows: c.differences.map((r) => ({ feature: renderInline(r.feature, refs), a: renderInline(r.this, refs), b: renderInline(r.that, refs) })),
+    takeaway: c.takeaway ? renderInline(c.takeaway, refs) : '',
+    cites: citedIn([c.intro ?? '', c.this.caption, c.that.caption, ...c.differences.flatMap((r) => [r.feature, r.this, r.that]), c.takeaway ?? ''].join(' ')),
+  };
+});
 const exercises = d.identify.map((x) => {
   const figure = buildFigure({ ...x, marks: undefined, notes: x.notes ?? false }, d.id);
   return {
@@ -62,23 +82,25 @@ const quiz = d.quiz.map((q) => ({
   explanation: renderMarkdown(q.explanation, refs),
 }));
 
-type Part = 'learn' | 'see' | 'find' | 'check';
-const PART_LABEL: Record<Part, string> = { learn: 'Learn', see: 'See it', find: 'Find it', check: 'Check' };
+type Part = 'learn' | 'see' | 'compare' | 'find' | 'check';
+const PART_LABEL: Record<Part, string> = { learn: 'Learn', see: 'See it', compare: 'Tell apart', find: 'Find it', check: 'Check' };
 const steps: Array<{ part: Part; title: string; key: string }> = [
   { part: 'learn', title: 'Overview', key: 'overview' },
   ...sections.map((s) => ({ part: 'learn' as Part, title: s.title, key: `read-${s.slug}` })),
   ...examples.map((e, i) => ({ part: 'see' as Part, title: e.ex.title, key: `example-${i + 1}` })),
+  ...compares.map((e, i) => ({ part: 'compare' as Part, title: e.c.title, key: `compare-${i + 1}` })),
   ...exercises.map((e, i) => ({ part: 'find' as Part, title: e.x.title ?? `Find it on the tracing${exercises.length > 1 ? ` (${i + 1})` : ''}`, key: `find-${i + 1}` })),
   { part: 'check', title: `Quiz (${quiz.length} ${quiz.length === 1 ? 'question' : 'questions'})`, key: 'quiz' },
 ];
 let n = 0;
 const stepNo = () => n++;
 const total = steps.length;
-const parts = (['learn', 'see', 'find', 'check'] as Part[]).filter((p) => steps.some((s) => s.part === p));
+const parts = (['learn', 'see', 'compare', 'find', 'check'] as Part[]).filter((p) => steps.some((s) => s.part === p));
 
 // The next tutorial in Dex order (for the "next" link after the quiz).
 const pages = await getCollection('atlas');
 const built = new Set(pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p) => p.data.id));
+for (const e of compares) e.otherBuilt = built.has(e.c.against);
 const next = DEX_ENTRIES.find((e) => e.number > entry.number && built.has(e.id));
 
 const shortRef = (r: string) => {
@@ -231,6 +253,58 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                         ))}
                       </ul>
                     </fieldset>
+                  )}
+                  {sourcesFor(e.cites).length > 0 && (
+                    <p class="step__sources">
+                      Sources: {sourcesFor(e.cites).map((c, j) => (
+                        <>
+                          {j > 0 && '; '}
+                          <a href={`#ref-${c}`} data-cite={c}>[{c}] {shortRef(refs[c - 1])}</a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                </section>
+              );
+            })
+          }
+
+          {/* ------------------------------------------------------------ Tell apart */}
+          {
+            compares.map((e, k) => {
+              const i = stepNo();
+              const otherName = e.other?.name ?? e.c.that.label;
+              return (
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="compare" aria-labelledby={`t-cmp-${k}`}>
+                  <p class="step__kicker mono">Tell apart · {k + 1} of {compares.length} · Step {i + 1} of {total}</p>
+                  <h2 id={`t-cmp-${k}`} class="step__title">{e.c.title}</h2>
+                  {e.intro && <div class="prose" set:html={e.intro} />}
+                  <div class="cmp">
+                    <div class="cmp__side">
+                      <h3 class="cmp__head"><span class="cmp__tag mono">A · this tutorial</span> {e.a.label}</h3>
+                      <TraceFigure figure={e.a.figure} caption={e.a.caption} />
+                    </div>
+                    <div class="cmp__side">
+                      <h3 class="cmp__head"><span class="cmp__tag cmp__tag--b mono">B · look-alike</span> {e.b.label}</h3>
+                      <TraceFigure figure={e.b.figure} caption={e.b.caption} />
+                    </div>
+                  </div>
+                  <div class="cmp__table-wrap">
+                    <table class="cmp__table">
+                      <caption class="visually-hidden">How to tell {e.a.label} from {e.b.label}</caption>
+                      <thead>
+                        <tr><th scope="col">Feature</th><th scope="col">A · {e.a.label}</th><th scope="col">B · {e.b.label}</th></tr>
+                      </thead>
+                      <tbody>
+                        {e.rows.map((r) => (
+                          <tr><th scope="row" set:html={r.feature} /><td set:html={r.a} /><td set:html={r.b} /></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {e.takeaway && <p class="cmp__takeaway"><strong>Key point:</strong> <span set:html={e.takeaway} /></p>}
+                  {e.otherBuilt && e.c.against !== d.id && (
+                    <p class="cmp__more"><a href={url(`dex/${e.c.against}/`)}>Open the {otherName} tutorial</a></p>
                   )}
                   {sourcesFor(e.cites).length > 0 && (
                     <p class="step__sources">
@@ -575,6 +649,70 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
     border-top: 1px dotted var(--lo);
     font-size: 12px;
     color: var(--ink-2);
+  }
+  /* Tell apart: two tracings, then a table of the differences */
+  .cmp {
+    display: grid;
+    gap: 14px;
+  }
+  .cmp__side {
+    display: grid;
+    gap: 6px;
+  }
+  .cmp__head {
+    margin: 0;
+    font: 600 16px / 1.3 var(--font-display);
+  }
+  .cmp__tag {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 2px;
+    color: var(--title-ink);
+    background: var(--title-bg);
+  }
+  .cmp__tag--b {
+    color: var(--ink);
+    background: var(--face-2);
+    box-shadow: var(--etched);
+  }
+  .cmp__table-wrap {
+    overflow-x: auto;
+  }
+  .cmp__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .cmp__table th,
+  .cmp__table td {
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--lo);
+  }
+  .cmp__table thead th {
+    font-size: 12px;
+    color: var(--ink-2);
+    border-bottom: 2px solid var(--lo2);
+  }
+  .cmp__table tbody th {
+    width: 18%;
+    font-weight: 700;
+  }
+  .cmp__table td {
+    width: 41%;
+  }
+  .cmp__takeaway,
+  .cmp__more {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
   }
   .step__notice ul {
     margin: 0;

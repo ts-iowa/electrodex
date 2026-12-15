@@ -44,6 +44,39 @@ examples:
       - "A spindle follows the K-complex on its positive phase: the two belong together, and either one marks N2 [1, 4]."
       - "A K-complex with a spindle is sometimes called a *K-spindle complex*."
 
+compare:
+  - title: "K-complex or vertex wave?"
+    against: vertex-wave
+    intro: "Both are negative at the vertex in light sleep, and a K-complex often begins with a vertex-like sharp wave [2]. The same channels are shown at the same scale (10 µV/mm) for each."
+    this:
+      label: A K-complex
+      caption: "N2 sleep."
+      scenario: sleep-n2-n3
+      seed: 5102
+      start: 50.9
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks:
+        - { start: 51.13, end: 52.53, label: "K-complex", channels: [F3-C3, C3-P3, Fz-Cz, Cz-Pz, F4-C4, C4-P4] }
+    that:
+      label: A vertex wave
+      caption: "N2 sleep, another patient."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 54.5
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks: auto
+    differences:
+      - { feature: "Duration", this: "0.5 s or more in all [4]", that: "Under 0.5 s [4]" }
+      - { feature: "Shape", this: "A sharp negative wave followed at once by a slower positive one [2, 4]", that: "A single sharp negative transient [5]" }
+      - { feature: "Field", this: "Broad, usually largest frontally [4]", that: "Focused on the vertex and central regions [5]" }
+      - { feature: "What follows", this: "Often a spindle; sometimes an arousal [2, 3]", that: "Usually nothing in particular [5]" }
+      - { feature: "Stage", this: "Defines N2 [1, 4]", that: "From N1 on; does not by itself define N2 [1]" }
+    takeaway: "Half a second is the line: shorter and sharp is a vertex wave; longer and biphasic is a K-complex [4]."
+
 identify:
   - title: "Your turn: find the K-complex"
     prompt: "Click the K-complex on this N2 page."
@@ -85,6 +118,21 @@ quiz:
       - { id: b, text: "The large, longer biphasic wave about 1 s into the page", correct: true }
       - { id: c, text: "There is no K-complex", why_not: "Look for a wave of more than 0.5 s with a slow positive phase." }
     explanation: "The vertex wave comes first; the K-complex follows: larger, longer (more than 0.5 s), with a sharp negative and a slow positive phase, frontocentral [3, 4]."
+  - stem: "What is the boxed wave?"
+    tracing:
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 54.5
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, C3-P3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4]
+      marks:
+        - { start: 55.68, end: 56.02, label: "?", channels: [F3-C3, C3-P3, Fz-Cz, Cz-Pz, F4-C4, C4-P4] }
+    choices:
+      - { id: a, text: "A K-complex", why_not: "It lasts about a third of a second and has no slow positive phase after it; a K-complex lasts 0.5 s or more." }
+      - { id: b, text: "A vertex wave", correct: true }
+      - { id: c, text: "A sleep spindle", why_not: "A spindle is a burst of 11–16 Hz waves lasting at least half a second; this is a single sharp wave." }
+    explanation: "A sharp negative transient at the vertex, under 0.5 s, is a vertex wave [4, 5]. A K-complex is biphasic and lasts 0.5 s or more [4]."
 
 references:
   - "Silber MH, Ancoli-Israel S, Bonnet MH, et al. The visual scoring of sleep in adults. J Clin Sleep Med. 2007;3(2):121-131. PMID: 17557422."

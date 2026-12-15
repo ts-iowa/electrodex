@@ -10,7 +10,7 @@ stats:
   state: [awake, eyes closed]
   age: "Most marked in children and young adults; often slight in older adults"
   prevalence: "Common; absent or minimal in many adults"
-confused_with: [posterior-dominant-rhythm]
+confused_with: [slow-wave-sleep, posterior-dominant-rhythm]
 objectives:
   - Describe the normal build-up of slowing during hyperventilation and its resolution
   - Know which features of the response are abnormal
@@ -50,6 +50,40 @@ examples:
     marks: auto
     notice:
       - "The slowing fades within seconds to about a minute after normal breathing resumes. Slowing that persists well beyond that, or reappears, is not a normal response [3, 4]."
+
+compare:
+  - title: "HV slowing or the slow waves of N3?"
+    against: slow-wave-sleep
+    intro: "Late in hyperventilation the slowing reaches delta and can be as large as the slow waves of deep sleep. Both are diffuse and frontally predominant [3]. The same channels are shown at the same scale and filters (15 µV/mm, LFF 0.5 Hz) for each."
+    this:
+      label: HV slowing
+      caption: "Two and a half minutes into hyperventilation, awake."
+      scenario: hyperventilation
+      seed: 7101
+      start: 181
+      seconds: 8
+      sensitivity: 15
+      lff: 0.5
+      channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+      marks: auto
+    that:
+      label: N3 slow waves
+      caption: "Deep NREM sleep."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 155
+      seconds: 8
+      sensitivity: 15
+      lff: 0.5
+      channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 155, end: 163, label: "N3 slow waves" }
+    differences:
+      - { feature: "State", this: "Awake and over-breathing; the technologist's notes record HV [2]", that: "Asleep, after N1 and N2 [3]" }
+      - { feature: "Shape", this: "Rhythmic, fairly regular waves in runs [1, 3]", that: "Irregular, polymorphic waves of varying size and length [3]" }
+      - { feature: "Between the slow waves", this: "The waking background: the PDR returns between runs [3]", that: "No PDR; spindles may ride on the slow waves [3]" }
+      - { feature: "Course", this: "Comes in runs that lengthen with HV and resolve within about a minute after it stops [3, 4]", that: "Continuous for long stretches, until the patient lightens or wakes [3]" }
+    takeaway: "Check the state and the notes first: delta during HV that resolves after it stops is the HV response; continuous polymorphic delta with no PDR in a sleeping patient is N3 [3]."
 
 identify:
   - title: "Your turn: find the HV slowing"
@@ -95,6 +129,20 @@ quiz:
       - { id: b, text: "A child with suspected absence epilepsy", why_not: "HV is especially useful here: it often provokes absences." }
       - { id: c, text: "A young adult with a first unprovoked seizure", why_not: "HV is routinely performed in this setting." }
     explanation: "HV is usually avoided in recent stroke or subarachnoid haemorrhage, significant cardiac or respiratory disease, sickle cell disease or trait, moyamoya and raised intracranial pressure, because the cerebral vasoconstriction it causes may be harmful [4]."
+  - stem: "There is no note of hyperventilation, and there is no alpha rhythm anywhere. What is this high-voltage delta?"
+    tracing:
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 155
+      seconds: 6
+      sensitivity: 15
+      lff: 0.5
+      channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    choices:
+      - { id: a, text: "The hyperventilation response", why_not: "Nothing records HV, the waves are irregular and polymorphic rather than rhythmic, and there is no waking background between them." }
+      - { id: b, text: "Slow-wave sleep (N3)", correct: true }
+      - { id: c, text: "Eye movement artifact", why_not: "Eye movements are largest at Fp1, Fp2, F7 and F8; these slow waves are in every channel, front to back." }
+    explanation: "Continuous, polymorphic, high-voltage delta in all channels, with no PDR, is the slow-wave sleep of N3 [3]. HV slowing occurs in an awake, over-breathing patient and resolves within about a minute after HV stops [3, 4]."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."

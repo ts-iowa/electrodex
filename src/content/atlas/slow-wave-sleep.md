@@ -10,7 +10,7 @@ stats:
   state: [N3]
   age: "Abundant in children and young adults; declines steadily with age"
   prevalence: "Normal in overnight sleep; less often reached in a routine EEG"
-confused_with: [k-complex, drowsiness]
+confused_with: [hyperventilation-response, k-complex, drowsiness]
 objectives:
   - Know the AASM criteria for N3 and how they are measured
   - Recognise the polymorphic, high-voltage delta of deep sleep
@@ -48,6 +48,40 @@ examples:
     notice:
       - "Slow waves increase gradually: N3 is scored once they fill at least 20 % of a 30 s epoch, that is 6 s of slow waves [2]."
       - "Spindles can continue in N3, riding on the slow waves [1]."
+
+compare:
+  - title: "N3 slow waves or HV slowing?"
+    against: hyperventilation-response
+    intro: "Late in hyperventilation the slowing reaches delta and can be as large as the slow waves of N3; both are diffuse and frontally predominant [5]. The same channels are shown at the same scale and filters (15 µV/mm, LFF 0.5 Hz) for each."
+    this:
+      label: N3 slow waves
+      caption: "Deep NREM sleep."
+      scenario: sleep-n2-n3
+      seed: 5101
+      start: 155
+      seconds: 8
+      sensitivity: 15
+      lff: 0.5
+      channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 155, end: 163, label: "N3 slow waves" }
+    that:
+      label: HV slowing
+      caption: "Two and a half minutes into hyperventilation, awake."
+      scenario: hyperventilation
+      seed: 7101
+      start: 181
+      seconds: 8
+      sensitivity: 15
+      lff: 0.5
+      channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+      marks: auto
+    differences:
+      - { feature: "State", this: "Asleep, after N1 and N2 [1]", that: "Awake and over-breathing; the technologist's notes record HV [5]" }
+      - { feature: "Shape", this: "Polymorphic: waves of varying size and length, 0.5–2 Hz [1, 5]", that: "Rhythmic, fairly regular waves in runs [4, 5]" }
+      - { feature: "Between the slow waves", this: "No PDR; theta and sometimes spindles ride on them [1, 5]", that: "The waking background: the PDR returns between runs [5]" }
+      - { feature: "Course", this: "Long stretches; scored N3 when slow waves fill at least 20 % of the epoch [2]", that: "Runs that lengthen with HV and resolve within about a minute after it stops [5]" }
+    takeaway: "Delta alone does not mean N3: first establish that the patient is asleep, then look for polymorphic slow waves filling at least a fifth of the epoch [1, 2]."
 
 identify:
   - title: "Your turn: where does N3 begin?"
@@ -94,6 +128,22 @@ quiz:
       - { id: b, text: "Artifact from slow breathing", why_not: "They are cerebral; respiratory artifact is a separate thing." }
       - { id: c, text: "A thalamic spindle rhythm slowed down", why_not: "Spindles and slow waves are different oscillations, though they interact." }
     explanation: "Each cycle of the slow oscillation is a travelling wave that starts at a definite site, most often prefrontal–orbitofrontal, and spreads front to back at about 1–7 m/s [3]."
+  - stem: "The patient is awake and has been over-breathing for two and a half minutes. What is the boxed frontal delta?"
+    tracing:
+      scenario: hyperventilation
+      seed: 7101
+      start: 179
+      seconds: 8
+      sensitivity: 15
+      lff: 0.5
+      channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+      marks:
+        - { start: 180.88, end: 184.88, label: "?", channels: [Fp1-F3, F3-C3, Fp2-F4, F4-C4] }
+    choices:
+      - { id: a, text: "Slow-wave sleep (N3)", why_not: "The patient is awake and hyperventilating; the waves are rhythmic and come in a run, with the waking background around them." }
+      - { id: b, text: "The hyperventilation response", correct: true }
+      - { id: c, text: "K-complexes", why_not: "K-complexes are single biphasic waves in N2 sleep; this is a rhythmic run in an awake patient." }
+    explanation: "Rhythmic, bilaterally synchronous, frontally predominant delta during HV is the normal hyperventilation response; it should resolve within about a minute after HV stops [5]. N3 needs sleep, and polymorphic slow waves filling at least 20 % of the epoch [2]."
 
 references:
   - "Silber MH, Ancoli-Israel S, Bonnet MH, et al. The visual scoring of sleep in adults. J Clin Sleep Med. 2007;3(2):121-131. PMID: 17557422."
