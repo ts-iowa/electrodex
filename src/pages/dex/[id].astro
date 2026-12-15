@@ -1,12 +1,25 @@
 ---
-import { getCollection, render } from 'astro:content';
+/**
+ * A Dex tutorial: one waveform taught step by step.
+ *
+ *   Learn    an overview, then one step per "## " section of the page body (with citations)
+ *   See it   labelled examples on real engine tracings, with what to notice
+ *   Find it  "your turn": the learner finds the pattern on an unlabelled tracing
+ *   Check    a short quiz (1–5 questions), then the tutorial can be marked complete
+ *
+ * Every step is in the HTML (so the page reads top to bottom without JavaScript); the script in
+ * tutorial-client.ts turns it into a one-step-at-a-time tutorial and keeps progress in
+ * localStorage (key "electrodex:dex-progress").
+ */
+import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import DexCard from '../../components/dex/DexCard.astro';
+import TraceFigure from '../../components/dex/TraceFigure.astro';
 import Window from '../../components/Window.astro';
-import { dexEntry, entryNumber, SIGNIFICANCE_LABEL } from '../../lib/dex';
+import { DEX_ENTRIES, dexEntry, entryNumber, SIGNIFICANCE_LABEL } from '../../lib/dex';
+import { dexPortrait } from '../../lib/trace-art';
+import { bodySections, buildFigure, buildTargets, renderInline, renderMarkdown, citedIn } from '../../lib/tutorial';
 import { reportUrl, SHOW_DRAFTS, url } from '../../lib/url';
-import { getMontage } from '../../engine/montage';
-import { getScenario } from '../../engine/scenarios';
 
 export async function getStaticPaths() {
   const pages = await getCollection('atlas');
@@ -17,23 +30,73 @@ export async function getStaticPaths() {
 const { page } = Astro.props;
 const d = page.data;
 const entry = dexEntry(d.id)!;
-const { Content } = await render(page);
+const refs = d.references;
 const states = Array.isArray(d.stats.state) ? d.stats.state.join(', ') : d.stats.state;
 const rivals = d.confused_with.map((id) => dexEntry(id)).filter((e) => !!e);
-const stationLink = (ex: (typeof d.examples)[number]) => {
-  const q = new URLSearchParams({ scenario: ex.scenario, seed: String(ex.seed), montage: ex.montage ?? 'longitudinal-bipolar', t: String(ex.start ?? 0) });
-  return `${url('station/')}?${q}`;
+const sections = bodySections(page.body ?? '', refs);
+const portrait = dexPortrait(entry, 560, 96);
+
+const examples = d.examples.map((ex) => ({
+  ex,
+  figure: buildFigure(ex, d.id),
+  caption: renderInline(ex.caption, refs),
+  notice: ex.notice.map((n) => renderInline(n, refs)),
+  cites: citedIn([ex.caption, ...ex.notice].join(' ')),
+}));
+const exercises = d.identify.map((x) => {
+  const figure = buildFigure({ ...x, marks: undefined, notes: x.notes ?? false }, d.id);
+  return {
+    x,
+    figure,
+    targets: buildTargets(x, figure, x.target, d.id),
+    prompt: renderInline(x.prompt, refs),
+    hint: x.hint ? renderInline(x.hint, refs) : '',
+    explanation: renderMarkdown(x.explanation, refs),
+  };
+});
+const quiz = d.quiz.map((q) => ({
+  q,
+  figure: q.tracing ? buildFigure({ ...q.tracing, marks: q.tracing.marks ?? undefined }, d.id) : null,
+  stem: renderMarkdown(q.stem, refs),
+  choices: q.choices.map((c) => ({ ...c, html: renderInline(c.text, refs), whyNot: c.why_not ? renderInline(c.why_not, refs) : '' })),
+  explanation: renderMarkdown(q.explanation, refs),
+}));
+
+type Part = 'learn' | 'see' | 'find' | 'check';
+const PART_LABEL: Record<Part, string> = { learn: 'Learn', see: 'See it', find: 'Find it', check: 'Check' };
+const steps: Array<{ part: Part; title: string; key: string }> = [
+  { part: 'learn', title: 'Overview', key: 'overview' },
+  ...sections.map((s) => ({ part: 'learn' as Part, title: s.title, key: `read-${s.slug}` })),
+  ...examples.map((e, i) => ({ part: 'see' as Part, title: e.ex.title, key: `example-${i + 1}` })),
+  ...exercises.map((e, i) => ({ part: 'find' as Part, title: e.x.title ?? `Find it on the tracing${exercises.length > 1 ? ` (${i + 1})` : ''}`, key: `find-${i + 1}` })),
+  { part: 'check', title: `Quiz (${quiz.length} ${quiz.length === 1 ? 'question' : 'questions'})`, key: 'quiz' },
+];
+let n = 0;
+const stepNo = () => n++;
+const total = steps.length;
+const parts = (['learn', 'see', 'find', 'check'] as Part[]).filter((p) => steps.some((s) => s.part === p));
+
+// The next tutorial in Dex order (for the "next" link after the quiz).
+const pages = await getCollection('atlas');
+const built = new Set(pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p) => p.data.id));
+const next = DEX_ENTRIES.find((e) => e.number > entry.number && built.has(e.id));
+
+const shortRef = (r: string) => {
+  const m = /^([^.,]+?)(?:,| et al\.?| [A-Z]{1,3}\b)/.exec(r);
+  const year = /\b(19|20)\d{2}\b/.exec(r)?.[0];
+  return `${m ? m[1] : r.slice(0, 30)}${/et al/.test(r) ? ' et al.' : ''}${year ? ` ${year}` : ''}`;
 };
+const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.length);
 ---
 
-<Base title={d.title} description={d.summary}>
-  <div class="atlas">
+<Base title={`${d.title} tutorial`} description={d.summary}>
+  <div class="tut" data-tutorial={d.id} data-total={total} data-questions={quiz.length}>
     <Window title={d.title} icon="dex" level={1} tag={`${entryNumber(entry)} · ${entry.code}`}>
       <Fragment slot="menu">
-        <nav class="atlas__address" aria-label="Breadcrumb">
-          <span class="atlas__address-label">Location:</span>
-          <span class="atlas__address-field mono">
-            <a href={url('dex/')}>The Dex</a> \ {entryNumber(entry)} {entry.code}
+        <nav class="tut__address" aria-label="Breadcrumb">
+          <span>Location:</span>
+          <span class="tut__address-field mono">
+            <a href={url('dex/')}>The Dex</a> \ {entryNumber(entry)} {entry.code} \ Tutorial
           </span>
         </nav>
       </Fragment>
@@ -49,133 +112,528 @@ const stationLink = (ex: (typeof d.examples)[number]) => {
         )
       }
 
-      <div class="atlas__grid">
-        <div class="atlas__main">
-          <div class="doc">
-            <p class="atlas__summary">{d.summary}</p>
-            <fieldset class="group atlas__examples">
-              <legend>Live examples</legend>
-              <ul>
-                {
-                  d.examples.map((ex) => (
-                    <li>
-                      <span class="mono atlas__example-meta">
-                        {getMontage(ex.montage ?? 'longitudinal-bipolar').short} · {getScenario(ex.scenario).label} · seed {ex.seed} · {ex.start ?? 0} s
-                      </span>
-                      <span>{ex.caption}</span>
-                      <a class="btn" href={stationLink(ex)}>Open in the Reading Station</a>
-                    </li>
-                  ))
-                }
-              </ul>
-            </fieldset>
-            <div class="prose">
-              <Content />
+      <div class="tut__layout">
+        <nav class="tut__outline" aria-label="Tutorial steps">
+          <div class="tut__progress" aria-hidden="true">
+            <div class="tut__ruler"><span class="tut__ruler-fill"></span></div>
+            <span class="tut__progress-text mono">Step 1 of {total}</span>
+          </div>
+          {
+            parts.map((p) => (
+              <div class="tut__part">
+                <h2 class="tut__part-title">{PART_LABEL[p]}</h2>
+                <ol>
+                  {steps.map((s, i) =>
+                    s.part === p ? (
+                      <li>
+                        <a href={`#step-${i + 1}`} class="tut__step-link" data-goto={i}>
+                          <span class="tut__tick" aria-hidden="true" />
+                          <span>{s.title}</span>
+                        </a>
+                      </li>
+                    ) : null,
+                  )}
+                </ol>
+              </div>
+            ))
+          }
+          <p class="tut__status mono" data-status>Not started</p>
+        </nav>
+
+        <div class="tut__main">
+          {/* ------------------------------------------------------------ Overview */}
+          <section class="step doc" id={`step-${stepNo() + 1}`} data-step="0" data-part="learn" aria-labelledby="t-overview">
+            <p class="step__kicker mono">Learn · Step 1 of {total}</p>
+            <h2 id="t-overview" class="step__title">{d.title}</h2>
+            <p class="tut__summary">{d.summary}</p>
+            {
+              portrait && (
+                <div class="tut__portrait" aria-hidden="true">
+                  <svg viewBox="0 0 560 96" preserveAspectRatio="none">
+                    <path d={portrait} />
+                  </svg>
+                </div>
+              )
+            }
+            <div class="tut__overview">
+              {
+                d.objectives.length > 0 && (
+                  <fieldset class="group">
+                    <legend>What you will learn</legend>
+                    <ul class="tut__objectives">
+                      {d.objectives.map((o) => (
+                        <li set:html={renderInline(o, refs)} />
+                      ))}
+                    </ul>
+                  </fieldset>
+                )
+              }
+              <fieldset class="group">
+                <legend>Properties</legend>
+                <dl class="props">
+                  <div><dt>Class</dt><dd>{SIGNIFICANCE_LABEL[d.significance]}</dd></div>
+                  <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
+                  <div><dt>Location</dt><dd>{d.stats.location}</dd></div>
+                  <div><dt>State</dt><dd>{states}</dd></div>
+                  <div><dt>Age</dt><dd>{d.stats.age}</dd></div>
+                  <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
+                </dl>
+              </fieldset>
             </div>
+            <p class="tut__how">
+              This tutorial has {sections.length} short reading {sections.length === 1 ? 'step' : 'steps'}, {examples.length} labelled
+              {examples.length === 1 ? ' example' : ' examples'}, {exercises.length}
+              {exercises.length === 1 ? ' tracing' : ' tracings'} on which you find the pattern yourself, and a {quiz.length}-question
+              quiz. Numbers in brackets, like <sup class="cite">[1]</sup>, are citations: hover to see the source, or open the
+              reference list below. Use <kbd>←</kbd> and <kbd>→</kbd> (or the buttons) to move between steps.
+            </p>
+          </section>
+
+          {/* ------------------------------------------------------------ Reading steps */}
+          {
+            sections.map((s) => {
+              const i = stepNo();
+              return (
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="learn" aria-labelledby={`t-${s.slug}`}>
+                  <p class="step__kicker mono">Learn · Step {i + 1} of {total}</p>
+                  <h2 id={`t-${s.slug}`} class="step__title">{s.title}</h2>
+                  <div class="prose" set:html={s.html} />
+                  {sourcesFor(s.cites).length > 0 && (
+                    <p class="step__sources">
+                      Sources for this step: {sourcesFor(s.cites).map((k, j) => (
+                        <>
+                          {j > 0 && '; '}
+                          <a href={`#ref-${k}`} data-cite={k}>[{k}] {shortRef(refs[k - 1])}</a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                </section>
+              );
+            })
+          }
+
+          {/* ------------------------------------------------------------ Labelled examples */}
+          {
+            examples.map((e, k) => {
+              const i = stepNo();
+              return (
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="see" aria-labelledby={`t-ex-${k}`}>
+                  <p class="step__kicker mono">See it · Example {k + 1} of {examples.length} · Step {i + 1} of {total}</p>
+                  <h2 id={`t-ex-${k}`} class="step__title">{e.ex.title}</h2>
+                  <TraceFigure figure={e.figure} caption={e.caption} />
+                  {e.notice.length > 0 && (
+                    <fieldset class="group step__notice">
+                      <legend>What to notice</legend>
+                      <ul>
+                        {e.notice.map((t) => (
+                          <li set:html={t} />
+                        ))}
+                      </ul>
+                    </fieldset>
+                  )}
+                  {sourcesFor(e.cites).length > 0 && (
+                    <p class="step__sources">
+                      Sources: {sourcesFor(e.cites).map((c, j) => (
+                        <>
+                          {j > 0 && '; '}
+                          <a href={`#ref-${c}`} data-cite={c}>[{c}] {shortRef(refs[c - 1])}</a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                </section>
+              );
+            })
+          }
+
+          {/* ------------------------------------------------------------ Find it */}
+          {
+            exercises.map((e, k) => {
+              const i = stepNo();
+              return (
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="find" data-exercise={k} aria-labelledby={`t-find-${k}`}>
+                  <p class="step__kicker mono">Find it · {k + 1} of {exercises.length} · Step {i + 1} of {total}</p>
+                  <h2 id={`t-find-${k}`} class="step__title">{e.x.title ?? 'Your turn: find it on the tracing'}</h2>
+                  <p class="find__prompt" set:html={e.prompt} />
+                  <p class="find__how">
+                    {e.x.find === 'all'
+                      ? `Click each one on the tracing (there ${e.targets.length === 1 ? 'is 1' : `are ${e.targets.length}`} on this page).`
+                      : 'Click it on the tracing.'}{' '}
+                    Or focus the tracing and use the arrow keys and <kbd>Enter</kbd>.
+                  </p>
+                  <TraceFigure figure={e.figure} targets={e.targets} find={e.x.find} prompt={e.x.prompt.replace(/[*_`]/g, '')} />
+                  <div class="find__bar">
+                    <span class="find__score mono" data-find-score>
+                      {e.x.find === 'all' ? `Found 0 of ${e.targets.length}` : 'Not found yet'}
+                    </span>
+                    {e.hint && (
+                      <button type="button" class="btn" data-hint-btn>
+                        Hint
+                      </button>
+                    )}
+                    <button type="button" class="btn" data-reveal-btn>
+                      Show me
+                    </button>
+                  </div>
+                  {e.hint && <p class="find__hint" data-hint hidden set:html={`<strong>Hint:</strong> ${e.hint}`} />}
+                  <div class="find__feedback" data-feedback role="status" />
+                  <div class="find__explain prose" data-explain hidden>
+                    <h3>Explanation</h3>
+                    <Fragment set:html={e.explanation} />
+                  </div>
+                  <noscript>
+                    <details class="find__noscript">
+                      <summary>Show the answer</summary>
+                      <ul>
+                        {e.targets.map((t) => (
+                          <li>
+                            {t.label}: {(e.figure.start + t.t0).toFixed(1)}–{(e.figure.start + t.t1).toFixed(1)} s
+                          </li>
+                        ))}
+                      </ul>
+                      <Fragment set:html={e.explanation} />
+                    </details>
+                  </noscript>
+                </section>
+              );
+            })
+          }
+
+          {/* ------------------------------------------------------------ Quiz */}
+          {
+            (() => {
+              const i = stepNo();
+              return (
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="check" aria-labelledby="t-quiz">
+                  <p class="step__kicker mono">Check · Step {i + 1} of {total}</p>
+                  <h2 id="t-quiz" class="step__title">Quiz</h2>
+                  <p class="quiz__intro">
+                    {quiz.length === 1 ? 'One question' : `${quiz.length} questions`} on {d.title.toLowerCase()}. Choose an answer to see
+                    whether it is right and why. When you have answered every question you can mark the tutorial complete.
+                  </p>
+                  <ol class="quiz">
+                    {quiz.map((q, k) => (
+                      <li class="quiz__q" data-q={k}>
+                        <fieldset class="group">
+                          <legend>
+                            Question {k + 1} of {quiz.length}
+                          </legend>
+                          <div class="quiz__stem prose" set:html={q.stem} />
+                          {q.figure && <TraceFigure figure={q.figure} />}
+                          <div class="quiz__choices" role="group" aria-label={`Answers to question ${k + 1}`}>
+                            {q.choices.map((c) => (
+                              <button type="button" class="quiz__choice" data-choice={c.id} data-correct={c.correct ? 'true' : undefined}>
+                                <span class="quiz__letter mono">{c.id.toUpperCase()}</span>
+                                <span set:html={c.html} />
+                              </button>
+                            ))}
+                          </div>
+                          <div class="quiz__feedback" role="status" data-q-feedback />
+                          <div class="quiz__whynot" hidden>
+                            {q.choices
+                              .filter((c) => !c.correct)
+                              .map((c) => (
+                                <p data-why={c.id}>
+                                  <strong>{c.id.toUpperCase()}. Why not:</strong> <span set:html={c.whyNot} />
+                                </p>
+                              ))}
+                          </div>
+                          <div class="quiz__explain prose" hidden data-q-explain>
+                            <Fragment set:html={q.explanation} />
+                          </div>
+                          <noscript>
+                            <details>
+                              <summary>Show the answer</summary>
+                              <p>
+                                Answer: {q.choices.find((c) => c.correct)?.id.toUpperCase()}. {q.choices.find((c) => c.correct)?.text}
+                              </p>
+                              <Fragment set:html={q.explanation} />
+                            </details>
+                          </noscript>
+                        </fieldset>
+                      </li>
+                    ))}
+                  </ol>
+                  <div class="quiz__finish" data-finish>
+                    <p class="quiz__tally mono" data-tally>
+                      Answered 0 of {quiz.length}
+                    </p>
+                    <button type="button" class="btn btn--default" data-complete disabled>
+                      Mark tutorial complete
+                    </button>
+                    <button type="button" class="btn" data-retake hidden>
+                      Retake the quiz
+                    </button>
+                  </div>
+                  <div class="quiz__done" data-done hidden>
+                    <p class="quiz__done-title">
+                      <span class="badge badge--done">Completed</span> <span data-done-text></span>
+                    </p>
+                    <div class="quiz__next">
+                      {next ? (
+                        <a class="btn btn--default" href={url(`dex/${next.id}/`)}>
+                          Next tutorial: {entryNumber(next)} {next.name}
+                        </a>
+                      ) : null}
+                      <a class="btn" href={url('dex/')}>
+                        Back to the Dex
+                      </a>
+                    </div>
+                  </div>
+                </section>
+              );
+            })()
+          }
+
+          <div class="tut__nav" data-nav hidden>
+            <button type="button" class="btn" data-prev>◀ Back</button>
+            <span class="tut__nav-pos mono" data-pos></span>
+            <button type="button" class="btn btn--default" data-next>Next ▶</button>
+          </div>
+
+          {/* ------------------------------------------------------------ Always visible */}
+          <div class="tut__extras">
+            {
+              rivals.length > 0 && (
+                <fieldset class="group tut__rivals">
+                  <legend>Often confused with</legend>
+                  <div class="tut__rival-grid">
+                    {rivals.map((r) => (
+                      <DexCard entry={r!} compact href={built.has(r!.id) ? url(`dex/${r!.id}/`) : undefined} />
+                    ))}
+                  </div>
+                </fieldset>
+              )
+            }
+            <details class="group tut__refs" data-refs>
+              <summary>References ({refs.length})</summary>
+              <ol>
+                {refs.map((r, k) => <li id={`ref-${k + 1}`}>{r}</li>)}
+              </ol>
+            </details>
+            <fieldset class="group tut__credits">
+              <legend>Credits</legend>
+              <dl class="props">
+                <div><dt>Author</dt><dd>{d.author}</dd></div>
+                <div><dt>Reviewer</dt><dd>{d.reviewed ? `${d.reviewer} (${String(d.review_date)})` : 'Not yet reviewed'}</dd></div>
+              </dl>
+              <a class="btn" href={reportUrl('atlas', d.id, d.title)}>Report a problem…</a>
+            </fieldset>
           </div>
         </div>
-
-        <aside class="atlas__side">
-          <fieldset class="group">
-            <legend>Properties</legend>
-            <dl class="props">
-              <div><dt>Class</dt><dd>{SIGNIFICANCE_LABEL[d.significance]}</dd></div>
-              <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
-              <div><dt>Location</dt><dd>{d.stats.location}</dd></div>
-              <div><dt>State</dt><dd>{states}</dd></div>
-              <div><dt>Age</dt><dd>{d.stats.age}</dd></div>
-              <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
-            </dl>
-          </fieldset>
-          {
-            rivals.length > 0 && (
-              <fieldset class="group atlas__rivals">
-                <legend>Often confused with</legend>
-                {rivals.map((r) => <DexCard entry={r!} compact />)}
-              </fieldset>
-            )
-          }
-          <fieldset class="group atlas__refs">
-            <legend>References</legend>
-            <ol>{d.references.map((r) => <li>{r}</li>)}</ol>
-          </fieldset>
-          <fieldset class="group atlas__credits">
-            <legend>Credits</legend>
-            <dl class="props">
-              <div><dt>Author</dt><dd>{d.author}</dd></div>
-              <div><dt>Reviewer</dt><dd>{d.reviewed ? `${d.reviewer} (${String(d.review_date)})` : 'Not yet reviewed'}</dd></div>
-            </dl>
-            <a class="btn" href={reportUrl('atlas', d.id, d.title)}>Report a problem…</a>
-          </fieldset>
-        </aside>
       </div>
 
       <Fragment slot="status">
         <span>{d.reviewed ? 'Reviewed' : 'Draft'}</span>
-        <span class="grow">{SIGNIFICANCE_LABEL[d.significance]}</span>
-        <span>{d.examples.length} live {d.examples.length === 1 ? 'example' : 'examples'}</span>
+        <span>{SIGNIFICANCE_LABEL[d.significance]}</span>
+        <span class="grow" data-status-bar>{total} steps</span>
+        <span>{examples.length} examples · {exercises.length} exercises · {quiz.length} questions</span>
       </Fragment>
     </Window>
   </div>
 </Base>
 
+<script>
+  import { initTutorial } from '../../components/dex/tutorial-client';
+  initTutorial();
+</script>
+
 <style>
-  .atlas {
+  .tut {
     padding-top: 20px;
   }
-  .atlas__address {
+  .tut__address {
     display: flex;
     align-items: center;
     gap: 6px;
     width: 100%;
     padding: 1px 4px 2px;
   }
-  .atlas__address-field {
+  .tut__address-field {
     flex: 1;
     padding: 4px 6px 3px;
     background: var(--field);
     box-shadow: var(--sunken);
   }
-  .atlas__grid {
+  .tut__layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 310px;
+    grid-template-columns: 230px minmax(0, 1fr);
     gap: 14px;
     align-items: start;
   }
-  .atlas__summary {
-    font-family: var(--font-display);
-    font-size: 18px;
-    line-height: 1.35;
-    max-width: 60ch;
-  }
-  .atlas__examples {
-    margin: 8px 0 18px;
-    background: var(--face);
-  }
-  .atlas__examples ul {
+  .tut__outline {
+    position: sticky;
+    top: 12px;
     display: grid;
     gap: 10px;
+    padding: 10px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+    font-size: 13px;
+  }
+  .tut__progress {
+    display: grid;
+    gap: 4px;
+  }
+  /* Progress drawn as a 1-second tick ruler (PLAN §5.2). */
+  .tut__ruler {
+    position: relative;
+    height: 12px;
+    background-color: var(--viewer-bg);
+    background-image: linear-gradient(90deg, var(--grid-second) 1px, transparent 1px);
+    background-size: calc(100% / var(--ticks, 12)) 100%;
+    box-shadow: var(--sunken);
+  }
+  .tut__ruler-fill {
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    width: calc((100% - 4px) * var(--done, 0));
+    background: var(--trace-mark);
+  }
+  .tut__progress-text,
+  .tut__status {
+    font-size: 11px;
+    color: var(--ink-2);
+    margin: 0;
+  }
+  .tut__part-title {
+    margin: 0 0 4px;
+    font: 600 12px / 1.2 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .tut__part ol {
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .atlas__examples li {
     display: grid;
-    gap: 4px;
-    justify-items: start;
+    gap: 1px;
   }
-  .atlas__example-meta {
+  .tut__step-link {
+    display: flex;
+    gap: 7px;
+    align-items: baseline;
+    padding: 3px 5px;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.3;
+  }
+  .tut__step-link:hover {
+    background: var(--face);
+    color: var(--ink);
+  }
+  .tut__step-link[aria-current='step'] {
+    background: var(--select-bg);
+    color: var(--select-ink);
+  }
+  .tut__tick {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: 1px solid currentColor;
+    transform: translateY(1px);
+  }
+  .tut__step-link.is-seen .tut__tick {
+    background: currentColor;
+    box-shadow: inset 0 0 0 2px var(--field);
+  }
+  .tut__step-link.is-done .tut__tick {
+    background: currentColor;
+  }
+  .tut__step-link[aria-current='step'] .tut__tick {
+    box-shadow: none;
+  }
+  .tut__main {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .step {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    min-height: 360px;
+  }
+  .step > :global(*) {
+    min-width: 0;
+  }
+  .step__kicker {
+    margin: 0;
+    font-size: 11px;
+    color: var(--ink-2);
+    text-transform: uppercase;
+  }
+  .step__title {
+    margin: 0;
+    font: 600 22px / 1.2 var(--font-display);
+  }
+  .step__sources {
+    margin: 4px 0 0;
+    padding-top: 8px;
+    border-top: 1px dotted var(--lo);
+    font-size: 12px;
     color: var(--ink-2);
   }
-  .atlas__side {
+  .step__notice ul {
+    margin: 0;
+    padding-left: 1.3em;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .step__notice li + li {
+    margin-top: 0.35em;
+  }
+  .tut__summary {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 1.35;
+    max-width: 62ch;
+  }
+  .tut__portrait {
+    height: 96px;
+    background-color: var(--viewer-bg);
+    background-image: linear-gradient(90deg, var(--grid-second) 1px, transparent 1px);
+    background-size: 14% 100%;
+    box-shadow: var(--sunken);
+  }
+  .tut__portrait svg {
+    width: 100%;
+    height: 100%;
+  }
+  .tut__portrait path {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: 1.3;
+    vector-effect: non-scaling-stroke;
+  }
+  .tut__overview {
     display: grid;
-    gap: 16px;
-    padding-top: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .tut__objectives {
+    margin: 0;
+    padding-left: 1.3em;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .tut__objectives li + li {
+    margin-top: 0.3em;
+  }
+  .tut__how {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-2);
+    max-width: 80ch;
   }
   .props {
     display: grid;
     gap: 4px;
     margin: 0;
+    font-size: 13px;
   }
   .props div {
     display: grid;
@@ -188,24 +646,252 @@ const stationLink = (ex: (typeof d.examples)[number]) => {
   .props dd {
     margin: 0;
   }
-  .atlas__rivals {
-    display: grid;
+  kbd {
+    padding: 0 4px;
+    background: var(--face);
+    box-shadow: var(--raised);
+    font: 11px / 1.4 var(--font-mono);
+  }
+  :global(sup.cite) {
+    font-size: 0.72em;
+    line-height: 0;
+    white-space: nowrap;
+  }
+  :global(sup.cite a) {
+    text-decoration: none;
+  }
+  /* Find it */
+  .find__prompt {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .find__how {
+    margin: -6px 0 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .find__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
   }
-  .atlas__refs ol {
-    margin: 0;
-    padding-left: 1.4em;
+  .find__score {
+    margin-right: auto;
     font-size: 12px;
   }
-  .atlas__refs li + li {
+  .find__hint {
+    margin: 0;
+    padding: 6px 10px;
+    background: var(--note-bg);
+    border: 1px solid var(--lo);
+    font-size: 13px;
+  }
+  .find__feedback:empty {
+    display: none;
+  }
+  .find__feedback,
+  .quiz__feedback {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  :global(.is-right) {
+    color: var(--central-l);
+  }
+  :global(.is-wrong) {
+    color: var(--mark);
+  }
+  .find__explain h3 {
+    margin-top: 0;
+  }
+  :global(.tf__hit) {
+    position: absolute;
+    width: 0;
+    border-left: 2px dashed var(--mark);
+    pointer-events: none;
+  }
+  :global(.tf__hit.is-hit) {
+    border-left: 2px solid var(--trace-event);
+  }
+  :global(.tf__hit span) {
+    position: absolute;
+    bottom: 100%;
+    left: -7px;
+    width: 14px;
+    height: 14px;
+    display: grid;
+    place-items: center;
+    background: var(--mark);
+    color: var(--on-mark);
+    font: 10px / 1 var(--font-mono);
+  }
+  :global(.tf__hit.is-hit span) {
+    background: var(--trace-event);
+    color: var(--on-trace-event);
+  }
+  /* Quiz */
+  .quiz__intro {
+    margin: 0;
+    font-size: 14px;
+  }
+  .quiz {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .quiz__q fieldset {
+    display: grid;
+    gap: 10px;
+    background: var(--face);
+  }
+  .quiz__stem :global(p) {
+    margin: 0;
+  }
+  .quiz__choices {
+    display: grid;
+    gap: 6px;
+  }
+  .quiz__choice {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 7px 10px;
+    border: 0;
+    background: var(--field);
+    box-shadow: var(--raised);
+    color: var(--ink);
+    font: 14px / 1.4 var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+  }
+  .quiz__choice:hover:not(:disabled) {
+    background: var(--face-2);
+  }
+  .quiz__choice:disabled {
+    cursor: default;
+  }
+  .quiz__choice.is-chosen {
+    box-shadow: var(--pressed);
+  }
+  .quiz__choice.is-correct {
+    outline: 2px solid var(--central-l);
+    outline-offset: -2px;
+  }
+  .quiz__choice.is-chosen:not(.is-correct) {
+    outline: 2px solid var(--mark);
+    outline-offset: -2px;
+  }
+  .quiz__letter {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    background: var(--face);
+    box-shadow: var(--etched);
+    font-size: 11px;
+  }
+  .quiz__whynot p {
+    margin: 0 0 6px;
+    font-size: 13px;
+  }
+  .quiz__whynot p.is-picked {
+    padding: 4px 8px;
+    background: var(--mark-soft);
+    border-left: 3px solid var(--mark);
+  }
+  .quiz__finish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .quiz__tally {
+    margin: 0 auto 0 0;
+    font-size: 12px;
+  }
+  .quiz__done {
+    display: grid;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+  .quiz__done-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .quiz__next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  :global(.badge--done) {
+    color: var(--on-trace-event);
+    background: var(--trace-event);
+    border-color: var(--trace-event);
+  }
+  /* Navigation */
+  .tut__nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+  .tut__nav-pos {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+  }
+  .tut__extras {
+    display: grid;
+    gap: 14px;
+  }
+  .tut__rival-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+  .tut__refs summary {
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tut__refs ol {
+    margin: 10px 0 0;
+    padding-left: 1.6em;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .tut__refs li + li {
     margin-top: 6px;
   }
-  .atlas__credits .btn {
+  .tut__refs li:target,
+  .tut__refs li.is-flash {
+    background: var(--mark-soft);
+    outline: 1px solid var(--mark);
+  }
+  .tut__credits .btn {
     margin-top: 10px;
   }
+  /* With the script running, one step at a time. */
+  :global(.tut.is-live) .step {
+    display: none;
+  }
+  :global(.tut.is-live) .step.is-current {
+    display: grid;
+  }
   @media (max-width: 900px) {
-    .atlas__grid {
+    .tut__layout {
       grid-template-columns: 1fr;
+    }
+    .tut__outline {
+      position: static;
     }
   }
 </style>

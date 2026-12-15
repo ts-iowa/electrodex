@@ -110,6 +110,11 @@ kbd {
   white-space: nowrap;
 }
 
+/* The hidden attribute wins over component display rules (.btn is inline-flex). */
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;

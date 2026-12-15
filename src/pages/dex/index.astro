@@ -7,56 +7,81 @@ import { DEX_ENTRIES, DEX_SECTIONS } from '../../lib/dex';
 import { SHOW_DRAFTS, url } from '../../lib/url';
 
 const pages = await getCollection('atlas');
-const byId = new Map(pages.map((p) => [p.data.id, p]));
+const shown = pages.filter((p) => p.data.reviewed || SHOW_DRAFTS);
+const byId = new Map(shown.map((p) => [p.data.id, p]));
 
-function status(id: string, phase: number): 'logged' | 'unlogged' | 'draft' | 'locked' {
+/** Steps in a tutorial: overview + one per "## " section + examples + exercises + quiz. */
+function tutorialOf(id: string) {
+  const p = byId.get(id);
+  if (!p) return undefined;
+  const sections = ((p.body ?? '').match(/^##\s+/gm) ?? []).length;
+  return { steps: 1 + sections + p.data.examples.length + p.data.identify.length + 1, questions: p.data.quiz.length };
+}
+function status(id: string, phase: number): 'unlogged' | 'draft' | 'locked' {
   if (phase > 1) return 'locked';
   const page = byId.get(id);
-  if (page && !page.data.reviewed) return 'draft';
-  return 'unlogged';
-}
-function href(id: string): string | undefined {
-  const page = byId.get(id);
-  if (!page) return undefined;
-  return page.data.reviewed || SHOW_DRAFTS ? url(`dex/${id}/`) : undefined;
+  return page && !page.data.reviewed ? 'draft' : 'unlogged';
 }
 const open = DEX_SECTIONS.filter((s) => s.phase <= 1);
 const later = DEX_SECTIONS.filter((s) => s.phase > 1);
-const reviewed = pages.filter((p) => p.data.reviewed).length;
+const available = DEX_ENTRIES.filter((e) => byId.has(e.id));
+const titles = Object.fromEntries(available.map((e) => [e.id, e.name]));
 ---
 
-<Base title="The Dex" description="The Electrodex catalogue of EEG patterns: numbered cards for the normal adult EEG and its benign variants.">
-  <div class="dex-page">
+<Base title="The Dex" description="The Electrodex catalogue of EEG patterns: a step-by-step tutorial for each normal adult EEG pattern, with labelled tracings, exercises and a quiz.">
+  <div class="dex-page" data-dex-index data-titles={JSON.stringify(titles)}>
     <Window title="The Dex" icon="dex" level={1} tag={`${DEX_ENTRIES.length} entries`}>
-      <div class="dex-page__intro">
-        <p>
-          A numbered catalogue of EEG patterns. Each card has a portrait drawn by the signal engine, the pattern's
-          properties and the patterns it is most often confused with. Cards start <strong>unlogged</strong> and are
-          logged as you identify them in the quizzes, which arrive in Phase 1. An atlas page opens from its card once a
-          physician reviewer has signed it off.
-        </p>
-        <dl class="dex-key" aria-label="Key">
-          <div><dt><span class="sw sw--unlogged"></span></dt><dd>Unlogged</dd></div>
-          <div><dt><span class="sw sw--draft"></span></dt><dd>Draft, in review</dd></div>
-          <div><dt><span class="sw sw--locked"></span></dt><dd>Opens in a later phase</dd></div>
-        </dl>
+      <div class="dex-top">
+        <div class="dex-top__intro">
+          <p>
+            A numbered catalogue of EEG patterns. Each card opens a <strong>tutorial</strong> you click through at your own
+            pace:
+          </p>
+          <ol class="dex-flow">
+            <li><span class="mono">1</span><strong>Learn</strong> a detailed description, with citations</li>
+            <li><span class="mono">2</span><strong>See it</strong> on labelled tracings from the signal engine</li>
+            <li><span class="mono">3</span><strong>Find it</strong> yourself on an unlabelled tracing</li>
+            <li><span class="mono">4</span><strong>Check</strong> with a short quiz, then mark it complete</li>
+          </ol>
+          <p class="dex-top__small">
+            Cards stay drawn in dotted outline until you complete their tutorial. Progress is kept in this browser only.
+          </p>
+        </div>
+        <fieldset class="group dex-progress" aria-live="polite">
+          <legend>Your progress</legend>
+          <p class="dex-progress__count"><span data-count>0</span> of {available.length} tutorials completed</p>
+          <div class="dex-progress__ruler" style={`--ticks:${Math.max(1, available.length)}`} aria-hidden="true">
+            <span data-bar></span>
+          </div>
+          <p class="dex-progress__line mono" data-summary>Not started yet.</p>
+          <div class="dex-progress__actions">
+            <a class="btn btn--default" data-continue href={available[0] ? url(`dex/${available[0].id}/`) : url('dex/')}>
+              Start with {available[0]?.name ?? 'the first tutorial'}
+            </a>
+            <button type="button" class="btn" data-reset hidden>Reset progress…</button>
+          </div>
+        </fieldset>
       </div>
 
       {
-        open.map((s, i) => (
-          <fieldset class="group dex-section">
-            <legend id={`sec-${s.id}`}>
-              Section {i + 1}: {s.title}
-            </legend>
-            <div class="dex-grid" role="list" aria-labelledby={`sec-${s.id}`}>
-              {DEX_ENTRIES.filter((e) => e.section === s.id).map((e) => (
-                <div role="listitem">
-                  <DexCard entry={e} status={status(e.id, s.phase)} href={href(e.id)} />
-                </div>
-              ))}
-            </div>
-          </fieldset>
-        ))
+        open.map((s, i) => {
+          const entries = DEX_ENTRIES.filter((e) => e.section === s.id);
+          const ready = entries.filter((e) => byId.has(e.id)).length;
+          return (
+            <fieldset class="group dex-section">
+              <legend id={`sec-${s.id}`}>
+                Section {i + 1}: {s.title} <span class="dex-section__count mono">· {ready} of {entries.length} tutorials ready</span>
+              </legend>
+              <div class="dex-grid" role="list" aria-labelledby={`sec-${s.id}`}>
+                {entries.map((e) => (
+                  <div role="listitem">
+                    <DexCard entry={e} status={status(e.id, s.phase)} href={byId.has(e.id) ? url(`dex/${e.id}/`) : undefined} tutorial={tutorialOf(e.id)} />
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          );
+        })
       }
 
       <fieldset class="group dex-section">
@@ -80,66 +105,166 @@ const reviewed = pages.filter((p) => p.data.reviewed).length;
 
       <Fragment slot="status">
         <span>{DEX_ENTRIES.length} entries</span>
-        <span>0 logged</span>
-        <span class="grow">{reviewed} atlas {reviewed === 1 ? 'page' : 'pages'} reviewed</span>
+        <span>{available.length} tutorials</span>
+        <span class="grow" data-status-bar>0 completed</span>
       </Fragment>
     </Window>
   </div>
 </Base>
 
+<script>
+  import { loadProgress, saveProgress } from '../../lib/dex-progress';
+  import { url } from '../../lib/url';
+
+  const root = document.querySelector<HTMLElement>('[data-dex-index]');
+  if (root) {
+    const titles: Record<string, string> = JSON.parse(root.dataset.titles ?? '{}');
+    const ids = Object.keys(titles);
+    const paint = () => {
+      const all = loadProgress();
+      let done = 0;
+      root.querySelectorAll<HTMLElement>('.dex-card[data-dex-id]').forEach((card) => {
+        const id = card.dataset.dexId!;
+        const p = all[id];
+        const status = card.querySelector<HTMLElement>('[data-progress]');
+        if (!status) return;
+        status.dataset.base ??= status.textContent ?? '';
+        card.classList.toggle('is-completed', !!p?.completed);
+        card.classList.toggle('is-started', !!p && !p.completed);
+        let frac = 0;
+        if (p?.completed) {
+          done++;
+          frac = 1;
+          status.textContent = `Completed · quiz ${p.score} of ${p.outOf}`;
+        } else if (p) {
+          frac = p.total ? p.seen.length / p.total : 0;
+          status.textContent = `In progress · ${p.seen.length} of ${p.total} steps`;
+        } else status.textContent = status.dataset.base;
+        card.style.setProperty('--done', String(frac));
+      });
+      root.querySelector('[data-count]')!.textContent = String(done);
+      root.querySelector<HTMLElement>('[data-bar]')!.style.setProperty('--done', String(ids.length ? done / ids.length : 0));
+      const bar = root.querySelector('[data-status-bar]');
+      if (bar) bar.textContent = `${done} completed`;
+      // Continue: the tutorial opened most recently that is not complete, else the next one not started.
+      const started = ids.filter((id) => all[id] && !all[id].completed);
+      const fresh = ids.find((id) => !all[id]);
+      const target = started[0] ?? fresh;
+      const cont = root.querySelector<HTMLAnchorElement>('[data-continue]')!;
+      const summary = root.querySelector<HTMLElement>('[data-summary]')!;
+      if (target) {
+        cont.href = url(`dex/${target}/`);
+        cont.textContent = all[target] ? `Continue: ${titles[target]}` : done || started.length ? `Next: ${titles[target]}` : `Start with ${titles[target]}`;
+        cont.hidden = false;
+      } else cont.hidden = true;
+      const inProgress = started.length;
+      summary.textContent =
+        done === ids.length && ids.length
+          ? 'Every tutorial is complete. Well read.'
+          : done || inProgress
+            ? `${inProgress} in progress · ${ids.length - done - inProgress} not started`
+            : 'Not started yet.';
+      root.querySelector<HTMLElement>('[data-reset]')!.hidden = !(done || inProgress);
+    };
+    root.querySelector('[data-reset]')!.addEventListener('click', () => {
+      if (!confirm('Clear your progress in every Dex tutorial? This cannot be undone.')) return;
+      const all = loadProgress();
+      ids.forEach((id) => delete all[id]);
+      saveProgress(all);
+      paint();
+    });
+    paint();
+    window.addEventListener('pageshow', paint);
+  }
+</script>
+
 <style>
   .dex-page {
     padding-top: 20px;
   }
-  .dex-page__intro {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 32px;
-    align-items: flex-start;
+  .dex-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px 28px;
+    align-items: start;
     margin-bottom: 18px;
   }
-  .dex-page__intro p {
-    flex: 1 1 480px;
-    max-width: 82ch;
-    margin: 0;
+  .dex-top__intro p {
+    margin: 0 0 8px;
+    max-width: 80ch;
   }
-  .dex-key {
+  .dex-top__small {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .dex-flow {
     display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 8px 12px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 8px;
+    margin: 6px 0 10px;
+    padding: 0;
+    list-style: none;
+  }
+  .dex-flow li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 8px;
+    padding: 8px 10px;
     background: var(--field);
     box-shadow: var(--sunken);
+    font-size: 13px;
+    line-height: 1.35;
   }
-  .dex-key div {
-    display: flex;
-    align-items: center;
+  .dex-flow .mono {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    background: var(--title-bg);
+    color: var(--title-ink);
+    font-size: 12px;
+  }
+  .dex-progress {
+    display: grid;
     gap: 8px;
+    background: var(--face);
   }
-  .dex-key dd {
+  .dex-progress p {
     margin: 0;
   }
-  .sw {
-    display: block;
-    width: 24px;
+  .dex-progress__count {
+    font: 600 18px / 1.2 var(--font-display);
+  }
+  .dex-progress__ruler {
+    position: relative;
     height: 14px;
-    background: var(--face);
-    box-shadow: var(--raised);
+    background-color: var(--viewer-bg);
+    background-image: linear-gradient(90deg, var(--grid-second) 1px, transparent 1px);
+    background-size: calc(100% / var(--ticks)) 100%;
+    box-shadow: var(--sunken);
   }
-  .sw--unlogged {
-    background: var(--viewer-bg);
-    box-shadow: none;
-    border: 1px dotted var(--ink-2);
+  .dex-progress__ruler span {
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    width: calc((100% - 4px) * var(--done, 0));
+    background: var(--trace-event);
   }
-  .sw--draft {
-    background: var(--mark);
+  .dex-progress__line {
+    font-size: 11px;
+    color: var(--ink-2);
   }
-  .sw--locked {
-    background-image: conic-gradient(var(--lo) 25%, transparent 0 50%, var(--lo) 0 75%, transparent 0);
-    background-size: 2px 2px;
+  .dex-progress__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .dex-section {
     margin-top: 22px;
+  }
+  .dex-section__count {
+    font-size: 11px;
+    color: var(--ink-2);
   }
   .dex-grid {
     display: grid;
@@ -168,5 +293,10 @@ const reviewed = pages.filter((p) => p.data.reviewed).length;
   }
   .dex-later td:first-child {
     width: 70px;
+  }
+  @media (max-width: 900px) {
+    .dex-top {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

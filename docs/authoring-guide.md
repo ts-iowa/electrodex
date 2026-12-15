@@ -76,17 +76,108 @@ Tips:
 
 ## Writing an atlas page
 
-Copy [`docs/atlas-template.md`](atlas-template.md) to `src/content/atlas/<dex-id>.md`. The header block
-between the two `---` lines holds the stat block (frequency, location, state, age, prevalence), the
-"commonly confused with" ids, live examples and references. Below it, use these headings in this order:
+Each atlas page is a **click-through tutorial** in the Dex. The learner moves through it one step at a
+time, and the steps are built from the page:
 
-`## Definition`, `## Key features`, `## Clinical significance`, `## Don't confuse with`,
-`## Pearls & pitfalls`.
+1. **Overview**: the summary, the learning objectives and the stat block.
+2. **Learn**: one step for each `## ` heading in the body.
+3. **See it**: one step for each labelled example tracing.
+4. **Find it**: one step for each exercise, where the learner clicks the pattern on a tracing.
+5. **Check**: a quiz of 1 to 5 questions. When every question is answered the learner can mark the
+   tutorial complete; progress is kept in their browser.
+
+Copy [`docs/atlas-template.md`](atlas-template.md) to `src/content/atlas/<dex-id>.md`. The header block
+between the two `---` lines holds the stat block, the objectives, the examples, the exercises, the
+quiz and the references. Below it, write the description under these headings, in this order:
+
+`## Definition`, `## Key features`, then any you need (for example `## How to measure` or
+`## How it arises`), `## Clinical significance`, `## Don't confuse with`, `## Pearls & pitfalls`.
 
 Ordinary Markdown works: `**bold**`, `*italic*`, lists starting with `- `, and `> ` for a pearl.
 
 Allowed values for `stats.state`: `awake`, `eyes closed`, `eyes open`, `drowsy`, `N1`, `N2`, `N3`,
 `REM`, `any`.
+
+### Citations
+
+Number the `references` list in the header from 1, and cite them in the text with `[1]`, `[1, 3]` or
+`[2–4]`. On the page each citation becomes a link to the reference, and every Learn step lists its
+sources. Cite every factual statement in the description, the "what to notice" points and the quiz
+explanations. The check reports a citation that points past the end of the list as a problem, and a
+reference that is never cited as a note. Give a DOI or PubMed id in each reference where there is one.
+
+### Examples (See it)
+
+```yaml
+examples:
+  - title: The PDR with the eyes closed      # the step's heading
+    caption: "Relaxed wakefulness, eyes closed."
+    scenario: awake-reactivity
+    seed: 2101
+    start: 3                                 # first second of the figure
+    seconds: 10                              # optional, default 10
+    montage: longitudinal-bipolar            # optional, default longitudinal-bipolar
+    channels: [P3-O1, P4-O2, P7-O1, P8-O2]   # optional, default the first 8 scalp channels
+    sensitivity: 7                           # optional, µV/mm, default 7
+    lff: 1                                   # optional, Hz, default 1
+    hff: 35                                  # optional, Hz, default 35
+    marks: auto                              # or a list of marks (below)
+    notice:                                  # "What to notice" points, with citations
+      - "**Frequency:** about 10 Hz [1]."
+```
+
+**Marks** label the pattern on the figure. `marks: auto` draws the signal engine's ground truth for
+this page's pattern; add `mark_patterns: [vertex-wave, sleep-spindle]` to show other patterns too. Some
+patterns (the PDR, lambda waves, HV slowing) are annotated by the engine in short sample windows, so
+the same waves carry on unmarked beside them: for those, write the marks by hand:
+
+```yaml
+    marks:
+      - { start: 3, end: 13, label: "PDR about 10 Hz", channels: [P3-O1, P4-O2] }
+```
+
+`start` and `end` are seconds in the recording, and `channels` are the rows the mark covers (leave it
+out for every row). The technologist's notes run under the figure unless you add `notes: false`.
+
+### Exercises (Find it)
+
+```yaml
+identify:
+  - title: "Your turn: find the mu rhythm"
+    prompt: "Click the channels where the mu is blocked."
+    scenario: mu-rhythm                      # the same figure fields as an example
+    seed: 3108
+    start: 57
+    find: one                                # one (default) or all: find every one
+    target:                                  # optional; without it, the engine's ground truth
+      spans:
+        - { start: 63, end: 67, label: "Right central mu blocked", channels: [F4-C4, C4-P4] }
+    hint: "Shown on request, and after three misses."
+    explanation: "Shown when the learner finds it, or asks to be shown [2]."
+```
+
+A click counts if it falls within a quarter of a second of a target, on one of its channels. The
+notes are hidden in exercises unless you add `notes: true`. Make the target cover every place on the
+figure where the pattern can be seen, so a correct click is never marked as a miss.
+
+### Quiz (Check)
+
+```yaml
+quiz:
+  - stem: "Which hand should move to block a mu rhythm at C4?"
+    tracing:                                 # optional figure under the stem (figure fields)
+      scenario: mu-rhythm
+      seed: 3108
+      start: 86
+      seconds: 4
+    choices:
+      - { id: a, text: "The left hand", correct: true }
+      - { id: b, text: "The right hand", why_not: "The same-side hand blocks mu only weakly." }
+    explanation: "Mu is blocked by movement of the contralateral hand [2]."
+```
+
+Write 1 to 5 questions, each with one correct choice and a `why_not` for every other choice. The
+learner sees whether they were right, every why-not and the explanation.
 
 ## Choosing a tracing
 

@@ -4,23 +4,27 @@ import { dexPortrait } from '../../lib/trace-art';
 
 interface Props {
   entry: DexEntry;
-  /** Link target when an atlas page exists. */
+  /** Link target when a tutorial exists. */
   href?: string;
-  /** Draft = the page exists but is not reviewed yet. */
+  /** Draft = the tutorial exists but is not reviewed yet. */
   status?: 'logged' | 'unlogged' | 'draft' | 'locked';
   compact?: boolean;
+  /** The entry's tutorial, if it has one: the Dex index fills in the learner's progress. */
+  tutorial?: { steps: number; questions: number };
 }
 
-const { entry, href, status = 'unlogged', compact = false } = Astro.props;
+const { entry, href, status = 'unlogged', compact = false, tutorial } = Astro.props;
 const portrait = status === 'locked' ? null : dexPortrait(entry);
 const Tag = href ? 'a' : 'article';
 const STATUS_TEXT = { logged: 'Logged', unlogged: 'Unlogged', draft: 'Draft, in review', locked: 'Locked' } as const;
+const tutorialText = tutorial ? `Tutorial · ${tutorial.steps} steps · ${tutorial.questions}-question quiz` : '';
 ---
 
 <Tag
-  class:list={['dex-card', `is-${status}`, `sig-${entry.significance}`, { 'is-compact': compact }]}
+  class:list={['dex-card', `is-${status}`, `sig-${entry.significance}`, { 'is-compact': compact, 'has-tutorial': !!tutorial }]}
   href={href}
-  aria-label={`${entryNumber(entry)} ${entry.name}, ${SIGNIFICANCE_LABEL[entry.significance]}${status === 'draft' ? ', draft awaiting review' : status === 'unlogged' ? ', not yet logged' : ''}`}
+  data-dex-id={tutorial ? entry.id : undefined}
+  aria-label={`${entryNumber(entry)} ${entry.name}, ${SIGNIFICANCE_LABEL[entry.significance]}${tutorial ? `, ${tutorialText}` : ''}${status === 'draft' ? ', draft awaiting review' : ''}`}
 >
   <header class="dex-card__head">
     <span class="dex-card__num">{entryNumber(entry)}</span>
@@ -39,15 +43,31 @@ const STATUS_TEXT = { logged: 'Logged', unlogged: 'Unlogged', draft: 'Draft, in 
     }
   </div>
   <h3 class="dex-card__name">{entry.name}</h3>
+  {
+    tutorial && !compact && (
+      <div class="dex-card__meter" aria-hidden="true">
+        <span class="dex-card__meter-fill" />
+      </div>
+    )
+  }
   <footer class="dex-card__foot">
-    {status === 'draft' ? <span class="badge badge--draft">Draft, in review</span> : <span class="dex-card__status">{STATUS_TEXT[status]}</span>}
+    {
+      tutorial ? (
+        <span class="dex-card__status" data-progress>
+          {compact ? 'Tutorial' : tutorialText}
+        </span>
+      ) : (
+        <span class="dex-card__status">{status === 'locked' ? 'Locked' : 'Tutorial in preparation'}</span>
+      )
+    }
+    {status === 'draft' && !compact && <span class="badge badge--draft">Draft</span>}
   </footer>
 </Tag>
 
 <style>
   .dex-card {
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto 1fr auto auto;
     gap: 6px;
     padding: 3px 3px 6px;
     background: var(--face);
@@ -123,6 +143,22 @@ const STATUS_TEXT = { logged: 'Logged', unlogged: 'Unlogged', draft: 'Draft, in 
     margin: 2px 6px 0;
     font: 700 13px / 1.25 var(--font-ui);
   }
+  .dex-card__meter {
+    position: relative;
+    height: 6px;
+    margin: 0 6px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+  }
+  .dex-card__meter-fill {
+    position: absolute;
+    inset: 1px auto 1px 1px;
+    width: calc((100% - 2px) * var(--done, 0));
+    background: var(--trace-mark);
+  }
+  .is-completed .dex-card__meter-fill {
+    background: var(--trace-event);
+  }
   .dex-card__foot {
     display: flex;
     align-items: center;
@@ -130,12 +166,16 @@ const STATUS_TEXT = { logged: 'Logged', unlogged: 'Unlogged', draft: 'Draft, in 
     margin: 0 6px;
   }
   .dex-card__status {
-    font: 11px / 1 var(--font-mono);
+    flex: 1;
+    font: 11px / 1.3 var(--font-mono);
     text-transform: uppercase;
     color: var(--ink-2);
   }
-  /* Unlogged: the portrait is a faint dotted outline until the pattern is identified. */
-  .is-unlogged .dex-card__portrait path {
+  .is-completed .dex-card__status {
+    color: var(--trace-event);
+  }
+  /* Not yet completed: the portrait is a faint dotted outline until the tutorial is done. */
+  .dex-card:not(.is-completed) .dex-card__portrait path {
     stroke-dasharray: 2 2;
     opacity: 0.55;
   }

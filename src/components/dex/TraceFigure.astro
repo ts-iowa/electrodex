@@ -1,0 +1,265 @@
+---
+/**
+ * A tracing figure for the Dex tutorials: a few channels of signal-engine output drawn at build
+ * time, with labelled marks, the technologist's notes and a 1 s grid.
+ *
+ * The plot stretches to the width of the page (like a reading screen, the page always holds the
+ * same number of seconds) while the vertical scale stays fixed in µV/mm. In an exercise the marks
+ * are the answer: they stay hidden until the learner finds the pattern or asks to see it, and
+ * tutorial.ts turns a click (or the keyboard cursor) into a time and a channel.
+ */
+import { UNITS_PER_SECOND, type Figure, type Target } from '../../lib/tutorial';
+
+interface Props {
+  figure: Figure;
+  caption?: string;
+  /** Exercise mode: targets to find, hidden until found. */
+  targets?: Target[];
+  find?: 'one' | 'all';
+  /** Accessible name of the plot in exercise mode. */
+  prompt?: string;
+}
+
+const { figure: f, caption, targets, find = 'one', prompt } = Astro.props;
+const W = f.seconds * UNITS_PER_SECOND;
+const H = f.rows.length * f.rowH;
+const exercise = !!targets;
+const pct = (t: number) => `${((t / f.seconds) * 100).toFixed(3)}%`;
+
+/** Split a mark's rows into contiguous runs so each run gets its own box. */
+function runs(rows: number[]): Array<[number, number]> {
+  if (rows.length === 0) return [[0, f.rows.length - 1]];
+  const s = [...rows].sort((a, b) => a - b);
+  const out: Array<[number, number]> = [];
+  let a = s[0];
+  let b = s[0];
+  for (const r of s.slice(1)) {
+    if (r === b + 1) b = r;
+    else {
+      out.push([a, b]);
+      a = b = r;
+    }
+  }
+  out.push([a, b]);
+  return out;
+}
+const boxes = (exercise ? targets! : f.marks).map((m) => ({ ...m, runs: runs(m.rows) }));
+const ticks = Array.from({ length: Math.floor(f.seconds) + 1 }, (_, i) => i);
+---
+
+<figure
+  class:list={['tf', { 'tf--exercise': exercise }]}
+  data-seconds={f.seconds}
+  data-row-h={f.rowH}
+  data-rows={f.rows.length}
+  data-labels={f.rows.map((r) => r.label).join('|')}
+  data-targets={exercise ? JSON.stringify(targets!.map((t) => ({ t0: t.t0, t1: t.t1, rows: t.rows, label: t.label }))) : undefined}
+  data-find={exercise ? find : undefined}
+>
+  <div class="tf__box">
+    <ol class="tf__labels" aria-hidden="true" style={`height:${H}px`}>
+      {f.rows.map((r) => <li style={`color:${r.color};height:${f.rowH}px`}>{r.label}</li>)}
+    </ol>
+    <div
+      class="tf__plot"
+      style={`height:${H}px;--secs:${f.seconds}`}
+      role={exercise ? 'application' : 'img'}
+      aria-label={exercise ? `${prompt ?? 'Find the pattern'}. ${f.alt} Use the arrow keys to move the cursor (left and right in time, up and down between channels) and press Enter to choose.` : f.alt}
+      tabindex={exercise ? 0 : undefined}
+    >
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        {f.rows.map((r) => <path d={r.path} />)}
+      </svg>
+      <div class:list={['tf__marks', { 'tf__marks--answer': exercise }]} aria-hidden={exercise ? 'true' : undefined}>
+        {
+          boxes.map((m) =>
+            m.runs.map(([a, b], k) => (
+              <div
+                class="tf__mark"
+                style={`left:${pct(m.t0)};width:${pct(m.t1 - m.t0)};top:${a * f.rowH}px;height:${(b - a + 1) * f.rowH}px`}
+              >
+                {k === 0 && <span class="tf__mark-label">{m.label}</span>}
+              </div>
+            )),
+          )
+        }
+      </div>
+      {exercise && <div class="tf__hits" aria-hidden="true" />}
+      {exercise && <div class="tf__cursor" aria-hidden="true" hidden />}
+    </div>
+  </div>
+  <div class="tf__under" aria-hidden="true">
+    <div class="tf__axis">
+      {ticks.map((t) => <span style={`left:${pct(t)}`}>{t === 0 ? `${f.start} s` : `+${t}`}</span>)}
+    </div>
+    {
+      f.notes.length > 0 && (
+        <div class="tf__notes">
+          {f.notes.map((n) => (
+            <span style={`left:${pct(n.t)}`}>
+              {n.text}
+            </span>
+          ))}
+        </div>
+      )
+    }
+  </div>
+  {exercise && <p class="tf__live visually-hidden" aria-live="polite"></p>}
+  <figcaption>
+    {caption && <span class="tf__caption" set:html={caption} />}
+    <span class="tf__meta mono">{f.meta}</span>
+    <a class="tf__open" href={f.stationHref}>Open this page in the Reading Station</a>
+  </figcaption>
+</figure>
+
+<style>
+  .tf {
+    margin: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .tf__box {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    background: var(--viewer-bg);
+    box-shadow: var(--sunken);
+    padding: 18px 8px 6px 0; /* room for a mark's label on the top row */
+  }
+  .tf__labels {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 11px / 1 var(--font-mono);
+    text-align: right;
+  }
+  [data-trace='phosphor'] .tf__labels li {
+    color: var(--trace) !important;
+    opacity: 0.85;
+  }
+  .tf__labels li {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+  }
+  .tf__plot {
+    position: relative;
+    background-image:
+      linear-gradient(90deg, var(--grid-second) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+    background-size:
+      calc(100% / var(--secs)) 100%,
+      calc(100% / var(--secs) / 5) 100%;
+    outline-offset: 3px;
+  }
+  .tf__plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .tf__plot path {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: var(--trace-width);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  [data-trace='phosphor'] .tf__plot path {
+    filter: drop-shadow(0 0 1.5px var(--trace-glow));
+  }
+  .tf__marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tf__marks--answer {
+    display: none;
+  }
+  .tf.is-revealed .tf__marks--answer {
+    display: block;
+  }
+  .tf__mark {
+    position: absolute;
+    background: var(--trace-mark-soft);
+    border: 1px solid var(--trace-mark);
+    min-width: 3px;
+  }
+  .tf__mark-label {
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    transform: translateY(-100%);
+    padding: 1px 4px 2px;
+    background: var(--trace-mark);
+    color: var(--on-trace-mark);
+    font: 10px / 1.1 var(--font-mono);
+    white-space: nowrap;
+    z-index: 1;
+  }
+  .tf__under {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    padding-right: 8px;
+  }
+  .tf__axis,
+  .tf__notes {
+    grid-column: 2;
+    position: relative;
+    height: 15px;
+    font: 10px / 1 var(--font-mono);
+    color: var(--ink-2);
+  }
+  .tf__axis span,
+  .tf__notes span {
+    position: absolute;
+    top: 2px;
+    white-space: nowrap;
+  }
+  .tf__axis span {
+    transform: translateX(-50%);
+  }
+  .tf__axis span:first-child {
+    transform: none;
+  }
+  .tf__notes {
+    height: 17px;
+  }
+  .tf__notes span {
+    padding: 1px 4px 2px;
+    border-left: 2px solid var(--mark);
+    background: var(--field);
+    color: var(--ink);
+  }
+  .tf figcaption {
+    display: grid;
+    gap: 3px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .tf__meta {
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .tf__open {
+    font-size: 12px;
+    justify-self: start;
+  }
+  /* Exercises: a crosshair, the keyboard cursor and the learner's clicks. */
+  .tf--exercise .tf__plot {
+    cursor: crosshair;
+  }
+  .tf__cursor {
+    position: absolute;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--trace-event);
+    pointer-events: none;
+  }
+  .tf__hits {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+</style>

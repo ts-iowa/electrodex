@@ -1,9 +1,10 @@
 ---
-# Electrodex atlas page template.
+# Electrodex atlas page template: one Dex tutorial.
 # Copy to src/content/atlas/<dex-id>.md and replace everything in <angle brackets>.
+# See docs/authoring-guide.md, "Writing an atlas page", for every field.
 id: <dex-id, e.g. wicket-spikes>
 title: <Pattern name>
-summary: <One sentence: what it is and why it matters.>
+summary: "<One sentence: what it is and why it matters.>"
 significance: <normal | benign-variant | artifact | abnormal>
 stats:
   frequency: "<e.g. 6–11 Hz>"
@@ -12,14 +13,45 @@ stats:
   age: "<e.g. Adults, more often over 30>"
   prevalence: "<e.g. Uncommon>"
 confused_with: [<dex-id>, <dex-id>]
+
+objectives:
+  - <Recognise ... by its frequency, field and morphology>
+  - <Tell it apart from ...>
+
 examples:
-  - caption: <What the learner should notice>
+  - title: <Step heading>
+    caption: "<One or two sentences under the figure>"
     scenario: <routine-adult | awake-reactivity | sleep-n2-n3 | mu-rhythm | visual-scanning | photic-stimulation | hyperventilation>
     seed: <whole number>
-    montage: longitudinal-bipolar
     start: <seconds>
+    channels: [<channel>, <channel>]
+    marks: auto
+    notice:
+      - "**<Feature>:** <what to look at on this figure> [1]."
+
+identify:
+  - title: "Your turn: find the <pattern>"
+    prompt: "<What to click>"
+    scenario: <scenario>
+    seed: <whole number>
+    start: <seconds>
+    find: one
+    target:
+      spans:
+        - { start: <seconds>, end: <seconds>, label: "<label>", channels: [<channel>, <channel>] }
+    hint: "<Where to look>"
+    explanation: "<What it was and why> [1]."
+
+quiz:
+  - stem: "<Question>"
+    choices:
+      - { id: a, text: "<Right answer>", correct: true }
+      - { id: b, text: "<Distractor>", why_not: "<Why it is wrong>" }
+      - { id: c, text: "<Distractor>", why_not: "<Why it is wrong>" }
+    explanation: "<The teaching point> [1]."
+
 references:
-  - "<Full citation>"
+  - "<Authors. Title. Journal. Year;Volume:pages. doi:...>"
 author: <Your name, credentials>
 reviewer: ""
 reviewed: false
@@ -28,11 +60,11 @@ review_date: ""
 
 ## Definition
 
-<Standard definition, ACNS / IFCN wording where it exists.>
+<Standard definition, ACNS / IFCN wording where it exists [1].>
 
 ## Key features
 
-- **Frequency:** <...>
+- **Frequency:** <...> [1]
 - **Field:** <...>
 - **Morphology:** <...>
 - **State:** <...>

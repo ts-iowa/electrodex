@@ -199,9 +199,80 @@ const checkDexId = (fc, path, value, what) => {
 
 /* ------------------------------------------------------------------------------ atlas */
 
-const ATLAS_FIELDS = ['id', 'title', 'summary', 'significance', 'stats', 'confused_with', 'examples', 'references', 'author', 'reviewer', 'reviewed', 'review_date'];
+const ATLAS_FIELDS = ['id', 'title', 'summary', 'significance', 'stats', 'confused_with', 'objectives', 'examples', 'identify', 'quiz', 'references', 'author', 'reviewer', 'reviewed', 'review_date'];
 const STAT_FIELDS = ['frequency', 'location', 'state', 'age', 'prevalence'];
-const EXAMPLE_FIELDS = ['caption', 'scenario', 'seed', 'montage', 'start', 'timebase'];
+const FIGURE_FIELDS = ['scenario', 'seed', 'montage', 'start', 'seconds', 'channels', 'sensitivity', 'lff', 'hff', 'notes', 'mark_patterns'];
+const EXAMPLE_FIELDS = ['title', 'caption', ...FIGURE_FIELDS, 'marks', 'notice'];
+const IDENTIFY_FIELDS = ['title', 'prompt', ...FIGURE_FIELDS, 'target', 'find', 'hint', 'explanation'];
+const QUIZ_FIELDS = ['stem', 'tracing', 'choices', 'explanation'];
+const MARK_FIELDS = ['start', 'end', 'label', 'channels'];
+const CHANNEL_PARTS = new Set([...ELECTRODES, 'Lap', 'Photic', 'Cz']);
+
+/** Reference numbers cited as [1], [1, 3] or [2–4] in a piece of text. */
+function citations(text) {
+  const out = [];
+  for (const m of String(text ?? '').matchAll(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g)) {
+    for (const part of m[1].split(',')) {
+      const r = /^\s*(\d+)\s*(?:[–-]\s*(\d+))?\s*$/.exec(part);
+      if (!r) continue;
+      for (let k = Number(r[1]); k <= Number(r[2] ?? r[1]); k++) out.push(k);
+    }
+  }
+  return out;
+}
+
+function checkChannels(fc, list, path) {
+  if (list === undefined) return;
+  if (!Array.isArray(list) || list.length === 0) return fc.error(path, '“channels” must be a list of channel names, for example [Fp1-F3, F3-C3].');
+  list.forEach((ch, k) => {
+    const parts = String(ch).split('-');
+    if (parts.length < 1 || parts.length > 2 || !parts.every((x) => CHANNEL_PARTS.has(x))) {
+      fc.error([...path, k], `“${ch}” is not a channel name. Write channels as the montage labels them, like “Fp1-F7”, “O1-A1”, “C3-Lap” or “Photic”.`);
+    }
+  });
+}
+
+function checkMarks(fc, marks, path, what) {
+  (marks ?? []).forEach((r, i) => {
+    const p = [...path, i];
+    checkUnknownFields(fc, r, MARK_FIELDS, p, `${what} ${i + 1}`);
+    if (!(typeof r?.start === 'number' && typeof r?.end === 'number' && r.end > r.start)) fc.error(p, `${what} ${i + 1} needs numbers “start” and “end” in seconds, with end after start.`);
+    if (!isText(r?.label)) fc.error([...p, 'label'], `${what} ${i + 1} needs a short “label”.`);
+    checkChannels(fc, r?.channels, [...p, 'channels']);
+  });
+}
+
+/** A tutorial tracing figure: which recording, where, and how it is drawn. */
+function checkFigure(fc, f, path) {
+  if (!registry.scenarios.includes(f.scenario)) fc.error([...path, 'scenario'], `The recording “${f.scenario}” does not exist. Choose one of ${list(registry.scenarios)}.${suggest(f.scenario, registry.scenarios)}`);
+  if (!Number.isInteger(f.seed) || f.seed < 0) fc.error([...path, 'seed'], 'The seed must be a whole number of 0 or more (it picks which example the engine draws).');
+  if (f.montage !== undefined && !registry.montages.includes(f.montage)) fc.error([...path, 'montage'], `The montage “${f.montage}” does not exist. Choose one of ${list(registry.montages)}.${suggest(f.montage, registry.montages)}`);
+  if (!(typeof f.start === 'number' && f.start >= 0)) fc.error([...path, 'start'], 'Give the start time of the tracing in seconds, for example “start: 12”.');
+  if (f.seconds !== undefined && !(typeof f.seconds === 'number' && f.seconds >= 2 && f.seconds <= 20)) fc.error([...path, 'seconds'], '“seconds” (how much tracing to show) must be between 2 and 20.');
+  if (f.sensitivity !== undefined && !(typeof f.sensitivity === 'number' && f.sensitivity > 0 && f.sensitivity <= 100)) fc.error([...path, 'sensitivity'], 'The sensitivity is in µV/mm and must be a number such as 7, 10 or 15.');
+  for (const k of ['lff', 'hff']) if (f[k] !== undefined && !(typeof f[k] === 'number' && f[k] > 0)) fc.error([...path, k], `“${k}” is a filter setting in Hz and must be a positive number.`);
+  if (f.notes !== undefined && typeof f.notes !== 'boolean') fc.error([...path, 'notes'], '“notes” must be true or false (show the technologist’s notes under the tracing or not).');
+  checkChannels(fc, f.channels, [...path, 'channels']);
+  (f.mark_patterns ?? []).forEach((id, k) => checkDexId(fc, [...path, 'mark_patterns', k], id, 'The pattern to mark'));
+}
+
+function checkChoices(fc, choices, path, what) {
+  if (!Array.isArray(choices) || choices.length < 2 || choices.length > 5) fc.error(path, `${what} needs 2 to 5 answer choices; it has ${Array.isArray(choices) ? choices.length : 0}.`);
+  const seen = new Set();
+  let correct = 0;
+  (choices ?? []).forEach((c, i) => {
+    const p = [...path, i];
+    checkUnknownFields(fc, c, ['id', 'text', 'correct', 'why_not'], p, `choice ${i + 1}`);
+    if (!/^[a-e]$/.test(String(c?.id ?? ''))) fc.error([...p, 'id'], `Choice ${i + 1} needs an id from a to e.`);
+    else if (seen.has(c.id)) fc.error([...p, 'id'], `Two choices use the id “${c.id}”.`);
+    seen.add(c?.id);
+    requireText(fc, c, 'text', `The text of choice ${i + 1}`, p);
+    if (c?.correct === true) correct++;
+    else if (c?.correct !== undefined && c?.correct !== false) fc.error([...p, 'correct'], `“correct” must be true or false (without quotes) in choice ${i + 1}.`);
+    if (c?.correct !== true && !isText(c?.why_not)) fc.error([...p, 'why_not'], `Choice ${c?.id ?? i + 1} (“${c?.text ?? ''}”) is a wrong answer, so it needs a “why_not:” note explaining why.`);
+  });
+  if (Array.isArray(choices) && choices.length && correct !== 1) fc.error(path, `Exactly one choice must have “correct: true”; ${what.toLowerCase()} has ${correct}.`);
+}
 
 function checkExampleTracing(fc, ex, path) {
   if (!registry.scenarios.includes(ex.scenario)) fc.error([...path, 'scenario'], `The recording “${ex.scenario}” does not exist. Choose one of ${list(registry.scenarios)}.${suggest(ex.scenario, registry.scenarios)}`);
@@ -247,20 +318,85 @@ for (const name of existsSync(atlasDir) ? readdirSync(atlasDir) : []) {
     }
   }
   (data.confused_with ?? []).forEach((id, i) => checkDexId(fc, ['confused_with', i], id, 'The “confused with” entry'));
-  if (data.examples !== undefined && !Array.isArray(data.examples)) fc.error(['examples'], '“examples” must be a list (each item starting with “- ”).');
-  (data.examples ?? []).forEach((ex, i) => {
-    checkUnknownFields(fc, ex, EXAMPLE_FIELDS, ['examples', i], `example ${i + 1}`);
-    requireText(fc, ex, 'caption', `The caption of example ${i + 1}`, ['examples', i]);
-    checkExampleTracing(fc, ex, ['examples', i]);
+  for (const k of ['objectives', 'examples', 'identify', 'quiz']) {
+    if (data[k] !== undefined && !Array.isArray(data[k])) fc.error([k], `“${k}” must be a list (each item starting with “- ”).`);
+  }
+  (data.objectives ?? []).forEach((o, i) => !isText(o) && fc.error(['objectives', i], `Objective ${i + 1} is empty.`));
+
+  // See it: labelled examples.
+  const examples = Array.isArray(data.examples) ? data.examples : [];
+  if (examples.length === 0) fc.warn(['examples'], 'The tutorial has no labelled examples. Add at least one under “examples:” so learners see the pattern marked on a tracing.');
+  examples.forEach((ex, i) => {
+    const p = ['examples', i];
+    checkUnknownFields(fc, ex, EXAMPLE_FIELDS, p, `example ${i + 1}`);
+    requireText(fc, ex, 'title', `The title of example ${i + 1}`, p);
+    requireText(fc, ex, 'caption', `The caption of example ${i + 1}`, p);
+    checkFigure(fc, ex, p);
+    if (ex.marks !== undefined && ex.marks !== 'auto') {
+      if (!Array.isArray(ex.marks)) fc.error([...p, 'marks'], '“marks” must be “auto” (the engine marks the pattern itself) or a list of marks with start, end and label.');
+      else checkMarks(fc, ex.marks, [...p, 'marks'], 'Mark');
+    }
+    if (ex.notice !== undefined && !Array.isArray(ex.notice)) fc.error([...p, 'notice'], '“notice” must be a list of points (each starting with “- ”).');
   });
+
+  // Find it: exercises.
+  const identify = Array.isArray(data.identify) ? data.identify : [];
+  if (identify.length === 0) fc.warn(['identify'], 'The tutorial has no “identify:” exercise, so learners never find the pattern on a tracing themselves.');
+  identify.forEach((x, i) => {
+    const p = ['identify', i];
+    checkUnknownFields(fc, x, IDENTIFY_FIELDS, p, `exercise ${i + 1}`);
+    requireText(fc, x, 'prompt', `The prompt of exercise ${i + 1}`, p);
+    requireText(fc, x, 'explanation', `The explanation of exercise ${i + 1}`, p);
+    checkFigure(fc, x, p);
+    if (x.find !== undefined && !['one', 'all'].includes(x.find)) fc.error([...p, 'find'], '“find” must be “one” (find any one) or “all” (find every one on the page).');
+    if (x.target !== undefined) {
+      checkUnknownFields(fc, x.target, ['pattern', 'spans'], [...p, 'target'], 'the target');
+      if (x.target.pattern !== undefined) checkDexId(fc, [...p, 'target', 'pattern'], x.target.pattern, 'The target pattern');
+      if (x.target.spans !== undefined) checkMarks(fc, x.target.spans, [...p, 'target', 'spans'], 'Target span');
+    }
+  });
+
+  // Check: the quiz.
+  const quiz = Array.isArray(data.quiz) ? data.quiz : [];
+  if (quiz.length < 1 || quiz.length > 5) fc.error(['quiz'], `A tutorial needs a quiz of 1 to 5 questions under “quiz:”; this one has ${quiz.length}.`);
+  quiz.forEach((q, i) => {
+    const p = ['quiz', i];
+    checkUnknownFields(fc, q, QUIZ_FIELDS, p, `quiz question ${i + 1}`);
+    requireText(fc, q, 'stem', `The question of quiz item ${i + 1}`, p);
+    requireText(fc, q, 'explanation', `The explanation of quiz item ${i + 1}`, p);
+    checkChoices(fc, q.choices, [...p, 'choices'], `Quiz question ${i + 1}`);
+    if (q.tracing !== undefined) {
+      checkUnknownFields(fc, q.tracing, [...FIGURE_FIELDS, 'marks'], [...p, 'tracing'], 'the tracing');
+      checkFigure(fc, q.tracing, [...p, 'tracing']);
+      checkMarks(fc, q.tracing.marks, [...p, 'tracing', 'marks'], 'Mark');
+    }
+  });
+
   checkReferences(fc, data);
   checkReview(fc, data);
   const body = m[2];
+  const headerLines = m[1].split('\n').length + 2;
   for (const h of ['Definition', 'Key features', 'Clinical significance', "Don't confuse with", 'Pearls & pitfalls']) {
     if (!new RegExp(`^##\\s+${h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'mi').test(body)) {
-      report('warning', file, 1 + m[1].split('\n').length + 2, `The page has no “## ${h}” section. Every atlas page uses the same headings so learners know where to look.`);
+      report('warning', file, headerLines, `The page has no “## ${h}” section. Every tutorial uses the same headings so learners know where to look.`);
     }
   }
+
+  // Citations: every [n] must point at a reference, and every reference should be cited.
+  const refCount = Array.isArray(data.references) ? data.references.length : 0;
+  const cited = new Set();
+  body.split('\n').forEach((line, k) => {
+    for (const n of citations(line)) {
+      cited.add(n);
+      if (n < 1 || n > refCount) report('error', file, headerLines + k, `The citation [${n}] points at reference ${n}, but the page lists only ${refCount}. Number citations from 1 in the order of the “references:” list.`);
+    }
+  });
+  const inHeader = JSON.stringify([data.objectives, data.examples, data.identify, data.quiz]);
+  for (const n of citations(inHeader)) {
+    cited.add(n);
+    if (n < 1 || n > refCount) fc.error(['references'], `A citation [${n}] in the examples, exercises or quiz points at reference ${n}, but the page lists only ${refCount}.`);
+  }
+  for (let n = 1; n <= refCount; n++) if (!cited.has(n)) fc.warn(['references', n - 1], `Reference ${n} is never cited. Cite it in the text as [${n}], or remove it.`);
 }
 
 /* ------------------------------------------------------------------------------ questions */

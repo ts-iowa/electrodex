@@ -1,31 +1,93 @@
 ---
-# DRAFT: AI-assisted draft for Phase 1. Not reviewed by a physician.
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
 id: beta-activity
 title: Beta activity
-summary: Low-voltage activity faster than 13 Hz over the front of the head, present in nearly every normal adult and more prominent in drowsiness.
+summary: Low-voltage activity faster than 13 Hz, most visible over the front of the head, that rides on the background of every normal adult EEG.
 significance: normal
 stats:
-  frequency: "Over 13 Hz, usually 18–25 Hz"
-  location: "Frontal and central, often widespread; usually symmetric"
-  state: [awake, drowsy, N2]
-  age: "All ages; often more prominent in older adults"
-  prevalence: "Seen in nearly all adults; usually under 20 µV"
-confused_with: [breach-rhythm, mu-rhythm]
+  frequency: "Above 13 Hz, mostly 18–25 Hz"
+  location: "Frontal and central, sometimes widespread; symmetric"
+  state: [awake, drowsy, N1, N2]
+  age: "All ages; more prominent in drowsiness and with sedative drugs"
+  prevalence: "Present in almost every adult EEG"
+confused_with: [mu-rhythm, breach-rhythm]
+objectives:
+  - Recognise beta by frequency and voltage, and know where it is best seen
+  - Know when beta is excessive and the commonest cause
+  - Understand why the high-frequency filter matters for seeing beta
+  - Interpret a beta asymmetry correctly
+
 examples:
-  - caption: Awake, eyes closed. The beta is low in voltage; lower the sensitivity to 3 µV/mm to see it in the frontal and central channels
-    scenario: routine-adult
-    seed: 1201
-    montage: longitudinal-bipolar
-    start: 0
-  - caption: Drowsiness. The beta is a little more prominent as the PDR drops out
-    scenario: routine-adult
-    seed: 1201
-    montage: longitudinal-bipolar
-    start: 100
+  - title: Beta with the eyes open
+    caption: "The eyes open at 15 s. Once the posterior alpha attenuates, the low-voltage fast activity that remains is beta. HFF 70 Hz, so the fast activity is not filtered out."
+    scenario: awake-reactivity
+    seed: 2101
+    start: 13
+    hff: 70
+    channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    marks:
+      - { start: 15.6, end: 20.6, label: "Beta: low-voltage, > 13 Hz", channels: [Fp1-F3, F3-C3, Fp2-F4, F4-C4] }
+    notice:
+      - "**Frequency:** the small, fast waves in Fp1-F3 and F3-C3 run at about 20 per second, well above the alpha band [1]."
+      - "**Voltage:** a few microvolts to about 10 µV here; normal beta is usually under 20 µV [3, 4]."
+      - "**Field:** with the PDR gone, the fast activity is easiest to see in the frontal and central channels [2]."
+  - title: The same page with HFF 15 Hz
+    caption: "The first example with the high-frequency filter at 15 Hz. Compare the frontal channels."
+    scenario: awake-reactivity
+    seed: 2101
+    start: 13
+    hff: 15
+    channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    marks:
+      - { start: 15.6, end: 20.6, label: "Beta filtered away", channels: [Fp1-F3, F3-C3, Fp2-F4, F4-C4] }
+    notice:
+      - "A 15 Hz HFF removes most of the beta: the frontal channels now look smooth and quiet."
+      - "Low HFF settings can hide excessive beta and, worse, can make muscle artifact look like smooth beta or even like spikes. Read routinely at HFF 70 Hz and lower it only on purpose [4]."
+
+identify:
+  - title: "Your turn: where is the beta easiest to see?"
+    prompt: "Click a frontal or central channel at a moment when beta is the main activity (not alpha)."
+    scenario: awake-reactivity
+    seed: 2101
+    start: 35
+    hff: 70
+    channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    target:
+      spans:
+        - { start: 39.4, end: 45, label: "Eyes open: frontal beta", channels: [Fp1-F3, F3-C3, Fp2-F4, F4-C4] }
+    hint: "Beta is easiest to see when the alpha is out of the way. Find where the posterior rhythm attenuates, then look at the front of the head."
+    explanation: >-
+      From about 39 s the eyes are open: the posterior alpha attenuates and the low-voltage fast
+      activity in Fp1-F3, F3-C3, Fp2-F4 and F4-C4 is beta. Beta is typically frontal and central in
+      adults, and easiest to judge when alpha is not superimposed [2, 3].
+
+quiz:
+  - stem: "A patient on a benzodiazepine has diffuse 20–25 Hz activity of 40 µV, frontally predominant. How is this best described?"
+    choices:
+      - { id: a, text: "Excessive beta activity, most often a medication effect", correct: true }
+      - { id: b, text: "Normal beta", why_not: "Normal beta is usually under 20 µV; persistent beta over about 25 µV is excessive." }
+      - { id: c, text: "Generalized paroxysmal fast activity", why_not: "That is a burst of fast activity that starts and stops abruptly, often with other epileptiform features, not continuous drug beta." }
+      - { id: d, text: "Muscle artifact", why_not: "Muscle is sharper, faster and irregular, and stops when the face relaxes; drug beta is rhythmic and sinusoidal." }
+    explanation: "Benzodiazepines and barbiturates are the classic causes of excessive beta, which is diffuse, often frontally predominant and of higher voltage than normal [2, 4]."
+  - stem: "Beta activity is clearly lower over the left hemisphere throughout the recording. What does this suggest?"
+    choices:
+      - { id: a, text: "Normal asymmetry", why_not: "Beta is normally fairly symmetric; a persistent, clear asymmetry is significant." }
+      - { id: b, text: "Dysfunction or an extra-cerebral collection (for example a subdural) on the left", correct: true }
+      - { id: c, text: "A skull defect on the left", why_not: "A skull defect makes beta larger on its side, not smaller." }
+      - { id: d, text: "A medication effect", why_not: "Drug beta is diffuse and symmetric." }
+    explanation: "Beta is usually symmetric. A persistent reduction on one side points to cortical dysfunction or to fluid or tissue between cortex and scalp on that side; a persistent increase on one side suggests a skull defect (breach) [2, 4]."
+  - stem: "Why should an EEG normally be read with the high-frequency filter at 70 Hz rather than 15 Hz?"
+    choices:
+      - { id: a, text: "A low HFF removes beta and can make muscle artifact look like cerebral activity", correct: true }
+      - { id: b, text: "A low HFF removes slow waves", why_not: "Slow waves are affected by the low-frequency filter (LFF), not the HFF." }
+      - { id: c, text: "A 70 Hz HFF removes 60 Hz mains interference", why_not: "That is the job of the notch filter; a 70 Hz HFF does not remove 60 Hz." }
+    explanation: "A 15 Hz HFF filters out most beta, so excessive or asymmetric beta can be missed, and it smooths fast muscle potentials into waves that can look like beta or spikes [4]."
+
 references:
-  - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. PMID: 30214992."
-  - "Kozelka JW, Pedley TA. Beta and mu rhythms. J Clin Neurophysiol. 1990;7(2):191-207. PMID: 2187020."
+  - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
+  - "Kozelka JW, Pedley TA. Beta and mu rhythms. J Clin Neurophysiol. 1990;7(2):191-207. doi:10.1097/00004691-199004000-00004. PMID: 2187020."
   - "Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields. 7th ed. Oxford University Press; 2017."
+  - "Tatum WO, ed. Handbook of EEG Interpretation. 3rd ed. Springer Publishing; 2021."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false
@@ -34,40 +96,51 @@ review_date: ""
 
 ## Definition
 
-Beta activity is any EEG rhythm faster than 13 Hz. In the normal adult it is a low-voltage
-(usually under 20 µV), fairly symmetric activity over the frontal and central regions, recorded
-alongside the posterior dominant rhythm.
+Beta activity is any EEG activity faster than 13 Hz [1]. In adults most of it is 18–25 Hz, of low
+voltage, and over the front and middle of the head. It is present in almost every normal EEG,
+riding on top of the alpha and slower activity, and becomes more prominent in drowsiness and light
+sleep [2, 3].
 
 ## Key features
 
-- **Frequency:** most often 18–25 Hz; 14–16 Hz and 35–40 Hz bands are seen less often.
-- **Field:** frontal and central (the "frontal beta" of the normal adult); sometimes widespread.
-  A posterior beta is a fast variant of the alpha rhythm and reacts like it.
-- **Amplitude:** low; persistently over 25 µV is excessive.
-- **Symmetry:** within about 35 % between the hemispheres.
-- **State:** a little more prominent in drowsiness and light sleep, less in deep sleep.
+- **Frequency:** > 13 Hz; most often 18–25 Hz, sometimes slower (14–16 Hz) or faster (up to
+  about 40 Hz) [2].
+- **Voltage:** usually below 20 µV. Persistent beta above about 25 µV is called excessive [3, 4].
+- **Field:** frontal and central in most adults; sometimes widespread, and in some people a
+  posterior beta accompanies the PDR [2].
+- **Symmetry:** normally symmetric. A clear and persistent asymmetry is significant [2, 4].
+- **State:** enhanced in drowsiness and N1/N2 sleep, less in N3 [3].
+- **Reactivity:** the central (rolandic) beta, like mu, can block with movement of the opposite
+  limb [2].
 
 ## Clinical significance
 
-Normal frontocentral beta needs no comment in a report. **Excess beta** (higher voltage, more
-widespread) is most often a medication effect, above all benzodiazepines and barbiturates, and
-is not a sign of brain disease on its own. **Asymmetric beta** is more useful: beta that is
-persistently lower on one side suggests cortical injury or an overlying collection on that side;
-beta that is higher on one side suggests a skull defect (see *Breach rhythm*).
+- **Excessive beta** is most often a drug effect: benzodiazepines and barbiturates especially, and
+  other sedatives. It is diffuse, often frontally predominant, and rhythmic [2, 4].
+- **Asymmetry:** beta that is persistently *lower* on one side suggests cortical dysfunction or a
+  collection (subdural, scalp oedema) between cortex and electrodes on that side; beta that is
+  *higher* on one side suggests a skull defect (breach rhythm) [2, 4].
+- **Absent beta** is not an abnormality on its own.
+
+## Seeing beta well
+
+Beta is small and fast, so it depends on the display:
+
+1. Read with HFF 70 Hz. A 15 Hz HFF removes most of it [4].
+2. Look where alpha is not in the way: frontal channels, and the eyes-open pages.
+3. Compare the two sides in the same chain (F3-C3 against F4-C4).
+4. Do not mistake muscle (sharper, faster, irregular, often temporal or frontal) for beta.
 
 ## Don't confuse with
 
-- **Muscle (EMG) artifact:** faster, spiky and irregular, with no steady frequency, and
-  greatest over the temporalis and frontalis; it stops when the jaw or forehead relaxes.
-- **Breach rhythm:** a focal increase in beta and mu-like activity over a skull defect,
-  usually sharper and higher in voltage than the rest of the background.
-- **Mu rhythm:** central, in the alpha band, and blocked by movement. Mu often has a beta
-  component at twice its frequency.
+- **Muscle artifact:** spiky, very fast, irregular and stops when the face or jaw relaxes; beta is
+  sinusoidal and rhythmic.
+- **Mu rhythm:** arch-shaped central rhythm at 7–11 Hz; its beta harmonic can sit beside it [2].
+- **Breach rhythm:** enhanced, sharper beta and mu over a skull defect [4].
 
 ## Pearls & pitfalls
 
-> Beta is the quiet rhythm: look for it at a lower sensitivity, and compare the two sides.
+> More beta than you expect? Check the medication list before calling anything else.
 
-- Asymmetry of beta is easy to miss at routine sensitivity. Lowering the sensitivity, or using
-  a referential montage, helps.
-- Excess beta in a patient on benzodiazepines is a drug effect, not an abnormal finding to work up.
+- A low HFF hides beta asymmetries and can turn muscle into "beta" or "spikes" [4].
+- Beta is enhanced in drowsiness; compare like with like when judging asymmetry or excess.

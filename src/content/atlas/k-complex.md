@@ -1,0 +1,151 @@
+---
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+id: k-complex
+title: K-complex
+summary: A large, biphasic wave of N2 sleep, a sharp negative wave followed by a slower positive one lasting at least 0.5 s, usually frontocentral and often followed by a spindle.
+significance: normal
+stats:
+  frequency: "Single events, spontaneous or evoked by stimuli"
+  location: "Frontal and central (Fz, Cz, F3/F4), bilaterally symmetric"
+  state: [N2]
+  age: "All ages; smaller and less frequent in the elderly"
+  prevalence: "In every normal N2"
+confused_with: [vertex-wave, sleep-spindle]
+objectives:
+  - Recognise the K-complex by its two phases, duration and field
+  - Know the AASM definition and its role in scoring N2
+  - Know what K-complexes do (a response to stimuli that protects sleep)
+  - Separate K-complexes from vertex waves and from frontal epileptiform discharges
+
+examples:
+  - title: A K-complex at the start of N2
+    caption: "Early N2. 10 µV/mm. The marks are the engine's ground truth."
+    scenario: sleep-n2-n3
+    seed: 5102
+    start: 47
+    sensitivity: 10
+    channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    mark_patterns: [k-complex, vertex-wave]
+    marks: auto
+    notice:
+      - "**Two phases:** a sharp negative wave immediately followed by a slower, broader positive wave, more than half a second in all [3, 4]."
+      - "**Size:** it stands clearly out of the background, larger than the vertex wave just before it [4]."
+      - "**Field:** broad and frontocentral, symmetric [1, 4]. In the double banana a broad field shows best where the voltage changes most between neighbouring electrodes, so here the K-complex is clearest in Cz-Pz, C3-P3 and C4-P4, at the back edge of the field; the frontal channels, whose electrodes all sit inside the field, show it less."
+  - title: K-complex followed by a spindle
+    caption: "Later in N2. 10 µV/mm."
+    scenario: sleep-n2-n3
+    seed: 5102
+    start: 99
+    sensitivity: 10
+    channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    mark_patterns: [k-complex, sleep-spindle]
+    marks: auto
+    notice:
+      - "A spindle follows the K-complex on its positive phase: the two belong together, and either one marks N2 [1, 4]."
+      - "A K-complex with a spindle is sometimes called a *K-spindle complex*."
+
+identify:
+  - title: "Your turn: find the K-complex"
+    prompt: "Click the K-complex on this N2 page."
+    scenario: sleep-n2-n3
+    seed: 5101
+    start: 92
+    sensitivity: 10
+    channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4, P4-O2]
+    hint: "Vertex waves are on this page too. The K-complex is longer (at least half a second) and has a slow positive phase after the sharp negative one."
+    explanation: >-
+      The K-complex is the large biphasic wave in the frontal and central channels: a sharp negative
+      wave and a slower positive one, lasting more than 0.5 s [4]. The briefer, sharper transients
+      either side of it are vertex waves [3].
+
+quiz:
+  - stem: "Which features define a K-complex in the AASM manual?"
+    choices:
+      - { id: a, text: "A well-delineated negative sharp wave immediately followed by a positive component, standing out from the background, lasting ≥ 0.5 s, usually maximal frontally", correct: true }
+      - { id: b, text: "A sharp negative wave under 0.2 s, maximal at Cz", why_not: "That is closer to a vertex wave." }
+      - { id: c, text: "A train of 11–16 Hz waves", why_not: "That is a spindle." }
+      - { id: d, text: "Rhythmic 2 Hz delta over the frontal regions", why_not: "Rhythmic delta is not a K-complex." }
+    explanation: "This is the AASM definition [4]. Duration (≥ 0.5 s) and the slow positive component separate it from the vertex wave."
+  - stem: "A sudden noise during N2 is followed within a second by a large frontocentral biphasic wave. What is it?"
+    choices:
+      - { id: a, text: "An evoked K-complex", correct: true }
+      - { id: b, text: "A frontal sharp-and-slow-wave discharge", why_not: "A biphasic, symmetric frontocentral wave after a stimulus in N2 is an evoked K-complex; epileptiform discharges do not have this relation to stimuli." }
+      - { id: c, text: "An arousal", why_not: "An arousal is an abrupt shift to faster frequencies (alpha, theta, beta), though a K-complex can come with one." }
+    explanation: "K-complexes occur spontaneously and in response to sensory stimuli, especially sounds. They are thought to protect sleep by damping the response to the stimulus, though some come with a brief arousal [2, 3]."
+  - stem: "On this page, which transient is the K-complex?"
+    tracing:
+      scenario: sleep-n2-n3
+      seed: 5102
+      start: 50
+      seconds: 4
+      sensitivity: 10
+      channels: [Fp1-F3, F3-C3, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4]
+    choices:
+      - { id: a, text: "The brief sharp wave near the start of the page", why_not: "That brief sharp wave, maximal at Cz, is a vertex wave." }
+      - { id: b, text: "The large, longer biphasic wave about 1 s into the page", correct: true }
+      - { id: c, text: "There is no K-complex", why_not: "Look for a wave of more than 0.5 s with a slow positive phase." }
+    explanation: "The vertex wave comes first; the K-complex follows: larger, longer (more than 0.5 s), with a sharp negative and a slow positive phase, frontocentral [3, 4]."
+
+references:
+  - "Silber MH, Ancoli-Israel S, Bonnet MH, et al. The visual scoring of sleep in adults. J Clin Sleep Med. 2007;3(2):121-131. PMID: 17557422."
+  - "Colrain IM. The K-complex: a 7-decade history. Sleep. 2005;28(2):255-273. doi:10.1093/sleep/28.2.255. PMID: 16171251."
+  - "Halász P. K-complex, a reactive EEG graphoelement of NREM sleep: an old chap in a new garment. Sleep Med Rev. 2005;9(5):391-412. doi:10.1016/j.smrv.2005.04.003. PMID: 16122950."
+  - "Berry RB, Quan SF, Abreu AR, et al. The AASM Manual for the Scoring of Sleep and Associated Events: Rules, Terminology and Technical Specifications. Version 2.6. American Academy of Sleep Medicine; 2020."
+  - "Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields. 7th ed. Oxford University Press; 2017."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""
+---
+
+## Definition
+
+The K-complex is a well-delineated negative sharp wave immediately followed by a positive
+component, standing out from the background, with a total duration of at least 0.5 s, usually
+maximal over the frontal regions [4]. With the sleep spindle it defines N2 [1, 4]. It was first
+described by Loomis and colleagues in the 1930s [2].
+
+## Key features
+
+- **Shape:** biphasic: a sharp, surface-negative wave, then a slower and broader positive wave;
+  often followed by a spindle [4].
+- **Duration:** ≥ 0.5 s [4].
+- **Amplitude:** large, often over 75–100 µV, standing clearly out of the N2 background [5].
+- **Field:** frontal and central (Fz, Cz, F3/F4), bilaterally symmetric and synchronous [1, 2].
+- **Occurrence:** spontaneous, or evoked within about a second by a sound or other stimulus [2, 3].
+- **State:** N2 (the first K-complex not linked to an arousal can mark the start of N2) [4].
+
+## What K-complexes do
+
+The K-complex is a reactive graphoelement of NREM sleep: a large, synchronised cortical response,
+during which neurons are briefly silent (the "down state" of the slow oscillation) [2, 3].
+Halász described it as having a double role: it protects sleep against the arousing effect of a
+stimulus, but it is also linked to micro-arousals and to the cyclic alternating pattern of
+sleep [3].
+
+## Clinical significance
+
+Normal K-complexes mark N2. Their importance:
+
+- **Scoring:** they are one of the two defining features of N2 [4].
+- **Over-reading:** their sharp negative component, especially frontally, can be mistaken for an
+  epileptiform discharge.
+- **Asymmetry:** persistent asymmetry suggests dysfunction on the side where they are smaller
+  [5].
+- **In epilepsy:** K-complexes can trigger generalized discharges in idiopathic generalized
+  epilepsies [3].
+
+## Don't confuse with
+
+- **Vertex wave:** shorter (under 0.5 s), sharper, centred at Cz, monophasic [4].
+- **Frontal sharp waves or spikes:** not tied to stimuli, often lateralised, and not part of the
+  N2 architecture.
+- **Slow-wave sleep delta:** continuous polymorphic delta of N3 rather than single biphasic events.
+
+## Pearls & pitfalls
+
+> Biphasic, longer than half a second, frontocentral and symmetric: a K-complex.
+
+- Use a sensitivity of 10 µV/mm or more: at 7 µV/mm K-complexes crash into the neighbouring
+  channels.
+- A K-complex followed by alpha is a sign of a brief arousal [4].

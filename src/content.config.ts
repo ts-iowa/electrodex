@@ -15,13 +15,47 @@ const reviewFields = {
   references: z.array(z.string()),
 };
 
-const example = z.object({
-  caption: z.string(),
+/** A stretch of engine output drawn in a tutorial: a few channels for a few seconds. */
+const figure = {
   scenario: z.string(),
   seed: z.number().int(),
   montage: z.string().optional(),
-  start: z.number().optional(),
-  timebase: z.number().optional(),
+  start: z.number(),
+  seconds: z.number().optional(),
+  channels: z.array(z.string()).optional(),
+  sensitivity: z.number().optional(),
+  lff: z.number().optional(),
+  hff: z.number().optional(),
+  notes: z.boolean().optional(),
+  mark_patterns: z.array(z.string()).optional(),
+};
+const mark = z.object({ start: z.number(), end: z.number(), label: z.string(), channels: z.array(z.string()).optional() });
+
+/** A labelled example: the marks are shown, with what to notice. */
+const tutorialExample = z.object({
+  title: z.string(),
+  caption: z.string(),
+  ...figure,
+  marks: z.union([z.literal('auto'), z.array(mark)]).default('auto'),
+  notice: z.array(z.string()).default([]),
+});
+
+/** "Your turn": find the pattern on the tracing by clicking it. */
+const identify = z.object({
+  title: z.string().optional(),
+  prompt: z.string(),
+  ...figure,
+  target: z.object({ pattern: z.string().optional(), spans: z.array(mark).optional() }).optional(),
+  find: z.enum(['one', 'all']).default('one'),
+  hint: z.string().optional(),
+  explanation: z.string(),
+});
+
+const quizItem = z.object({
+  stem: z.string(),
+  tracing: z.object({ ...figure, marks: z.array(mark).optional() }).optional(),
+  choices: z.array(z.object({ id: z.string(), text: z.string(), correct: z.boolean().optional(), why_not: z.string().optional() })),
+  explanation: z.string(),
 });
 
 const atlas = defineCollection({
@@ -39,7 +73,10 @@ const atlas = defineCollection({
       prevalence: z.string(),
     }),
     confused_with: z.array(z.string()).default([]),
-    examples: z.array(example).default([]),
+    objectives: z.array(z.string()).default([]),
+    examples: z.array(tutorialExample).default([]),
+    identify: z.array(identify).default([]),
+    quiz: z.array(quizItem).default([]),
     ...reviewFields,
   }),
 });
