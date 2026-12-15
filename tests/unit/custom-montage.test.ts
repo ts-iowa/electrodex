@@ -16,17 +16,20 @@ import { exportText, mergeMontages, parseMontageFile, readCustomMontages } from 
 const rec = synthesize('awake-reactivity', 7, { duration: 4 });
 const FILTERS = { lff: 1, hff: 70, notch: 0 };
 
-describe('the left-over-right bipolar montage', () => {
+describe('the by-side longitudinal bipolar montage', () => {
   const m = getMontage('longitudinal-paired');
   const chs = montageChannels(m).filter((c) => !c.aux);
 
-  it('pairs each left parasagittal channel with its right homologue, then the midline, then the temporal chains', () => {
+  it('runs left temporal, right temporal, midline, left parasagittal, right parasagittal, then EKG, as whole chains', () => {
     expect(chs.map((c) => c.label)).toEqual([
-      'Fp1-F3', 'Fp2-F4', 'F3-C3', 'F4-C4', 'C3-P3', 'C4-P4', 'P3-O1', 'P4-O2',
+      'Fp1-F7', 'F7-T7', 'T7-P7', 'P7-O1',
+      'Fp2-F8', 'F8-T8', 'T8-P8', 'P8-O2',
       'Fz-Cz', 'Cz-Pz',
-      'Fp1-F7', 'Fp2-F8', 'F7-T7', 'F8-T8', 'T7-P7', 'T8-P8', 'P7-O1', 'P8-O2',
+      'Fp1-F3', 'F3-C3', 'C3-P3', 'P3-O1',
+      'Fp2-F4', 'F4-C4', 'C4-P4', 'P4-O2',
     ]);
-    expect(m.groups.map((g) => g.length)).toEqual([8, 2, 8, 2]);
+    expect(m.groups.map((g) => g.length)).toEqual([4, 4, 2, 4, 4, 2]);
+    expect(montageChannels(m).find((c) => c.label === 'EKG')!.color).toBe('black');
   });
 
   it('draws the left blue, the right red and the midline black', () => {
@@ -95,7 +98,8 @@ describe('custom montages', () => {
       const copy = buildMontage(toCustom(m, 'custom-x', 'Copy'));
       // Weights per electrode (a reference may list input 1 again, as the average does).
       const weights = (t: Array<[string, number]>) => { const w = new Map<string, number>(); for (const [e, x] of t) w.set(e, (w.get(e) ?? 0) + x); return [...w].map(([e, x]) => `${e}:${x.toFixed(4)}`).sort().join(','); };
-      const strip = (x: typeof m) => montageChannels(x).map((c) => [c.label, c.color, weights(c.terms)]);
+      // The EKG and Photic lines are not editable, so only the scalp channels keep their colours.
+      const strip = (x: typeof m) => montageChannels(x).map((c) => [c.label, c.aux ? undefined : c.color, weights(c.terms)]);
       expect(strip(copy), id).toEqual(strip(m));
       expect(copy.groups.length).toBe(m.groups.length);
     }

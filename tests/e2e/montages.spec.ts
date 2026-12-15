@@ -9,14 +9,15 @@ const labelColor = (page: Page, label: string) =>
   page.locator('.chlabel', { hasText: new RegExp(`^${label}$`) }).evaluate((el) => getComputedStyle(el).color);
 
 test.describe('Montages', () => {
-  test('the left-over-right montage pairs homologous channels and colours them by side', async ({ page }) => {
+  test('the by-side montage runs whole chains and colours them by side', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
-    await page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /left over right/ }).click();
-    await expect(page.locator('.chlabel').first()).toHaveText('Fp1-F3');
-    expect((await labels(page)).slice(0, 12)).toEqual(['Fp1-F3', 'Fp2-F4', 'F3-C3', 'F4-C4', 'C3-P3', 'C4-P4', 'P3-O1', 'P4-O2', 'Fz-Cz', 'Cz-Pz', 'Fp1-F7', 'Fp2-F8']);
+    await page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /by side/ }).click();
+    // The double banana also starts with Fp1-F7, so wait for the whole order.
+    await expect.poll(async () => (await labels(page)).slice(0, 12)).toEqual(['Fp1-F7', 'F7-T7', 'T7-P7', 'P7-O1', 'Fp2-F8', 'F8-T8', 'T8-P8', 'P8-O2', 'Fz-Cz', 'Cz-Pz', 'Fp1-F3', 'F3-C3']);
     expect(await labelColor(page, 'Fp1-F3')).toBe('rgb(21, 70, 200)');
     expect(await labelColor(page, 'Fp2-F4')).toBe('rgb(200, 22, 29)');
     expect(await labelColor(page, 'Fz-Cz')).toBe('rgb(0, 0, 0)');
+    expect(await labelColor(page, 'EKG')).toBe('rgb(0, 0, 0)');
     await expect(page).toHaveURL(/montage=longitudinal-paired/);
   });
 

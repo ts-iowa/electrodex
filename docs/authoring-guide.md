@@ -286,8 +286,9 @@ waves), `photic-stimulation` (10 s flash trains from 1 to 30 Hz, with a Photic c
 start, photic rate, hand movements) run along the bottom of the tracing. Normal-variant
 recordings arrive later in Phase 1.
 
-Montage ids: `longitudinal-bipolar`, `longitudinal-paired` (the double banana with each left channel
-above its right homologue: left blue, right red, midline black), `transverse-bipolar`,
+Montage ids: `longitudinal-bipolar`, `longitudinal-paired` (the double banana as whole chains by side:
+left temporal, right temporal, midline, left parasagittal, right parasagittal, then EKG; left blue,
+right red, midline and EKG black), `transverse-bipolar`,
 `referential-ear`, `referential-cz`, `average`, `laplacian`. Custom montages live only in the
 browser that made them, so a figure cannot use one.
 

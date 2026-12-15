@@ -77,7 +77,7 @@ test.describe('Reading Station smoke test', () => {
     await expect(montageMenu.getByRole('menuitemradio').nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(page.getByRole('radio', { name: /left over right/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radio', { name: /by side/ })).toHaveAttribute('aria-checked', 'true');
 
     // Arrow keys inside an open menu move between menus, not between pages.
     await page.getByRole('menuitem', { name: 'View' }).click();

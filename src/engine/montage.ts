@@ -63,9 +63,6 @@ const chain = (...names: string[]): MontageChannel[] => {
 /** Draw every channel of a chain in one colour. */
 const colored = (color: TraceColor, chs: MontageChannel[]): MontageChannel[] => chs.map((c) => ({ ...c, color }));
 
-/** Interleave a left and a right chain, left in blue and right in red, so each pair sits one above the other. */
-const leftOverRight = (left: MontageChannel[], right: MontageChannel[]): MontageChannel[] =>
-  left.flatMap((l, i) => [{ ...l, color: 'blue' as const }, { ...right[i], color: 'red' as const }]);
 
 const ekgChannel: MontageChannel = { label: 'EKG', terms: [['EKG', 1]], input1: [], input2: [], aux: true };
 /** The photic stimulator: shown only in recordings that have it (see `derive` in pipeline.ts). */
@@ -108,13 +105,17 @@ export const MONTAGES: Montage[] = [
   },
   {
     id: 'longitudinal-paired',
-    label: 'Longitudinal bipolar, left over right (left blue, right red)',
+    label: 'Longitudinal bipolar by side (left blue, right red, midline black)',
     short: 'L/R',
+    // Whole chains, not interleaved: the two temporal chains, the midline, then the two parasagittal
+    // chains, so each left chain sits directly above its right homologue.
     groups: [
-      leftOverRight(chain('Fp1', 'F3', 'C3', 'P3', 'O1'), chain('Fp2', 'F4', 'C4', 'P4', 'O2')),
+      colored('blue', chain('Fp1', 'F7', 'T7', 'P7', 'O1')),
+      colored('red', chain('Fp2', 'F8', 'T8', 'P8', 'O2')),
       colored('black', chain('Fz', 'Cz', 'Pz')),
-      leftOverRight(chain('Fp1', 'F7', 'T7', 'P7', 'O1'), chain('Fp2', 'F8', 'T8', 'P8', 'O2')),
-      AUX_GROUP,
+      colored('blue', chain('Fp1', 'F3', 'C3', 'P3', 'O1')),
+      colored('red', chain('Fp2', 'F4', 'C4', 'P4', 'O2')),
+      [{ ...ekgChannel, color: 'black' }, photicChannel],
     ],
   },
   {
