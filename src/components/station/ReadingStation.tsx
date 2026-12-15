@@ -43,7 +43,18 @@ import {
 } from './layout';
 import { AUX_GAIN, EVENTS_H, PX_PER_MM, RULER_H, STAMP_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
-import { isMarkColor, markColorName, markColorStyle, type MarkColor } from './markColors';
+import { MARK_COLORS, isMarkColor, markColorName, markColorStyle, type MarkColor } from './markColors';
+
+type MarkSortKey = 'color' | 'name' | 'comment' | 'time';
+const MARK_COLUMNS: Array<[MarkSortKey, string]> = [['color', 'Colour'], ['name', 'Name'], ['comment', 'Comment'], ['time', 'Time']];
+interface MarkRow {
+  kind: 'mark' | 'note';
+  id: string;
+  t: number;
+  name: string;
+  comment: string;
+  color?: MarkColor;
+}
 
 export const SENSITIVITIES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100];
 export const TIMEBASES = [10, 15, 20, 30];
@@ -610,8 +621,6 @@ export default function ReadingStation() {
       false,
     );
   };
-  const renameEvent = (id: string, label: string) => editEvent(id, { label });
-  const commentEvent = (id: string, note: string) => editEvent(id, { note });
   const canUndo = hist.key === ev.key && hist.undo.length > 0;
   const canRedo = hist.key === ev.key && hist.redo.length > 0;
   const undoMarks = () => {
@@ -1191,6 +1200,29 @@ export default function ReadingStation() {
     setLayout(movePanel(L, id, dock, index), `${PANEL_LABEL[id]} moved to the ${DOCK_LABEL[dock]}`);
   };
   const dropZone = (dock: Dock) => dragging !== null && PANEL_DOCKS[dragging].includes(dock);
+  // Marks panel: the reader's marks and the technologist's notes in one sortable table.
+  const [markSort, setMarkSort] = useState<{ key: MarkSortKey; dir: 1 | -1 }>({ key: 'time', dir: 1 });
+  const notes = info?.notes ?? [];
+  const markRows = useMemo(() => {
+    const rows: MarkRow[] = [
+      ...events.map((x) => ({ kind: 'mark' as const, id: x.id, t: x.t, name: x.label || 'Mark', comment: x.note ?? '', color: x.color })),
+      ...notes.map((n, i) => ({ kind: 'note' as const, id: `note-${i}`, t: n.t, name: n.text, comment: '', color: undefined })),
+    ];
+    const colorRank = (r: MarkRow) => (r.kind === 'note' ? MARK_COLORS.length : MARK_COLORS.findIndex((c) => c.id === (r.color ?? 'violet')));
+    const text = (a: string, b: string) => (a && !b ? -1 : b && !a ? 1 : a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+    const cmp: Record<MarkSortKey, (a: MarkRow, b: MarkRow) => number> = {
+      time: (a, b) => a.t - b.t,
+      name: (a, b) => text(a.name, b.name),
+      comment: (a, b) => text(a.comment, b.comment),
+      color: (a, b) => colorRank(a) - colorRank(b),
+    };
+    // Empty comments stay last either way; ties go by time.
+    return rows.sort((a, b) => {
+      if (markSort.key === 'comment' && !a.comment !== !b.comment) return a.comment ? -1 : 1;
+      return markSort.dir * cmp[markSort.key](a, b) || a.t - b.t;
+    });
+  }, [events, notes, markSort]);
+
   const panelBody = (id: PanelId) =>
     id === 'headmap' ? (
       <>
@@ -1264,7 +1296,9 @@ export default function ReadingStation() {
           <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add a mark there (or click the event strip along the bottom, press E over the tracing, or double-click it)">
             + Add mark
           </button>
-          <span class="events__count mono">{events.length ? `${events.length} mark${events.length > 1 ? 's' : ''}` : ''}</span>
+          <span class="events__count mono">
+            {[events.length && `${events.length} mark${events.length > 1 ? 's' : ''}`, notes.length && `${notes.length} note${notes.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}
+          </span>
           <span class="events__nav">
             <button type="button" class="btn tb" onClick={() => stepEvent(-1)} disabled={!events.some((x) => x.t < t0 - 1e-6)} aria-label="Previous mark" title="Previous mark ([)">
               ◀
@@ -1274,83 +1308,84 @@ export default function ReadingStation() {
             </button>
           </span>
         </div>
-        {events.length === 0 ? (
+        {markRows.length === 0 ? (
           <p class="readout__hint">
             No marks yet. Click the event strip along the bottom of the tracing, press E with the pointer on the tracing, double-click the tracing, or use + Add mark. Marks are kept for this recording.
           </p>
         ) : (
-          <ol class="events__list" aria-label="Marks" data-testid="event-list">
-            {events.map((x) => {
-              const here = x.t >= t0 - 1e-6 && x.t < t0 + secs;
-              const sel = selMark === x.id;
-              return (
-                <li class={`events__item${here ? ' is-here' : ''}${sel ? ' is-selected' : ''}`} key={x.id} style={markColorStyle(x.color)}>
-                  <button
-                    type="button"
-                    class="events__time mono"
-                    onClick={() => (goTime(x.t, `${x.label} at ${clockOf(x.t)}`), selectEvent(x.id))}
-                    title="Go to this mark and select it"
-                    aria-label={`Go to ${x.label}, ${clockOf(x.t)}`}
-                  >
-                    {clockOf(x.t)}
-                  </button>
-                  <input
-                    class="events__name"
-                    type="text"
-                    value={x.label}
-                    list="event-names"
-                    maxLength={80}
-                    aria-label={`Name of the mark at ${clockOf(x.t)}`}
-                    onFocus={() => selectEvent(x.id)}
-                    onInput={(e) => renameEvent(x.id, (e.target as HTMLInputElement).value)}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                  />
-                  <textarea
-                    class="events__note"
-                    rows={1}
-                    value={x.note ?? ''}
-                    maxLength={NOTE_MAX}
-                    placeholder="Comment: what is this mark for?"
-                    aria-label={`Comment on ${x.label || 'the mark'} at ${clockOf(x.t)}`}
-                    onFocus={() => selectEvent(x.id)}
-                    onInput={(e) => commentEvent(x.id, (e.target as HTMLTextAreaElement).value)}
-                    onKeyDown={(e) => e.key === 'Escape' && (e.target as HTMLTextAreaElement).blur()}
-                  />
-                  <button type="button" class="btn tb events__del" onClick={() => removeEvent(x.id)} aria-label={`Delete ${x.label || 'mark'}`} title="Delete this mark (Ctrl+Z undoes it)">
-                    Delete
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-        {(events.length > 0 || canUndo || canRedo) && (
-          <div class="events__foot">
-            <button type="button" class="btn tb" onClick={undoMarks} disabled={!canUndo} title="Undo the last change to the marks (Ctrl+Z)">
-              Undo
-            </button>
-            <button type="button" class="btn tb" onClick={redoMarks} disabled={!canRedo} title="Redo (Ctrl+Y)">
-              Redo
-            </button>
-            <span class="events__spacer" />
-            <button type="button" class="btn tb" onClick={exportEvents} disabled={!events.length} title="Download the marks as a CSV file">
-              Export
-            </button>
-            <button type="button" class="btn tb events__clear" onClick={clearEvents} disabled={!events.length} title="Delete every mark on this recording (Ctrl+Z undoes it)">
-              Delete all
-            </button>
+          <div class="events__well">
+            <table class="events__table" data-testid="event-list" aria-label="Marks and technologist's notes">
+              <thead>
+                <tr>
+                  {MARK_COLUMNS.map(([key, label]) => {
+                    const on = markSort.key === key;
+                    return (
+                      <th scope="col" class={`events__th events__th--${key}`} aria-sort={on ? (markSort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+                        <button
+                          type="button"
+                          class="events__sort"
+                          onClick={() => setMarkSort(on ? { key, dir: markSort.dir === 1 ? -1 : 1 } : { key, dir: 1 })}
+                          title={`Sort by ${label.toLowerCase()}${on ? (markSort.dir === 1 ? ' (reverse)' : '') : ''}`}
+                        >
+                          {key === 'color' ? <span aria-label="Colour">●</span> : label}
+                          <span class="events__arrow" aria-hidden="true">
+                            {on ? (markSort.dir === 1 ? '▲' : '▼') : ''}
+                          </span>
+                        </button>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {markRows.map((r) => {
+                  const here = r.t >= t0 - 1e-6 && r.t < t0 + secs;
+                  const sel = r.kind === 'mark' && selMark === r.id;
+                  const go = () => {
+                    goTime(r.t, `${r.name} at ${clockOf(r.t)}`);
+                    if (r.kind === 'mark') selectEvent(r.id, true);
+                  };
+                  return (
+                    <tr
+                      key={r.id}
+                      class={`events__row events__row--${r.kind}${here ? ' is-here' : ''}${sel ? ' is-selected' : ''}`}
+                      style={r.kind === 'mark' ? markColorStyle(r.color) : undefined}
+                      data-testid={r.kind === 'mark' ? 'mark-row' : 'note-row'}
+                      onClick={go}
+                    >
+                      <td class="events__swatch-cell">
+                        {r.kind === 'mark' ? (
+                          <span class="events__swatch" title={markColorName(r.color)} />
+                        ) : (
+                          <span class="events__tech" title="Technologist's note">
+                            T
+                          </span>
+                        )}
+                      </td>
+                      <td class="events__name">
+                        <button
+                          type="button"
+                          aria-label={`Go to ${r.name}, ${clockOf(r.t)}${r.kind === 'note' ? " (technologist's note)" : `, ${markColorName(r.color).toLowerCase()}`}${r.comment ? `: ${r.comment}` : ''}`}
+                          title={r.kind === 'mark' ? 'Go to this mark (its chip on the event strip edits it)' : "Technologist's note: go there"}
+                          onClick={(e) => (e.stopPropagation(), go())}
+                        >
+                          {r.name}
+                        </button>
+                      </td>
+                      <td class="events__comment" title={r.comment || undefined}>
+                        {r.comment}
+                      </td>
+                      <td class="events__time mono">{clockOf(r.t)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-        {events.length > 0 && (
-          <p class="readout__hint">
-            On the event strip: click a mark to edit it, drag it to move it, × to delete it. Delete removes the selected mark.
-          </p>
+        {markRows.length > 0 && (
+          <p class="readout__hint">Click a row to go there. To edit, recolour or delete a mark, click its chip on the event strip.</p>
         )}
-        <datalist id="event-names">
-          {EVENT_NAMES.map((n) => (
-            <option value={n} />
-          ))}
-        </datalist>
       </>
     ) : (
       <Spectrogram

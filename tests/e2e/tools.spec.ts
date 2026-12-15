@@ -258,8 +258,8 @@ test.describe('Reading Station tools', () => {
     await expect(ticks).toHaveCount(3);
   });
 
-  test('marks: the Marks panel lists, names, finds, exports and deletes them; they are kept', async ({ page }) => {
-    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+  test('marks: the Marks panel lists marks and notes, sorts them and finds them; marks are kept', async ({ page }) => {
+    await open(page, 'station/?scenario=mu-rhythm&seed=3108&montage=longitudinal-bipolar&t=0');
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('electrodex:marks')).forEach((k) => localStorage.removeItem(k)));
     const plot = page.locator('.station__plot');
     const box = (await plot.boundingBox())!;
@@ -269,13 +269,45 @@ test.describe('Reading Station tools', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
 
-    // The Marks panel is open by default, on the left of the tracing.
-    await expect(page.locator('[data-dock="left"] [data-panel="events"]')).toBeVisible();
+    // The Marks panel is open by default, on the left of the tracing: a plain table of colour,
+    // name, comment and time, with the technologist's notes in it too, and nothing to delete with.
+    const panel = page.locator('[data-dock="left"] [data-panel="events"]');
+    await expect(panel).toBeVisible();
     const list = page.getByTestId('event-list');
-    await expect(list.getByRole('listitem')).toHaveCount(2);
-    await list.getByRole('combobox').first().fill('Spike');
-    await list.getByRole('textbox', { name: /^Comment on Spike/ }).fill('Left temporal? Check the transverse montage');
+    await expect(list.getByRole('columnheader')).toHaveText(['●', 'Name', 'Comment', 'Time▲']);
+    await expect(list.getByTestId('mark-row')).toHaveCount(2);
+    await expect(list.getByTestId('note-row')).toHaveCount(9);
+    await expect(list.getByTestId('note-row').first()).toContainText('Eyes open');
+    await expect(panel.getByRole('button', { name: /Delete/ })).toHaveCount(0);
+    await expect(panel.getByRole('textbox')).toHaveCount(0);
+
+    // A row goes to its time; a mark's row opens its editor on the event strip.
+    await list.getByTestId('mark-row').first().click();
+    const editor = page.getByTestId('mark-editor');
+    await expect(editor).toBeVisible();
+    await editor.getByLabel('Name').fill('Spike');
+    await editor.getByPlaceholder('What is this mark for?').fill('Left temporal? Check the transverse montage');
+    await editor.getByRole('button', { name: 'Done' }).click();
+    await expect(list.getByTestId('mark-row').first()).toContainText('Spike');
+    await expect(list.getByTestId('mark-row').first()).toContainText('Left temporal?');
     await expect(page.getByTestId('event-chip').first()).toContainText('Spike');
+
+    // Sorting: by name (A to Z, then Z to A), by comment (commented first), back to time.
+    const names = () => list.locator('tbody .events__name').allInnerTexts();
+    const header = (n: string) => list.getByRole('columnheader', { name: n });
+    await header('Name').getByRole('button').click();
+    await expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
+    const az = await names();
+    expect(az).toEqual([...az].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base', numeric: true })));
+    await header('Name').getByRole('button').click();
+    await expect(header('Name')).toHaveAttribute('aria-sort', 'descending');
+    expect(await names()).toEqual([...az].reverse());
+    await header('Comment').getByRole('button').click();
+    await expect(list.locator('tbody tr').first()).toContainText('Spike');
+    await header('Time').getByRole('button').click();
+    await expect(header('Time')).toHaveAttribute('aria-sort', 'ascending');
+    const times = await list.locator('tbody .events__time').allInnerTexts();
+    expect(times).toEqual([...times].sort());
 
     // Jump bar: click near the end, then come back through the list.
     const jump = page.getByTestId('jump-bar');
@@ -285,11 +317,12 @@ test.describe('Reading Station tools', () => {
     await list.getByRole('button', { name: /^Go to Spike/ }).click();
     await expect(page.getByTestId('page-position')).toContainText(/^1\//);
 
-    // Export as CSV.
+    // Export as CSV, from the View menu.
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export' }).click();
+    await page.getByRole('menuitem', { name: 'View' }).click();
+    await page.getByRole('menuitem', { name: 'Export marks (CSV)' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toBe('marks-routine-adult-1020.csv');
+    expect(file.suggestedFilename()).toBe('marks-mu-rhythm-3108.csv');
     const csv = await (await file.createReadStream())!.toArray();
     expect(Buffer.concat(csv).toString()).toContain('"Spike","Left temporal? Check the transverse montage",violet');
 
@@ -297,16 +330,12 @@ test.describe('Reading Station tools', () => {
     await page.reload();
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
-    await expect(page.getByTestId('event-list').getByRole('combobox').first()).toHaveValue('Spike');
-    await expect(page.getByRole('textbox', { name: /^Comment on Spike/ })).toHaveValue('Left temporal? Check the transverse montage');
+    await expect(page.getByTestId('event-list').getByTestId('mark-row').first()).toContainText('Left temporal? Check the transverse montage');
 
-    // Delete from the list; Delete all; Undo puts them back.
-    await page.getByTestId('event-list').getByRole('button', { name: 'Delete Spike' }).click();
+    // Deleting is on the strip (chip ×) or in the menu; Ctrl+Z puts it back.
+    await page.getByRole('button', { name: 'Delete Spike' }).click();
     await expect(page.getByTestId('jump-event')).toHaveCount(1);
-    await page.locator('.events__foot').getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(page.getByTestId('jump-event')).toHaveCount(2);
-    await page.getByRole('button', { name: 'Delete all' }).click();
-    await expect(page.getByTestId('jump-event')).toHaveCount(0);
+    await expect(page.getByTestId('event-list').getByTestId('mark-row')).toHaveCount(1);
     await page.keyboard.press('Control+z');
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
   });

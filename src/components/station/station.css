@@ -1207,46 +1207,146 @@
   display: flex;
 }
 
-.events__list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 220px;
-  margin: 0;
-  padding: 2px;
+.events__well {
+  max-height: 260px;
   overflow-y: auto;
-  list-style: none;
   background: var(--field);
   box-shadow: var(--sunken);
 }
 
-.events__item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+/* Marks and technologist's notes: colour, name, comment, time. Headers sort. */
+.events__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.events__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  background: var(--face);
+  border-bottom: 1px solid var(--lo);
+  text-align: left;
+  font-weight: 700;
+}
+
+.events__th--color {
+  width: 20px;
+}
+
+.events__th--name {
+  width: 40%;
+}
+
+.events__th--time {
+  width: 62px;
+}
+
+.events__sort {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 2px;
-  border-left: 3px solid var(--trace-event);
-}
-
-.events__item.is-here {
-  background: var(--trace-event-soft);
-}
-
-.events__time {
-  padding: 1px 3px;
+  gap: 2px;
+  width: 100%;
+  padding: 2px 3px;
   border: 0;
   background: none;
   color: var(--ink);
-  font-size: 11px;
-  text-decoration: underline;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.events__name {
-  min-width: 0;
-  height: 18px;
-  font-size: 11px;
+.events__sort:hover,
+.events__sort:focus-visible {
+  background: var(--face-2);
+}
+
+.events__arrow {
+  font-size: 7px;
+}
+
+.events__th--time .events__sort {
+  justify-content: flex-end;
+}
+
+.events__row {
+  cursor: pointer;
+}
+
+.events__row td {
+  padding: 2px 3px;
+  border-bottom: 1px solid var(--face-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.events__row:hover td {
+  background: var(--face-2);
+}
+
+.events__row.is-here td {
+  background: var(--trace-event-soft);
+}
+
+.events__row--note.is-here td {
+  background: var(--face-2);
+}
+
+.events__row.is-selected td {
+  box-shadow: inset 0 2px 0 var(--trace-event), inset 0 -2px 0 var(--trace-event);
+}
+
+.events__swatch {
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: auto;
+  background: var(--trace-event);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* A technologist's note: a small grey "T" in place of a colour. */
+.events__tech {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  border: 1px solid var(--ink-2);
+  color: var(--ink-2);
+  font: 700 8px / 1 var(--font-ui);
+}
+
+.events__name button {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.events__row--note .events__name button {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.events__comment {
+  color: var(--ink-2);
+}
+
+.events__time {
+  text-align: right;
 }
 
 /* ---------------------------------------------------------------- event bar */
@@ -1458,8 +1558,7 @@
   margin-top: 2px;
 }
 
-.evedit__delete,
-.events__del {
+.evedit__delete {
   color: var(--mark);
 }
 
@@ -1481,49 +1580,6 @@
   flex: 1;
   font-size: 11px;
   color: var(--ink-2, var(--ink));
-}
-
-.events__item.is-selected {
-  outline: 2px solid var(--trace-event);
-  outline-offset: -2px;
-}
-
-.events__del {
-  min-height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-}
-
-.events__spacer {
-  flex: 1;
-}
-
-/* The comment on a mark: under its time and name, growing with its text. */
-.events__note {
-  grid-column: 2 / -1;
-  grid-row: 2;
-  min-width: 0;
-  min-height: 18px;
-  max-height: 8em;
-  padding: 1px 3px;
-  font: inherit;
-  font-size: 11px;
-  line-height: 1.35;
-  resize: vertical;
-  field-sizing: content;
-}
-
-.events__item > .panel__btn {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-.events__foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  margin-top: 4px;
 }
 
 @media (max-width: 980px) {
