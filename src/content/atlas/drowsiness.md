@@ -156,6 +156,7 @@ references:
   - "Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields. 7th ed. Oxford University Press; 2017."
   - "Tatum WO, ed. Handbook of EEG Interpretation. 3rd ed. Springer Publishing; 2021."
   - "Berry RB, Quan SF, Abreu AR, et al. The AASM Manual for the Scoring of Sleep and Associated Events: Rules, Terminology and Technical Specifications. Version 2.6. American Academy of Sleep Medicine; 2020."
+  - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false
@@ -164,50 +165,51 @@ review_date: ""
 
 ## Definition
 
-Drowsiness is the transition from wakefulness to sleep. In sleep-scoring terms it is stage N1:
-the alpha rhythm is replaced by low-amplitude, mixed-frequency activity (mostly 4–7 Hz), often
-with slow eye movements, and vertex waves appear late in the stage [2, 5]. Santamaria and Chiappa
-described the many forms it takes in normal adults: it is not one pattern but a family of them
-[1].
+Drowsiness is the transition from wakefulness to sleep, stage N1 in sleep scoring: the alpha rhythm
+gives way to low-amplitude, mixed-frequency activity (mostly 4–7 Hz), often with slow eye movements,
+and vertex waves appear late in the stage [2, 5]. The IFCN glossary groups N1 and N2 as *light
+sleep* [6]. Santamaria and Chiappa showed that drowsiness in normal adults takes many forms: it is a
+family of patterns, not one [1].
 
 ## Key features
 
-- **PDR:** slows by about 1 Hz, breaks up into intermittent runs, and drops out. In some people
-  the alpha spreads forward before it disappears (*anterior shift*) [1].
-- **Background:** low voltage, mixed theta and beta, often lower in voltage than relaxed
-  wakefulness [1, 3].
-- **Slow roving eye movements:** smooth, lateral movements lasting a second or more, with
-  opposite polarity at F7 and F8; blinks stop [1, 4].
+- **PDR:** slows by about 1 Hz, breaks into intermittent runs and drops out. In some people the alpha
+  spreads forward before it disappears (*anterior shift*) [1].
+- **Background:** low voltage, mixed theta and beta [1, 3].
+- **Slow roving eye movements:** smooth lateral movements lasting a second or more, with opposite
+  polarity at F7 and F8; blinks stop [1, 4].
 - **Beta:** often more prominent [3].
 - **Vertex waves and POSTS:** appear in late N1 and continue into N2 [2, 5].
-- **Variants:** in some adults, rhythmic theta in runs, and the benign variants of drowsiness
-  (wicket spikes, small sharp spikes, RMTD) [1, 3].
+- **Variants:** rhythmic theta in runs, and the benign variants of drowsiness (wicket spikes, small
+  sharp spikes, rhythmic mid-temporal theta) [1, 3].
 
 ## Scoring N1
 
-An epoch is scored N1 when the alpha rhythm is attenuated and replaced by low-amplitude,
-mixed-frequency activity for more than half of it. In people who do not make an alpha rhythm,
-slow eye movements, vertex waves or slowing of the background by 1 Hz or more mark it [2, 5].
+An epoch is N1 when the alpha rhythm is attenuated and replaced by low-amplitude, mixed-frequency
+activity for more than half of it. In people who make no alpha rhythm, slow eye movements, vertex
+waves or a slowing of the background by 1 Hz or more mark it [2, 5].
 
 ## Clinical significance
 
-Drowsiness is normal. It matters for two reasons:
+Drowsiness is normal. The report should say which states were reached [6]. It matters because:
 
-1. **Over-reading.** The benign variants and sharply contoured vertex waves of drowsiness are among
-   the commonest sources of false "epileptiform" readings [1, 3].
-2. **Diagnostic yield.** Drowsiness and light sleep bring out interictal discharges, which is why
-   a routine EEG tries to capture them [3].
-
-A record that looks "slow" may just be drowsy: check for slow eye movements and the loss of blinks
-before calling it abnormal.
+1. **Over-reading:** the benign variants and sharp vertex waves of drowsiness are among the
+   commonest sources of false "epileptiform" readings [1, 3].
+2. **Diagnostic yield:** drowsiness and light sleep bring out interictal discharges, which is why a
+   routine EEG tries to capture them [3].
+3. **False slowing:** a drowsy record looks slow. Before calling the background or the PDR slow,
+   check for slow eye movements and the loss of blinks, and measure the PDR after alerting the
+   patient [1].
 
 ## Don't confuse with
 
 - **Diffuse slowing of encephalopathy:** persists when the patient is clearly alert.
-- **Posterior dominant rhythm, slow:** measure the PDR when the patient is clearly awake, not in
-  drowsiness, when it normally slows [1].
-- **Temporal slowing:** RMTD and drowsy theta can look focal; they come and go with the state [3].
-- **Eye blinks:** brief, same polarity at Fp1 and Fp2; slow eye movements are lateral and slow.
+- **Slow PDR:** measure the PDR when the patient is clearly awake, not in drowsiness, when it
+  normally slows [1].
+- **Focal temporal slowing:** drowsy theta and rhythmic mid-temporal theta can look focal; they come
+  and go with the state [3].
+- **Eye opening:** blinks are brief, with the same polarity at Fp1 and Fp2, and the PDR stops
+  abruptly; slow eye movements are lateral and slow, and the PDR fades gradually.
 
 ## Pearls & pitfalls
 
@@ -215,5 +217,5 @@ before calling it abnormal.
 > for blinks.
 
 - Use LFF 0.3–0.5 Hz to see slow eye movements; a 1 Hz LFF shrinks them.
-- Drowsiness in older adults may lack a clear PDR drop-out; rely on the eye movements and vertex
-  waves [3].
+- In older adults drowsiness may lack a clear PDR drop-out; rely on eye movements and vertex waves
+  [3].

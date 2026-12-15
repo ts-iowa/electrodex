@@ -140,47 +140,43 @@ review_date: ""
 
 ## Definition
 
-A vertex wave (vertex sharp transient, V wave) is a sharp potential, maximal at the vertex,
-negative relative to other areas, occurring spontaneously during sleep or in response to a
-sensory stimulus [1]. It appears in late drowsiness (N1) and continues through N2, and its
-arrival is one of the signs that the patient is falling asleep [2, 3].
+A vertex wave (vertex sharp transient, V wave) is a sharply contoured transient lasting under
+0.5 s, maximal at the vertex and negative relative to other areas, occurring spontaneously in light
+sleep or in response to a sensory stimulus, usually a sound; single or repeated [1]. It appears in
+late drowsiness (N1) and continues through N2, and its arrival is one of the signs that the patient
+is falling asleep [2, 3].
 
 ## Key features
 
-- **Shape:** sharp, mostly monophasic negative; sometimes with small positive phases before and
-  after. Under 0.5 s [3, 4].
-- **Amplitude:** often 50–150 µV, higher and sharper in children and young adults [4].
+- **Shape:** sharp, mostly monophasic negative, sometimes with small positive phases before and
+  after; under 0.5 s [1, 3].
+- **Amplitude:** often 50–150 µV, higher and sharper in children and young adults [4]; rarely over
+  250 µV [1].
 - **Field:** maximal at Cz, spreading to C3/C4 and Fz/Pz; bilaterally symmetric [1, 4].
-- **Occurrence:** single, or in brief runs, especially as N1 deepens; may follow a sound [4].
+- **Occurrence:** single, or in brief runs as N1 deepens; may follow a sound [1, 4].
 - **State:** late N1 and N2; fewer in N3 [2].
-
-## How it relates to the K-complex
-
-Vertex waves and K-complexes are closely related: both are evoked by stimuli in sleep, both are
-maximal near the vertex, and both are thought to reflect a widespread cortical response. The
-K-complex is larger, longer, more frontal and biphasic, and belongs to N2; the vertex wave is
-briefer, sharper and appears earlier in sleep [3, 5].
 
 ## Clinical significance
 
-Vertex waves are normal. Their clinical importance is in not mistaking them for epileptiform
-discharges, which happens most often:
+A normal finding. Its clinical importance is in not mistaking it for an epileptiform discharge,
+which happens most often:
 
 - in young people, whose vertex waves are very sharp and high-voltage;
 - in runs, which can look like repetitive spikes;
-- when a montage puts the vertex at the end of a chain, so the phase reversal is not seen.
+- when the vertex sits at the end of a chain, so the phase reversal at Cz is not seen.
 
 A **persistent asymmetry** of vertex waves (absent or much smaller on one side) is not normal and
 suggests a lesion on the side where they are smaller [4].
 
 ## Don't confuse with
 
-- **Central (C3/C4) spikes:** lateralised rather than midline and symmetric, and often followed by
-  a slow wave.
-- **K-complex:** at least 0.5 s, biphasic, usually frontal maximum [3].
-- **POSTS:** positive, occipital [4].
-- **Benign sporadic sleep spikes (small sharp spikes):** tiny, very brief, temporal and in light
-  sleep.
+- **Central (C3/C4) spikes:** lateralised rather than midline and symmetric, often followed by a slow
+  wave, and not tied to sleep.
+- **K-complex:** at least 0.5 s, biphasic (a sharp negative wave and then a slower positive one),
+  usually maximal fronto-centrally and often followed by a spindle. A K-complex often begins with a
+  vertex-like sharp wave [1, 3, 5].
+- **POSTS:** positive and occipital [1].
+- **Small sharp spikes (benign sporadic sleep spikes):** tiny, very brief, temporal, in light sleep.
 
 ## Pearls & pitfalls
 

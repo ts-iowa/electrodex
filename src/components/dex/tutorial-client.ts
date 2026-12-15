@@ -1,7 +1,8 @@
 /**
  * Dex tutorial controller (src/pages/dex/[id].astro).
  *
- * Shows one step at a time, runs the "find it on the tracing" exercises and the quiz, and keeps
+ * Shows one step at a time (Learn, See it, Tell apart, Find it, Check; each step scrolls, and the
+ * outline links to the sections inside it), runs the "find it on the tracing" exercises and the quiz, and keeps
  * the learner's progress in localStorage so the Dex can show it. Nothing leaves the browser.
  */
 import { loadProgress, saveProgress, type TutorialProgress } from '../../lib/dex-progress';
@@ -32,6 +33,8 @@ export function initTutorial(): void {
   const total = Number(root.dataset.total);
   const steps = [...root.querySelectorAll<HTMLElement>('.step')];
   const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-goto]')];
+  const subLinks = [...root.querySelectorAll<HTMLAnchorElement>('[data-goto-step]')];
+  const stepLabel = (k: number) => links[k]?.querySelector('.tut__part-title')?.textContent?.replace(/^\d+\.\s*/, '').trim() ?? '';
   const nav = root.querySelector<HTMLElement>('[data-nav]')!;
   const prev = nav.querySelector<HTMLButtonElement>('[data-prev]')!;
   const next = nav.querySelector<HTMLButtonElement>('[data-next]')!;
@@ -43,6 +46,11 @@ export function initTutorial(): void {
 
   const all = loadProgress();
   const p: TutorialProgress = all[id] ?? { step: 0, total, seen: [], found: {}, answers: {} };
+  if (p.total !== total) {
+    // The tutorial changed shape since this progress was saved: keep what still applies.
+    p.seen = p.seen.filter((k) => k < total);
+    p.step = Math.min(p.step ?? 0, total - 1);
+  }
   p.total = total;
   const save = () => {
     const now = loadProgress();
@@ -70,10 +78,10 @@ export function initTutorial(): void {
     refreshOutline();
     prev.disabled = i === 0;
     next.disabled = i === total - 1;
-    next.textContent = i === total - 1 ? 'Last step' : `Next: ${links[i + 1]?.textContent?.trim() ?? ''} ▶`;
+    next.textContent = i === total - 1 ? 'Last step' : `Next: ${stepLabel(i + 1)} ▶`;
     pos.textContent = `Step ${i + 1} of ${total}`;
     history.replaceState(null, '', `#step-${i + 1}`);
-    emit('step', { step: steps[i].dataset.stepKey ?? String(i), index: i, title: links[i]?.textContent?.trim() ?? '' });
+    emit('step', { step: steps[i].dataset.stepKey ?? String(i), index: i, title: steps[i].querySelector('.step__title')?.textContent?.trim() ?? '' });
     if (focus) {
       const title = steps[i].querySelector<HTMLElement>('.step__title');
       title?.setAttribute('tabindex', '-1');
@@ -87,9 +95,10 @@ export function initTutorial(): void {
     links.forEach((a, k) => {
       a.classList.toggle('is-seen', p.seen.includes(k));
       const step = steps[k];
-      const ex = step.dataset.exercise;
-      const done = ex !== undefined ? !!p.found[ex] : step.dataset.part === 'check' ? !!p.completed : p.seen.includes(k);
-      a.classList.toggle('is-done', done && (ex !== undefined || step.dataset.part === 'check'));
+      const nEx = Number(step.dataset.exercises ?? 0);
+      const isFind = step.dataset.part === 'find';
+      const done = isFind ? nEx > 0 && [...Array(nEx).keys()].every((x) => p.found[x]) : step.dataset.part === 'check' ? !!p.completed : false;
+      a.classList.toggle('is-done', done);
     });
     const doneFrac = p.completed ? 1 : p.seen.length / total;
     ruler.style.setProperty('--done', String(doneFrac));
@@ -107,6 +116,25 @@ export function initTutorial(): void {
     a.addEventListener('click', (e) => {
       e.preventDefault();
       show(k);
+    }),
+  );
+  /** Open the step that holds an element and scroll to it. */
+  function reveal(el: HTMLElement) {
+    const k = steps.indexOf(el.closest<HTMLElement>('.step')!);
+    if (k < 0) return;
+    show(k, false);
+    el.scrollIntoView({ block: 'start' });
+    const h = el.querySelector<HTMLElement>('h3, h2');
+    h?.setAttribute('tabindex', '-1');
+    h?.focus({ preventScroll: true });
+  }
+  subLinks.forEach((a) =>
+    a.addEventListener('click', (e) => {
+      const el = root.querySelector<HTMLElement>(`#${CSS.escape(a.dataset.anchor!)}`);
+      if (!el) return;
+      e.preventDefault();
+      reveal(el);
+      history.replaceState(null, '', `#${a.dataset.anchor}`);
     }),
   );
   document.addEventListener('keydown', (e) => {
@@ -139,15 +167,23 @@ export function initTutorial(): void {
   root.querySelectorAll<HTMLElement>('[data-exercise]').forEach((step) => initExercise(step, p, save, refreshOutline));
   initQuiz(root, p, save, refreshOutline);
 
-  const fromHash = /^#step-(\d+)$/.exec(location.hash);
-  show(fromHash ? Number(fromHash[1]) - 1 : p.step ?? 0, false);
+  /** Open what the address points at: #step-N, or a section inside a step. */
+  function fromHash(fallback: number | null) {
+    const m = /^#step-(\d+)$/.exec(location.hash);
+    if (m) return show(Number(m[1]) - 1, false);
+    const el = location.hash.length > 1 ? root.querySelector<HTMLElement>(`#${CSS.escape(decodeURIComponent(location.hash.slice(1)))}`) : null;
+    if (el?.closest('.step')) return reveal(el);
+    if (fallback !== null) show(fallback, false);
+  }
+  window.addEventListener('hashchange', () => fromHash(null));
+  fromHash(p.step ?? 0);
 }
 
 /* ------------------------------------------------------------------ Find it on the tracing */
 
 function initExercise(step: HTMLElement, p: TutorialProgress, save: () => void, refresh: () => void) {
   const key = step.dataset.exercise!;
-  const stepKey = step.dataset.stepKey ?? `find-${Number(key) + 1}`;
+  const stepKey = step.dataset.exerciseKey ?? `find-${Number(key) + 1}`;
   const fig = step.querySelector<HTMLElement>('.tf')!;
   const plot = fig.querySelector<HTMLElement>('.tf__plot')!;
   const hits = fig.querySelector<HTMLElement>('.tf__hits')!;

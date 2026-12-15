@@ -143,54 +143,45 @@ review_date: ""
 
 ## Definition
 
-Lambda waves are sharp transients over the occipital regions, mainly surface-positive, that occur
-in wakefulness with the eyes open while the patient scans a picture or reads [1]. They are
-time-locked to saccadic eye movements: each one follows a saccade, as the visual cortex responds
-to the new image that arrives on the retina [2]. They are named for their shape, like the Greek
-letter λ.
+Lambda waves are diphasic sharp transients over the occipital regions of awake subjects during
+visual exploration, with a main component that is positive relative to other areas, time-locked to
+saccadic eye movements [1]. Each follows a saccade, as the visual cortex responds to the new image
+on the retina [2]. They are named for their shape, like the Greek letter λ.
 
 ## Key features
 
-- **Shape:** bi- or triphasic, with a dominant surface-positive, triangular phase: a steep rise to
-  a sharp apex and a slower return; about 160–250 ms in all [3].
-- **Amplitude:** usually 20–50 µV at O1/O2; often larger than the surrounding activity [3].
+- **Shape:** a dominant surface-positive, triangular phase: a steep rise to a sharp apex and a
+  slower return, about 160–250 ms in all [3].
+- **Amplitude:** generally below 50 µV [1].
 - **Field:** occipital, bilaterally synchronous, sometimes mildly asymmetric [1, 3].
-- **Timing:** one per saccade, about 100 ms after the eyes land. While scanning, several a second
+- **Timing:** one per saccade, about 100 ms after the eyes land; several a second while scanning
   [2].
 - **State:** awake, eyes open, looking at a patterned scene. Absent with a still gaze, a blank
   field, darkness or the eyes closed [3].
 - **Age:** most common in children and young adults [4].
 
-## How it arises
-
-Billings averaged lambda waves on saccades and compared them with pattern-reversal visual evoked
-potentials. Lambda waves behaved like a visual evoked response to the scene that reappears after
-each saccade, when the brief visual suppression of the saccade ends; he proposed two components,
-from the peripheral and the central visual field [2]. That is why they need both moving eyes and
-something to look at.
-
 ## Clinical significance
 
-A normal finding with no clinical significance. Its importance is in not mistaking it for:
+A normal finding. It does not make the record abnormal. Its importance is in not mistaking it for:
 
-- **Occipital spikes or sharp waves**, which are usually surface-negative, stand out irregularly
-  from the background and are not tied to eye movements;
+- **occipital spikes or sharp waves**, which are usually surface-negative, stand out irregularly from
+  the background and are not tied to eye movements;
 - **POSTS**, which look the same but occur in sleep [3].
 
 ## Don't confuse with
 
-- **POSTS:** same shape, polarity and field, but in light NREM sleep [3].
-- **Occipital spikes:** negative, not linked to saccades, and persist in the dark or with the eyes
-  closed.
-- **Posterior dominant rhythm:** a sustained rhythm with the eyes *closed*, blocked by eye
-  opening; lambda waves are single transients with the eyes *open*.
+- **POSTS:** same shape, polarity and field, but in light NREM sleep [1, 3].
+- **Occipital spikes:** usually negative, not linked to saccades, and persist in the dark or with the
+  eyes closed.
+- **Posterior dominant rhythm:** a sustained rhythm with the eyes *closed*, blocked by eye opening;
+  lambda waves are single transients with the eyes *open*.
 
 ## Pearls & pitfalls
 
 > To test a suspicious occipital sharp transient, give the patient a blank card or dim the lights:
 > lambda waves stop.
 
-- Look at the frontal and temporal channels: a saccade (opposite steps at F7 and F8) just before
-  each wave is the signature [2].
-- Lambda waves are positive at O1/O2, so in the double banana they point *up* at the end of the
-  chains.
+- Look at the frontal and temporal channels: a saccade (opposite deflections at F7 and F8) just
+  before each wave is the signature [2].
+- Lambda waves are positive at O1/O2, which is input 2 of P3-O1 and P4-O2, so in the double banana
+  they point *up* at the end of the chains. Most occipital spikes are negative and point down.

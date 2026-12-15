@@ -78,24 +78,39 @@ Tips:
 
 ## Writing an atlas page
 
-Each atlas page is a **click-through tutorial** in the Dex. The learner moves through it one step at a
-time, and the steps are built from the page:
+Each atlas page is a **tutorial** in the Dex with up to five steps. Each step is one scrolling page,
+and the outline beside it links to the sections inside it:
 
-1. **Overview**: the summary, the learning objectives and the stat block.
-2. **Learn**: one step for each `## ` heading in the body.
-3. **See it**: one step for each labelled example tracing.
-4. **Tell apart**: one step for each comparison, which shows the pattern beside a look-alike it is
-   often mistaken for, with a table of the differences.
-5. **Find it**: one step for each exercise, where the learner clicks the pattern on a tracing.
-6. **Check**: a quiz of 1 to 5 questions. When every question is answered the learner can mark the
+1. **Learn**: the summary, the stat block, the objectives, and the whole description (every `## `
+   heading of the body, one after another).
+2. **See it**: all the labelled example tracings.
+3. **Tell apart**: the comparisons, which show the pattern beside a look-alike it is often mistaken
+   for, with a table of the differences.
+4. **Find it**: the exercises, where the learner clicks the pattern on a tracing.
+5. **Check**: a quiz of 1 to 5 questions. When every question is answered the learner can mark the
    tutorial complete; progress is kept in their browser.
+
+A step with nothing in it (no comparisons, say) is left out.
 
 Copy [`docs/atlas-template.md`](atlas-template.md) to `src/content/atlas/<dex-id>.md`. The header block
 between the two `---` lines holds the stat block, the objectives, the examples, the comparisons,
 the exercises, the quiz and the references. Below it, write the description under these headings, in this order:
 
-`## Definition`, `## Key features`, then any you need (for example `## How to measure` or
-`## How it arises`), `## Clinical significance`, `## Don't confuse with`, `## Pearls & pitfalls`.
+`## Definition`, `## Key features`, then any you need (for example `## How to measure it` or
+`## The procedure`), `## Clinical significance`, `## Don't confuse with`, `## Pearls & pitfalls`.
+
+Keep the description **clinical**: what the pattern looks like, how to measure and report it, when it
+is normal and when it is not, and what it is mistaken for. Leave out physiology (generators,
+mechanisms) unless it changes how the EEG is read; one sentence in the definition is enough.
+
+**Terminology and definitions follow the ACNS and the IFCN.** Define the pattern as the IFCN glossary
+does (Kane et al. 2017), in your own words, and use the ACNS standardized terminology (Hirsch et al.
+2021) for how background features are graded: PDR frequency to the nearest 0.5 Hz, measured more
+than 1 s after eye closure, and shown to attenuate with eye opening; mild and marked asymmetry
+(under 50 % or 50 % or more of voltage, in a referential montage; 0.5–1 Hz or more than 1 Hz of
+frequency). Where sources differ (the beta band is above 13 Hz for the ACNS and 14–30 Hz for the
+IFCN; spindles are 11–16 Hz for both the IFCN and the AASM), say so. Cite a guideline only for what
+you have read in it.
 
 Ordinary Markdown works: `**bold**`, `*italic*`, lists starting with `- `, and `> ` for a pearl.
 
@@ -105,7 +120,7 @@ Allowed values for `stats.state`: `awake`, `eyes closed`, `eyes open`, `drowsy`,
 ### Citations
 
 Number the `references` list in the header from 1, and cite them in the text with `[1]`, `[1, 3]` or
-`[2–4]`. On the page each citation becomes a link to the reference, and every Learn step lists its
+`[2–4]`. On the page each citation becomes a link to the reference, and each step lists its
 sources. Cite every factual statement in the description, the "what to notice" points and the quiz
 explanations. The check reports a citation that points past the end of the list as a problem, and a
 reference that is never cited as a note. Give a DOI or PubMed id in each reference where there is one.

@@ -124,7 +124,7 @@ function checkReview(fc, data) {
     if (!isText(data.reviewer)) fc.error(['reviewer'], 'This item is marked reviewed: true, so it needs the reviewer\'s name in “reviewer:”.');
     if (!isDate(data.review_date)) fc.error(['review_date'], 'This item is marked reviewed: true, so it needs a review date written as YYYY-MM-DD (for example 2027-03-14).');
   } else {
-    fc.warn(['reviewed'], 'Not reviewed yet: this is a draft and will not be published until a physician reviewer sets “reviewed: true” and adds their name and the date.');
+    fc.warn(['reviewed'], 'Not reviewed yet: this is a draft. Learners will not see it until a physician reviewer sets “reviewed: true” and adds their name and the date.');
   }
 }
 

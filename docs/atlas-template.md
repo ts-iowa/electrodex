@@ -19,7 +19,7 @@ objectives:
   - <Tell it apart from ...>
 
 examples:
-  - title: <Step heading>
+  - title: <Example heading>
     caption: "<One or two sentences under the figure>"
     scenario: <routine-adult | awake-reactivity | sleep-n2-n3 | mu-rhythm | visual-scanning | photic-stimulation | hyperventilation>
     seed: <whole number>
@@ -97,7 +97,7 @@ review_date: ""
 
 ## Definition
 
-<Standard definition, ACNS / IFCN wording where it exists [1].>
+<The IFCN glossary definition in your own words, and the ACNS term where there is one [1].>
 
 ## Key features
 
@@ -108,7 +108,7 @@ review_date: ""
 
 ## Clinical significance
 
-<...>
+<When it is normal, when it is abnormal, and how to report it. Clinical points only.>
 
 ## Don't confuse with
 

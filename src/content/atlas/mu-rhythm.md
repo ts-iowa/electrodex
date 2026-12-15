@@ -9,7 +9,7 @@ stats:
   location: "Central (C3/C4), sometimes Cz; one or both sides, often asynchronous"
   state: [awake, eyes open, eyes closed]
   age: "Adolescents and adults"
-  prevalence: "Seen in a minority of routine adult EEGs (roughly one in five young adults), more with Laplacian montages"
+  prevalence: "Seen in a minority of routine adult EEGs; found more often with local (Laplacian) montages"
 confused_with: [posterior-dominant-rhythm, wicket-spikes, breach-rhythm]
 objectives:
   - Recognise the arch-shaped (µ-like) central rhythm and where its field lies
@@ -28,7 +28,7 @@ examples:
     notice:
       - "**Field:** the rhythm sits in F3-C3, C3-P3, F4-C4 and C4-P4, the channels that contain C3 or C4. The occipital channels are quiet because the eyes are open [2]."
       - "**Phase reversal:** F3-C3 and C3-P3 swing in opposite directions: in a bipolar chain this means the field is maximal at the shared electrode, C3."
-      - "**Shape:** sharp, surface-negative peaks and rounded troughs, like a row of Greek letters µ or arches (*rhythme en arceau*) [1, 4]."
+      - "**Shape:** sharp, surface-negative peaks and rounded troughs, like a row of Greek letters µ or arches [1, 4]."
   - title: The right hand moves and the left mu blocks
     caption: "The technologist asks for right-hand movement at 24 s (see the note under the tracing)."
     scenario: mu-rhythm
@@ -133,7 +133,7 @@ quiz:
       - { id: b, text: "A right hemisphere seizure", why_not: "Nothing suggests evolution; enhancement of normal rhythms over a skull defect is expected." }
       - { id: c, text: "Normal asymmetry of mu", why_not: "Some asymmetry is normal, but a large one with enhanced beta over a craniotomy is a breach effect." }
       - { id: d, text: "Left hemisphere dysfunction", why_not: "Possible in principle, but the craniotomy and enhanced fast activity on the right point to a breach effect." }
-    explanation: "A skull defect lets more of the fast and alpha-frequency activity reach the scalp, so mu and beta over it look larger and sharper (a breach rhythm). It should not be mistaken for a focal abnormality [4]."
+    explanation: "A skull defect lets more of the fast and alpha-frequency activity reach the scalp, so mu and beta over it look larger and sharper: a breach rhythm, usually less than three times the size of the other side [1, 4]. It is a physiological effect, not an epileptiform one, though it can sit over injured cortex that is itself prone to focal seizures [1]."
   - stem: "The eyes are closed and the patient is at rest. What is the boxed rhythm?"
     tracing:
       scenario: awake-reactivity
@@ -162,65 +162,56 @@ review_date: ""
 
 ## Definition
 
-The mu rhythm (also called the *rolandic*, *arceau* or *comb* rhythm in older texts) is a
-rhythm at 7–11 Hz over the central regions, of arch-like shape, that is blocked or attenuated
-by movement, the thought of movement or touch of the opposite limb, most consistently the
-hand [1, 2]. It arises from the sensorimotor cortex around the central sulcus [3].
+The mu rhythm is a 7–11 Hz rhythm of arch-shaped waves over the central or centroparietal regions in
+wakefulness, blocked or attenuated by movement, the thought of movement, readiness to move or touch
+of the opposite side, most clearly the hand [1]. It comes from the sensorimotor cortex around the
+central sulcus [3]. The IFCN glossary discourages the older names *comb rhythm* and *rythme
+rolandique en arceau* [1].
 
-It is a normal rhythm. It matters because its sharp arches are easily over-read as spikes, and a
-mu that is larger or present on one side only can be mistaken for a focal abnormality.
+It is a normal rhythm. It matters clinically because its sharp arches are over-read as central
+spikes, and a mu that is larger or present on one side only can be mistaken for a focal
+abnormality.
 
 ## Key features
 
-- **Frequency:** 7–11 Hz, often close to the PDR frequency. A beta component at about twice the
+- **Frequency:** 7–11 Hz, often near the PDR frequency. A beta component at about twice the
   frequency is common [2].
-- **Morphology:** arciform or comb-like: sharp surface-negative peaks and rounded positive
-  troughs, like the Greek letter µ [1, 4].
-- **Field:** small, over C3 and C4 (sometimes Cz). In the double banana it reverses phase at C3 or
-  C4 in the parasagittal chains (F3-C3 against C3-P3) [4].
-- **Occurrence:** trains lasting seconds to most of a page. It may be on one side at a time,
-  asymmetric, and asynchronous between the hemispheres [2].
-- **Reactivity:** blocked by movement of the opposite hand (less by the same-side hand), and by
-  touch or the intention to move [2, 3]. **Not** blocked by eye opening; often easier to see with
-  the eyes open, when the PDR is out of the way [1].
-- **State:** wakefulness; fades in drowsiness [4].
-- **Prevalence:** reported in a minority of routine EEGs, and more often when looked for with
-  local montages; it is probably present in most people at a sub-scalp level [2, 4].
-
-## How it arises
-
-Mu is an *idling* rhythm of the sensorimotor cortex. When the hand region is resting, large
-populations of neurons oscillate together; planning or making a movement desynchronises them, and
-the rhythm disappears (event-related desynchronisation) [2]. Kuhlman mapped this topography: the
-mu blocked most with contralateral hand movement and median-nerve stimulation, over the hand area
-of the sensorimotor cortex [3].
+- **Morphology:** arch-shaped, with sharp surface-negative peaks and rounded positive troughs [1, 4].
+- **Amplitude:** mostly below 50 µV [1].
+- **Field:** small, over C3 and C4, sometimes Cz. In the double banana it reverses phase at C3 or C4
+  in the parasagittal chains (F3-C3 against C3-P3) [4].
+- **Occurrence:** trains of seconds, often on one side at a time and asynchronous between the
+  hemispheres [2].
+- **Reactivity:** blocked by movement of the opposite hand (less by the same-side hand), by touch and
+  by the intention to move [1, 3]. **Not** blocked by eye opening: it is often easier to see with the
+  eyes open, when the PDR is out of the way [1].
+- **State:** wakefulness; it fades in drowsiness [4].
 
 ## Clinical significance
 
-A normal rhythm with no clinical significance of its own. Its importance is in not over-reading
-it:
+A normal finding: report it as a mu rhythm, and it does not make the record abnormal. Its
+importance is in not over-reading it:
 
-- Its sharp, negative arches can be mistaken for central spikes.
-- A mu that is persistently present on one side only can be mistaken for a focal abnormality;
-  over a few minutes it often appears on the other side too [2].
-- A mu that is much larger on one side, with enhanced beta, may sit over a skull defect: a breach
-  rhythm [4].
+- **Central spikes:** mu's sharp negative arches look spiky. A spike stands out from the background,
+  is usually followed by a slow wave and is not a train at the background frequency.
+- **Asymmetry:** mu is often present on one side at a time. Over a few minutes it usually appears on
+  the other side as well; look at the whole record before calling it asymmetric [2].
+- **Breach rhythm:** over a skull defect, mu and beta are larger (usually less than three times the
+  other side) and spikier. It is physiological, but it can overlie injured cortex that is itself
+  prone to focal seizures [1].
 
 ## Don't confuse with
 
-- **Posterior dominant rhythm:** posterior, rounded, and blocked by eye opening rather than
+- **Posterior dominant rhythm:** posterior, rounded, and blocked by eye opening rather than by
   movement [1].
-- **Wicket spikes:** also arciform, but temporal, in drowsiness, and in isolated bursts or single
-  waves rather than central trains that react to movement [4].
-- **Central spikes:** a spike stands out from the background, is usually followed by a slow wave
-  and does not come in a monotonous train at the background frequency.
-- **Breach rhythm:** higher-voltage, sharper mu and beta over a skull defect [4].
+- **Wicket spikes:** also arciform, but temporal, in drowsiness, and in brief bursts or single waves
+  rather than central trains that react to movement [4].
+- **Central spikes:** see above.
+- **Breach rhythm:** see above [1].
 
 ## Pearls & pitfalls
 
-> Ask the patient to open and close the hand on the opposite side: mu blocks, spikes do not.
+> Ask the patient to open and close the opposite hand: mu blocks, spikes do not.
 
-- Mu is often on only one side in a given stretch. Look over several minutes before calling it
-  asymmetric [2].
 - With the eyes open the PDR drops out and the mu stands out. Do not read this as new activity.
 - A Laplacian or other local montage shows the small central field best [4].

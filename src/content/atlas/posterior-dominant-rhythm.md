@@ -8,13 +8,14 @@ stats:
   frequency: "8–13 Hz in adults (below 8 Hz is slow for an awake adult)"
   location: "Occipital maximum, spreading to parietal and posterior temporal regions"
   state: [awake, eyes closed]
-  age: "Reaches the adult range by adolescence"
+  age: "Slower in young children (about 8 Hz by age 3); adult values by adolescence"
   prevalence: "Seen in most normal adults"
 confused_with: [mu-rhythm, slow-alpha-variant, alpha-squeak]
 objectives:
   - Define the PDR by its frequency, field, morphology and reactivity
-  - Measure its frequency on the tracing and judge whether it is normal for an awake adult
-  - Show that it attenuates with eye opening, and know what a failure to attenuate means
+  - Measure its frequency to the nearest 0.5 Hz and say whether it is slow for an awake adult
+  - Confirm reactivity to eye opening, and know what a one-sided failure to attenuate means
+  - Grade an asymmetry of frequency or amplitude and decide whether it is significant
   - Tell it apart from the mu rhythm and other alpha-frequency activity
 
 examples:
@@ -42,8 +43,9 @@ examples:
       - { start: 15.3, end: 21, label: "Attenuated (eyes open)", channels: [P3-O1, P4-O2, P7-O1, P8-O2] }
       - { start: 21.4, end: 22, label: "Returns", channels: [P3-O1, P4-O2, P7-O1, P8-O2] }
     notice:
-      - "Within a fraction of a second of eye opening the posterior alpha falls to a low-voltage mixture of faster activity. This **attenuation** (blocking) with eye opening is what makes an alpha rhythm the PDR [1]."
-      - "It returns promptly when the eyes close. Reactivity should be tested and reported in every routine EEG [2]."
+      - "Within a fraction of a second of eye opening the posterior alpha falls to a low-voltage mixture of faster activity. This **attenuation** (blocking) with eye opening is what makes a posterior alpha rhythm the PDR [1]."
+      - "It returns promptly when the eyes close. ACNS terminology calls a rhythm a PDR only once it has been shown to attenuate with eye opening [2]."
+      - "The blink at eye opening is artifact, not a cerebral response: eye-blink or muscle artifact does not count as reactivity [2]."
   - title: The same PDR in a referential montage
     caption: "The first example again, referred to the ipsilateral ear. A referential montage shows the true size and the posterior maximum of a broad field."
     scenario: awake-reactivity
@@ -55,7 +57,7 @@ examples:
       - { start: 3, end: 13, label: "PDR: largest at O1 and O2", channels: [P3-A1, O1-A1, P4-A2, O2-A2] }
     notice:
       - "Amplitude now rises steadily from Fp1-A1 to O1-A1: the PDR is largest at O1 and O2."
-      - "Neighbouring electrodes share much of the rhythm, so bipolar channels (which subtract them) show it smaller than referential ones. Judge amplitude in a referential montage [3]."
+      - "Neighbouring electrodes share much of the rhythm, so bipolar channels (which subtract them) show it smaller than referential ones. Judge amplitude, and above all amplitude symmetry, in a referential montage [2, 3]."
 
 compare:
   - title: "The PDR or the mu rhythm?"
@@ -102,8 +104,8 @@ identify:
     explanation: >-
       The eyes open at 39 s. The large deflection in Fp1-F3 and Fp2-F4 just before is the blink that
       accompanies eye opening, and from then on the posterior alpha is attenuated. Reactivity to eye opening
-      is the defining property of the PDR [1], and its presence is one of the best single signs of a normal
-      awake background [2].
+      is the defining property of the PDR [1, 2], and its presence is one of the best single signs of a normal
+      awake background [3].
 
 quiz:
   - stem: "Count the waves in P4-O2 between two 1 s grid lines. What is the frequency of this posterior rhythm?"
@@ -118,7 +120,7 @@ quiz:
       - { id: b, text: "About 8 Hz", why_not: "Close, but count again: about ten waves fit between two grid lines." }
       - { id: c, text: "About 10 Hz", correct: true }
       - { id: d, text: "About 14 Hz", why_not: "That would be beta; these waves are slower and larger." }
-    explanation: "About ten waves fit in each second, so the PDR here is about 10 Hz (the engine's ground truth for this stretch is 10.2 Hz). That is in the middle of the adult range of 8–13 Hz [1]."
+    explanation: "About ten waves fit in each second, so the PDR here is about 10 Hz (the engine's ground truth for this stretch is 10.2 Hz), reported as 10 Hz to the nearest 0.5 Hz [2]. That is in the middle of the adult range of 8–13 Hz [1]."
   - stem: "An alert 45-year-old has a symmetric posterior rhythm of 7 Hz that attenuates with eye opening. How should it be described?"
     choices:
       - { id: a, text: "A normal PDR", why_not: "In an alert adult the PDR should be at least 8 Hz; 7 Hz is slow." }
@@ -126,13 +128,13 @@ quiz:
       - { id: c, text: "A mu rhythm", why_not: "Mu is central and blocks with movement of the opposite hand, not eye opening." }
       - { id: d, text: "Normal drowsiness", why_not: "The patient is alert. In drowsiness the PDR slows by about 1 Hz and then drops out; measure it in the alert, eyes-closed state." }
     explanation: "A PDR below 8 Hz in an awake adult is slow and suggests a mild diffuse encephalopathy, though drowsiness must be excluded first by measuring it right after eye closure in a clearly alert patient [1, 3]."
-  - stem: "Which manoeuvre most reliably attenuates the posterior dominant rhythm?"
+  - stem: "An alert adult's PDR is 8 Hz over the left hemisphere and 10 Hz over the right; both attenuate with eye opening. How should this be described?"
     choices:
-      - { id: a, text: "Eye opening", correct: true }
-      - { id: b, text: "Clenching the opposite fist", why_not: "Movement of the opposite hand blocks the mu rhythm, which is central, not the PDR." }
-      - { id: c, text: "Hyperventilation", why_not: "Hyperventilation can bring out slowing; it does not block the PDR." }
-      - { id: d, text: "Photic stimulation at 1 Hz", why_not: "Slow flashes give separate occipital evoked responses; they do not block the rhythm the way eye opening does." }
-    explanation: "The PDR is defined by its attenuation with eye opening (and, less completely, with mental effort such as arithmetic) [1]."
+      - { id: a, text: "A marked frequency asymmetry, suggesting dysfunction on the left (the slower side)", correct: true }
+      - { id: b, text: "Normal: a difference of up to 2 Hz is within normal limits", why_not: "A consistent difference of more than 1 Hz is a marked asymmetry; the IFCN glossary treats 1 Hz or more as abnormal in practice." }
+      - { id: c, text: "A sign of dysfunction on the right (the faster side)", why_not: "The slower side is the abnormal one." }
+      - { id: d, text: "Drowsiness", why_not: "Drowsiness slows both sides together; it does not make one side consistently slower." }
+    explanation: "ACNS terminology grades a consistent frequency asymmetry of 0.5–1 Hz as mild and of more than 1 Hz as marked [2]; the IFCN glossary treats a PDR difference of 1 Hz or more as abnormal in practice [1]. A consistently slower PDR points to dysfunction of that hemisphere [3, 4]."
   - stem: "During eye opening the PDR attenuates normally over the right hemisphere but persists over the left. What does this suggest?"
     choices:
       - { id: a, text: "A normal asymmetry of reactivity", why_not: "Normal reactivity is bilateral; a persistent one-sided failure is not normal." }
@@ -158,7 +160,7 @@ quiz:
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
-  - "Tatum WO, Selioutski O, Ochoa JG, et al. American Clinical Neurophysiology Society Guideline 7: Guidelines for EEG reporting. J Clin Neurophysiol. 2016;33(4):328-332. doi:10.1097/WNP.0000000000000319. PMID: 27482790."
+  - "Hirsch LJ, Fong MWK, Leitinger M, et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 version. J Clin Neurophysiol. 2021;38(1):1-29. doi:10.1097/WNP.0000000000000806. PMID: 33475321."
   - "Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields. 7th ed. Oxford University Press; 2017."
   - "Tatum WO, ed. Handbook of EEG Interpretation. 3rd ed. Springer Publishing; 2021."
 author: Electrodex drafting team (AI-assisted draft)
@@ -169,68 +171,73 @@ review_date: ""
 
 ## Definition
 
-The posterior dominant rhythm (PDR) is the alpha-frequency rhythm recorded over the back of the
-head during relaxed wakefulness with the eyes closed, which attenuates when the eyes open [1]. The
-IFCN glossary calls it the *alpha rhythm*; "PDR" is the usual shorthand in reports, and the ACNS
-reporting guideline asks for its frequency and reactivity in every routine EEG [2].
+The posterior dominant rhythm (PDR) is the rhythm over the posterior head regions in relaxed
+wakefulness with the eyes closed that attenuates when the eyes open [1, 2]. The IFCN glossary's term
+is the *alpha rhythm*, 8–13 Hz, and it lists PDR as a synonym; alpha-band activity with a different
+field or reactivity is not called the alpha rhythm [1]. ACNS terminology counts a rhythm as a PDR
+only once it has been shown to attenuate with eye opening, and gives its frequency to the nearest
+0.5 Hz [2].
 
-It is the first thing to look for in an awake recording: a PDR of normal frequency that reacts to
-eye opening is one of the strongest single signs that the background is normal.
+A PDR of normal frequency that reacts to eye opening is one of the strongest single signs that the
+awake background is normal [3].
 
 ## Key features
 
-- **Frequency:** 8–13 Hz in adults [1]. Most healthy adults sit between 9 and 11 Hz, and the
-  frequency stays above 8 Hz into old age in healthy people [3].
-- **Field:** maximal at O1 and O2, spreading to the parietal and posterior temporal electrodes and
-  falling off toward the front of the head: the *anterior–posterior gradient* [1, 3].
-- **Morphology:** rounded or slightly sharpened sinusoidal waves that wax and wane in amplitude,
-  forming spindle-shaped groups [3].
-- **Amplitude:** usually 20–60 µV in a referential montage at O1/O2, smaller in bipolar
-  chains [3]. It is often a little larger over the right hemisphere; a difference of up to about
-  50 % can be normal [3, 4].
-- **Reactivity:** attenuates (blocks) with eye opening, and less completely with mental effort,
-  then returns on eye closure [1].
-- **State:** best seen in relaxed wakefulness with the eyes closed. In drowsiness it slows by
-  about 1 Hz, breaks up and then drops out [3].
+- **Frequency:** 8–13 Hz in adults [1]. Most healthy adults are between 9 and 11 Hz, and it stays
+  at 8 Hz or more into old age in healthy people [3]. Young children are slower, reaching about
+  8 Hz by age 3 [3].
+- **Field:** maximal occipitally, spreading to the parietal and posterior temporal regions [1].
+  Lower-voltage, faster activity in front and higher-voltage, slower activity behind is the
+  anterior–posterior gradient [2].
+- **Amplitude:** mostly below 50 µV in adults, often much higher in children [1]. Judge amplitude
+  and its symmetry in a referential montage [2].
+- **Morphology:** rounded, sinusoidal waves that wax and wane [3].
+- **Reactivity:** attenuated by eye opening, and by attention and mental effort [1]; it returns when
+  the eyes close.
+- **State:** relaxed wakefulness with the eyes closed. In drowsiness it slows by about 1 Hz,
+  fragments and drops out [3].
 
 ## How to measure it
 
-1. Find a stretch of relaxed wakefulness with the eyes closed, ideally the first few seconds after
-   the eyes close, when the rhythm is fastest and most stable [3].
-2. In a posterior channel (P3-O1, P4-O2), count the waves between two 1 s grid lines, or measure
-   several consecutive waves with the caliper and divide.
-3. Check reactivity: find an eye opening (the technologist's note, a blink artifact in Fp1/Fp2)
-   and see whether the rhythm attenuates by at least half [1, 2].
-4. Compare the two sides for frequency, amplitude and reactivity.
-
-Report the frequency to the nearest half-hertz, the reactivity and any asymmetry [2].
+1. Pick relaxed wakefulness with the eyes closed, but not the first second after eye closure: the
+   rhythm briefly runs faster there (the *alpha squeak*) [2].
+2. Count the waves in P3-O1 or P4-O2 over one second, or over several seconds and divide. Report it
+   to the nearest 0.5 Hz [2].
+3. Confirm that it attenuates with eye opening [2].
+4. Compare the two sides for frequency, amplitude (in a referential montage) and reactivity [2].
 
 ## Clinical significance
 
-A PDR of normal frequency that reacts to eye opening is a strong sign of a normal awake
-background. A PDR below 8 Hz in an alert adult suggests a mild diffuse encephalopathy (for
-example toxic-metabolic, medication or degenerative) [3, 4].
-
-Asymmetries carry localising weight. A consistent frequency difference of more than about 1 Hz
-between the sides, or a large amplitude asymmetry (especially when the *left* is lower), suggests
-dysfunction on the slower or lower side [3, 4]. A failure of the PDR to attenuate on one side
-only (the *Bancaud phenomenon*) points to a lesion on the side that fails to react [3].
+- **Slow PDR:** below 8 Hz in an alert adult is abnormal and points to diffuse cerebral
+  dysfunction, such as a toxic-metabolic or medication effect or a degenerative disease [3, 4].
+  Exclude drowsiness first: measure it right after the patient is alerted.
+- **Frequency asymmetry:** a consistent difference of 0.5–1 Hz is a mild asymmetry and of more than
+  1 Hz a marked one [2]; the IFCN glossary treats 1 Hz or more as abnormal in practice [1]. The
+  slower side is the abnormal one [3, 4].
+- **Amplitude asymmetry:** under 50 % is mild and 50 % or more is marked, measured in a referential
+  montage [2]; more than 50 % is abnormal in practice [1]. The right is often slightly larger in
+  normal people [3]. A lower side suggests dysfunction there, or something between cortex and
+  electrode, such as a subdural collection; a higher side over a skull defect is a breach effect [2, 3].
+- **One-sided failure to attenuate** (the *Bancaud phenomenon*) points to a lesion on the side that
+  does not react, usually parietal or temporal [3].
+- **No PDR:** on its own this is not abnormal. Some healthy adults have a low-voltage record with
+  little alpha, and anxiety, poor eye closure or drowsiness can hide it [3].
 
 ## Don't confuse with
 
-- **Mu rhythm:** also alpha frequency, but central (C3/C4), arch-shaped, and blocked by movement
-  or the thought of movement of the opposite hand, not by eye opening [1].
-- **Slow alpha variant:** a notched 4–5 Hz rhythm that is a subharmonic of the PDR, mixed with it
-  and reacting like it [3].
-- **Alpha squeak:** a brief speed-up of the PDR in the second or so after the eyes close [3].
+- **Mu rhythm:** also alpha frequency, but central, arch-shaped, and blocked by movement of the
+  opposite hand, not by eye opening [1].
+- **Slow alpha variant:** a posterior rhythm, mostly 4–5 Hz and often notched, that is harmonically
+  related to the PDR and reacts like it; it is a normal variant [1].
+- **Alpha squeak:** a brief speed-up in the first second after eye closure. Don't measure the PDR
+  there [2].
 - **Alpha coma:** alpha-frequency activity in a comatose patient, usually diffuse or frontal and
-  unreactive; it is not a PDR at all [4].
+  unreactive. It is not a PDR [4].
 
 ## Pearls & pitfalls
 
-> Always check reactivity before calling a rhythm the PDR: open the eyes, then look again.
+> No attenuation with eye opening, no PDR: open the eyes, then look again.
 
-- Drowsiness makes a normal PDR look slow. Measure it when the patient is clearly alert [3].
-- Bipolar chains understate the amplitude of a broad posterior field: P3-O1 can look smaller than
-  C3-P3. Switch to a referential montage before calling the PDR low [3].
-- A small amount of right-greater-than-left amplitude asymmetry is normal [3, 4].
+- Drowsiness makes a normal PDR look slow. Measure it once the patient is clearly alert [3].
+- Bipolar chains understate a broad posterior field. Check amplitude in a referential montage
+  before you call the PDR low or asymmetric [2, 3].

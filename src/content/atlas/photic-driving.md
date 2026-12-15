@@ -5,7 +5,7 @@ title: Photic driving
 summary: Occipital rhythmic activity time-locked to repetitive flashes, at the flash rate or a harmonic of it; a normal response to photic stimulation.
 significance: normal
 stats:
-  frequency: "The flash rate, or a harmonic (occasionally a subharmonic) of it"
+  frequency: "The flash rate, or a harmonic (multiple) of it"
   location: "Occipital (O1/O2), bilateral and roughly symmetric"
   state: [awake, eyes closed]
   age: "All ages"
@@ -74,7 +74,7 @@ compare:
     differences:
       - { feature: "The Photic channel", this: "Flashing [2]", that: "Flat: no stimulus [2]" }
       - { feature: "Onset and offset", this: "Starts within a fraction of a second of the train and stops with it [3]", that: "Present before, between and after the trains [3]" }
-      - { feature: "Frequency", this: "Exactly the flash rate, or a harmonic or subharmonic of it [1, 3]", that: "The patient's own frequency, whatever the flash rate [1]" }
+      - { feature: "Frequency", this: "Exactly the flash rate, or a harmonic of it [1, 3]", that: "The patient's own frequency, whatever the flash rate [1]" }
       - { feature: "Waxing and waning", this: "Steady while the train lasts [3]", that: "Waxes and wanes over one to two seconds [3]" }
     takeaway: "Driving is time-locked to the stimulus: count the waves between two flashes and check that the rhythm starts and stops with the train [3]."
 
@@ -109,8 +109,8 @@ quiz:
     choices:
       - { id: a, text: "A photoparoxysmal response", correct: true }
       - { id: b, text: "Photic driving", why_not: "Driving is sinusoidal, occipital, at the flash rate or a harmonic, and stops with the train." }
-      - { id: c, text: "A photomyogenic (photomyoclonic) response", why_not: "That is frontal muscle activity, time-locked to the flashes, that stops with them; it is not cerebral spike-and-wave." }
-    explanation: "A photoparoxysmal response (generalized spikes or polyspike-and-wave provoked by the flashes, especially if it outlasts the train) is associated with photosensitive epilepsy. The European algorithm sets out how to test and grade photosensitivity safely [2]."
+      - { id: c, text: "A photomyogenic response", why_not: "That is anterior muscle activity, time-locked to the flashes, that stops promptly when they stop; it is not cerebral spike-and-wave." }
+    explanation: "A photoparoxysmal response is spike-and-wave or polyspike-and-wave provoked by the flashes. The generalized types, including those that outlast the train by a few seconds, are the ones strongly associated with epilepsy; responses confined to the occipital regions are not [1]. The European algorithm stops the train as soon as a photoparoxysmal response appears, to avoid provoking a seizure [2]."
   - stem: "Which stimulus settings are part of a standard photic stimulation protocol?"
     choices:
       - { id: a, text: "Trains of about 10 s at a series of rates from about 1 Hz up to 60 Hz", correct: true }
@@ -145,58 +145,59 @@ review_date: ""
 
 ## Definition
 
-Photic driving is a physiological response to repetitive flashes of light: rhythmic activity over
-the occipital regions, time-locked to the stimulus, at the flash rate or at a harmonic (multiple)
-of it, occasionally at a subharmonic [1]. It is the normal response to intermittent photic
-stimulation (IPS), one of the standard activation procedures of a routine EEG [2].
+Photic driving is the physiological response to repetitive flashes: periodic activity over the
+posterior regions, time-locked to the stimulus, at the flash rate or a harmonic of it [1]. It is
+usually seen at flash rates of about 1–30 Hz. Separate visual evoked responses to single flashes, or
+to flashes below about 5 Hz, are not called driving [1]. Driving is the normal response to
+intermittent photic stimulation (IPS), a standard activation procedure [1, 2].
 
 ## The procedure
 
-Intermittent photic stimulation is done with a stroboscopic lamp about 30 cm in front of the
-eyes. The updated European algorithm uses trains of about 10 s at a fixed series of rates
-(1, 2, 8, 10, 15, 18, 20, 25, 40, 50 and 60 Hz), with pauses between them, testing the moment of
-eye closure, the eyes-closed state and eyes open [2]. Its main clinical purpose is to detect
-photosensitivity; the driving response itself is the normal by-product.
+IPS uses a stroboscopic lamp about 30 cm in front of the eyes. The updated European algorithm gives
+trains of about 10 s at a fixed series of rates (1, 2, 8, 10, 15, 18, 20, 25, 40, 50 and 60 Hz), and
+tests the moment of eye closure, the eyes-closed state and the eyes open [2]. Its clinical purpose is
+to detect photosensitivity; the train is stopped as soon as a photoparoxysmal response appears [2].
+Driving itself is the normal by-product.
 
 ## Key features
 
 - **Frequency:** at the flash rate or a harmonic of it; best at rates near the patient's alpha
-  frequency and at half of it [3].
+  frequency [1, 3].
 - **Time-locking:** starts within a fraction of a second of the train and stops with it [3].
 - **Field:** occipital (O1/O2), spreading a little to the posterior temporal and parietal
   electrodes; bilateral and roughly symmetric [1, 3].
-- **Low rates (1–3 Hz):** separate visual evoked responses after each flash rather than a
-  rhythm [3].
-- **Amplitude:** modest, often about the size of the PDR or less.
+- **Low rates:** below about 5 Hz, separate evoked responses to each flash rather than a rhythm
+  [1, 3].
 - **Absence:** common and normal, on both sides [3, 4].
 
 ## Clinical significance
 
-Driving itself is normal. Two things matter:
+Driving is normal, and so is its absence; report either without calling it abnormal [3]. What
+matters clinically:
 
-- **Asymmetry:** a consistent, marked difference between the sides across several rates may
-  point to the side with less driving, but driving is variable and asymmetry must be interpreted
-  cautiously and alongside the rest of the EEG [3, 4].
-- **Other responses to IPS:** the *photoparoxysmal response* (spikes or polyspike-and-wave,
-  usually generalized, provoked by the flashes) indicates photosensitivity and is associated with
-  photosensitive epilepsies; the *photomyogenic* (photomyoclonic) response is frontal muscle
-  activity time-locked to the flashes, which stops with them and is not epileptiform [2, 4].
+- **Photoparoxysmal response (PPR):** spike-and-wave or polyspike-and-wave provoked by the flashes,
+  the abnormal response IPS is looking for. It ranges from occipital spikes time-locked to the
+  flashes to generalized discharges that can outlast the train by a few seconds. Only the
+  generalized types are strongly associated with epilepsy [1].
+- **Photomyogenic response:** brief, repetitive muscle spikes over the front of the head, time-locked
+  to the flashes. They often build up in size, stop promptly when the flashes stop, and come with
+  eyelid flutter. It is a physiological artifact, not epileptiform [1].
+- **Asymmetry:** driving is variable; a consistent, marked difference across several rates may point
+  to the side with less driving, but read it with the rest of the EEG [3, 4].
 
 ## Don't confuse with
 
-- **Posterior dominant rhythm:** present without flashes and not time-locked to them; compare the
+- **Posterior dominant rhythm:** present without flashes and not time-locked to them. Compare the
   occipital rhythm's frequency with the flash rate.
-- **Photoparoxysmal response:** epileptiform discharges, often generalized, that may outlast the
-  train [2].
-- **Photomyogenic response:** frontal, very fast, muscle potentials at the flash rate, abolished
-  when the eyes open or the face relaxes [4].
-- **Electroretinogram / photocell artifact:** sharp, very short responses at the frontal
-  electrodes with each flash, from the retina or the lamp itself.
+- **Photoparoxysmal response:** epileptiform discharges, not a sinusoidal rhythm at the flash rate
+  [1].
+- **Photomyogenic response:** anterior muscle spikes that stop with the flashes [1].
+- **Electroretinogram or photocell artifact:** very brief deflections at the frontal electrodes with
+  each flash, from the retina or the lamp itself.
 
 ## Pearls & pitfalls
 
-> Always read photic stimulation with the stimulator channel on the screen: driving is defined by
-> its timing.
+> Read photic stimulation with the stimulator channel on screen: driving is defined by its timing.
 
 - Count waves per flash: one per flash is fundamental driving, two is the second harmonic.
 - Absent driving is normal. Do not report it as an abnormality [3].

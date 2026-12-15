@@ -15,12 +15,12 @@ const byId = new Map(pages.map((p) => [p.data.id, p]));
 const forLearners = (id: string) => !!byId.get(id) && (byId.get(id)!.data.reviewed || SHOW_DRAFTS);
 const reviewOnly = (id: string) => !!byId.get(id) && !forLearners(id);
 
-/** Steps in a tutorial: overview + one per "## " section + examples + exercises + quiz. */
+/** Steps in a tutorial: one per part it has (Learn, See it, Tell apart, Find it, Check). */
 function tutorialOf(id: string) {
   const p = byId.get(id);
   if (!p) return undefined;
-  const sections = ((p.body ?? '').match(/^##\s+/gm) ?? []).length;
-  return { steps: 1 + sections + p.data.examples.length + p.data.compare.length + p.data.identify.length + 1, questions: p.data.quiz.length };
+  const parts = [true, p.data.examples.length > 0, p.data.compare.length > 0, p.data.identify.length > 0, true];
+  return { steps: parts.filter(Boolean).length, questions: p.data.quiz.length };
 }
 function status(id: string, phase: number): 'unlogged' | 'draft' | 'locked' {
   if (phase > 1) return 'locked';

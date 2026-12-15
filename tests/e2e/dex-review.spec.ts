@@ -104,8 +104,9 @@ test.describe('Dex physician review', () => {
     expect(t.signoff.verdict).toBe('revise');
     expect(t.notes).toHaveLength(2);
     expect(t.notes[0]).toMatchObject({ step: 'overview', target: 'overview:objectives', verdict: 'change', suggestion: 'Show that lambda waves disappear with the eyes closed.' });
-    expect(t.notes[0].context).toContain('What you will learn');
-    expect(t.notes[1]).toMatchObject({ step: 'compare-1', verdict: 'wrong', kind: 'figure' });
+    expect(t.notes[0].context).toContain('You should be able to\nRecognise');
+    expect(t.notes[1]).toMatchObject({ step: 'compare', target: 'compare-1:figure-b', stepTitle: 'Tell apart · Lambda waves or POSTS?', verdict: 'wrong', kind: 'figure' });
+    expect(t.notes[1].link).toMatch(/#compare-1$/);
     expect(t.notes[1].figure).toContain('station/?scenario=sleep-n2-n3');
     const types = x.events.map((e: { type: string }) => e.type);
     expect(types).toContain('step');

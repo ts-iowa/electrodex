@@ -14,7 +14,7 @@ confused_with: [lambda-waves, vertex-wave]
 objectives:
   - Recognise the triangular, surface-positive occipital transient of light sleep
   - Read its polarity correctly at the occipital end of the double banana
-  - Know its relation to sleep stages
+  - Know its sleep stages, and that a persistent asymmetry needs a closer look
   - Separate POSTS from lambda waves, vertex waves and occipital spikes
 
 examples:
@@ -136,30 +136,23 @@ review_date: ""
 
 ## Definition
 
-Positive occipital sharp transients of sleep (POSTS) are sharp transients maximal over the
-occipital regions, positive relative to other areas, occurring spontaneously during sleep, alone
+Positive occipital sharp transients of sleep (POSTS) are sharp transients maximal over the occipital
+regions, positive relative to other areas, occurring apparently spontaneously during sleep, single
 or in runs [1]. They are a normal feature of light NREM sleep [2].
 
 ## Key features
 
-- **Shape:** monophasic or biphasic, with a dominant positive, triangular phase: a steep rise and
-  a slower fall, often described as a reversed check mark [3].
-- **Amplitude:** usually under 50 µV, occasionally larger [3].
+- **Shape:** a dominant positive, triangular phase: a steep rise and a slower fall, often described
+  as a reversed check mark [3].
+- **Amplitude:** generally below 50 µV [1].
 - **Field:** occipital (O1/O2), bilaterally synchronous; mild asymmetry is common [3, 4].
-- **Occurrence:** single or in runs at about 4–5 per second [3].
+- **Occurrence:** single or in runs of about 4–5 per second [3].
 - **State:** late N1 and N2; less in N3; rare in REM [2].
 - **Age:** most common in adolescents and young adults [4].
 
-## Polarity in the double banana
-
-POSTS are positive at O1 and O2, which are input 2 of the last channel in each chain (P3-O1,
-P7-O1, P4-O2, P8-O2). A channel deflects up when input 2 is positive relative to input 1, so POSTS
-point **up** at the occipital end of the double banana. In a referential montage (O1-A1) they
-point down, as a positive wave at input 1 should.
-
 ## Clinical significance
 
-Normal. Their importance is in not over-reading them:
+A normal finding. It does not make the record abnormal. Its importance is in not over-reading it:
 
 - runs of POSTS can look like rhythmic occipital sharp activity;
 - their sharp, triangular shape can look like occipital spikes [3, 4].
@@ -169,14 +162,17 @@ the side where they are smaller or absent [4].
 
 ## Don't confuse with
 
-- **Lambda waves:** identical shape, polarity and field, but awake, eyes open and scanning [3].
+- **Lambda waves:** identical shape, polarity and field, but awake, eyes open and scanning [1, 3].
 - **Vertex waves:** negative and central [1].
-- **Occipital spikes:** usually negative, stand out from the background and are not limited to
-  light sleep.
+- **Occipital spikes:** usually negative, stand out from the background and are not limited to light
+  sleep.
 
 ## Pearls & pitfalls
 
 > Positive, occipital and asleep: POSTS. Positive, occipital and scanning a picture: lambda.
 
-- Check the state before anything else: the shape alone cannot separate POSTS from lambda waves.
-- Polarity helps rule out spikes: most occipital spikes are surface-negative.
+- Check the state first: shape alone cannot separate POSTS from lambda waves.
+- Polarity rules out most spikes. O1 and O2 are input 2 of the last channel in each chain (P3-O1,
+  P7-O1, P4-O2, P8-O2), and a channel deflects up when input 2 is positive, so POSTS point **up** at
+  the occipital end of the double banana. In a referential montage (O1-A1) they point down. Most
+  occipital spikes are negative and do the opposite.

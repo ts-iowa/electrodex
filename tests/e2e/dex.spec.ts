@@ -24,24 +24,32 @@ test.describe('Dex tutorials', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await openTutorial(page, 'mu-rhythm');
 
-    // One step at a time; Next and the outline move between them.
+    // Five steps, one at a time: the whole description is step 1, all examples step 2.
     const current = page.locator('.step.is-current');
     await expect(current).toHaveCount(1);
+    await expect(page.locator('.tut__step-link')).toHaveCount(5);
     await expect(current.locator('.step__title')).toHaveText('Mu rhythm');
+    await expect(current.locator('.step__sub h3', { hasText: 'Clinical significance' })).toBeVisible();
     await page.locator('[data-next]').click();
     await expect(page).toHaveURL(/#step-2$/);
-    await expect(current.locator('.step__title')).not.toHaveText('Mu rhythm');
+    await expect(current.locator('.step__title')).toHaveText('See it on the tracing');
+    expect(await current.locator('figure.tf').count()).toBeGreaterThan(1);
+
+    // The outline's section links open the step and jump to the section.
+    await page.locator('.tut__sub-link', { hasText: 'Clinical significance' }).click();
+    await expect(page).toHaveURL(/#read-clinical-significance$/);
+    await expect(current).toHaveAttribute('data-step-key', 'overview');
 
     // Citations link to the reference list.
     await expect(page.locator('sup.cite a').first()).toHaveAttribute('href', /^#ref-\d+$/);
 
     // Tell apart: the pattern beside a look-alike, with a table of the differences.
-    await page.locator('.tut__part').filter({ hasText: 'Tell apart' }).locator('.tut__step-link').first().click();
+    await page.locator('.tut__part[data-part="compare"] .tut__step-link').click();
     await expect(current.locator('figure.tf')).toHaveCount(2);
     await expect(current.locator('.cmp__table tbody tr').first()).toBeVisible();
 
     // Find it: a miss, then a hit.
-    await page.locator('.tut__step-link').filter({ hasText: /Your turn/ }).click();
+    await page.locator('.tut__part[data-part="find"] .tut__step-link').click();
     const fig = page.locator('.step.is-current figure.tf--exercise');
     const targets: Array<{ t0: number; t1: number; rows: number[] }> = JSON.parse((await fig.getAttribute('data-targets'))!);
     expect(targets.length).toBeGreaterThan(0);
@@ -53,7 +61,7 @@ test.describe('Dex tutorials', () => {
     await expect(fig).toHaveClass(/is-revealed/);
 
     // Check: answer every question, then mark complete.
-    await page.locator('.tut__step-link').filter({ hasText: 'Quiz' }).click();
+    await page.locator('.tut__part[data-part="check"] .tut__step-link').click();
     const questions = page.locator('.step.is-current .quiz__q');
     const n = await questions.count();
     expect(n).toBeGreaterThanOrEqual(1);

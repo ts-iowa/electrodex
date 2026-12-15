@@ -14,7 +14,7 @@ confused_with: [k-complex, beta-activity, mu-rhythm]
 objectives:
   - Recognise a spindle by its frequency, duration, envelope and field
   - Know the AASM definition and its role in scoring N2
-  - Know where spindles come from, and the two kinds of spindle
+  - Know how to report spindles (present and normal, abnormal, or absent)
   - Recognise when spindles are abnormal (asymmetric, absent, excessive)
 
 examples:
@@ -97,12 +97,13 @@ quiz:
       - { id: c, text: "A negative sharp wave followed by a positive wave, lasting at least 0.5 s", why_not: "That is the K-complex." }
       - { id: d, text: "Any 20–25 Hz activity in sleep", why_not: "That is beta." }
     explanation: "The AASM defines a spindle as a train of distinct waves at 11–16 Hz (most commonly 12–14 Hz), lasting ≥ 0.5 s, usually maximal in central derivations [4]."
-  - stem: "Where are sleep spindles generated?"
+  - stem: "An adult on a high dose of a benzodiazepine has abundant, well-formed fast spindles in N2. How should they be reported?"
     choices:
-      - { id: a, text: "In thalamocortical circuits, paced by the thalamic reticular nucleus", correct: true }
-      - { id: b, text: "In the occipital cortex alone", why_not: "Spindles are thalamocortical and central in field." }
-      - { id: c, text: "In the brainstem reticular formation", why_not: "The brainstem modulates sleep but the spindle oscillation is thalamocortical." }
-    explanation: "Spindles arise from thalamic and corticothalamic networks, with the reticular nucleus of the thalamus as pacemaker [2]."
+      - { id: a, text: "As excessive spindles, most likely a medication effect", correct: true }
+      - { id: b, text: "As an epileptiform abnormality", why_not: "Spindles are a normal sleep graphoelement; more of them is not epileptiform." }
+      - { id: c, text: "As evidence of a thalamic lesion", why_not: "Thalamic and hemispheric lesions reduce spindles on one side; they do not cause abundant fast spindles on both." }
+      - { id: d, text: "As normal; spindle number never matters", why_not: "Excess, asymmetric or absent spindles are all worth reporting." }
+    explanation: "Benzodiazepines and barbiturates make spindles more abundant and faster [5]. Report spindles as present and normal, or present but abnormal (asymmetric, wrong location or frequency, poorly formed), or absent [6]."
   - stem: "Throughout a night, spindles are present over the left hemisphere but absent over the right. What does this suggest?"
     choices:
       - { id: a, text: "A right hemisphere (cortical or thalamic) lesion", correct: true }
@@ -142,6 +143,7 @@ references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
   - "Berry RB, Quan SF, Abreu AR, et al. The AASM Manual for the Scoring of Sleep and Associated Events: Rules, Terminology and Technical Specifications. Version 2.6. American Academy of Sleep Medicine; 2020."
   - "Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields. 7th ed. Oxford University Press; 2017."
+  - "Hirsch LJ, Fong MWK, Leitinger M, et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 version. J Clin Neurophysiol. 2021;38(1):1-29. doi:10.1097/WNP.0000000000000806. PMID: 33475321."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false
@@ -150,45 +152,40 @@ review_date: ""
 
 ## Definition
 
-A sleep spindle is a train of distinct waves at 11–16 Hz (most often 12–14 Hz) lasting at least
-0.5 s, usually maximal over the central regions [4]. With the K-complex it defines stage N2, and it
-persists, less often, into N3 [1, 4]. The name comes from its shape: the waves grow and then
-shrink, like thread wound on a spindle [3].
+A sleep spindle is a train of waves at 11–16 Hz (most often 12–14 Hz) lasting at least 0.5 s,
+generally of higher amplitude centrally, during sleep [3, 4]. With the K-complex it defines stage N2,
+and it persists, less often, into N3 [1, 4]. The waves grow and then shrink, like thread wound on a
+spindle [3]. Spindles come from thalamocortical circuits, so they also test the thalamus and its
+connections [2].
 
 ## Key features
 
-- **Frequency:** 11–16 Hz; most 12–14 Hz [4].
-- **Duration:** ≥ 0.5 s; usually 0.5–1.5 s [4].
+- **Frequency:** 11–16 Hz; most 12–14 Hz [3, 4].
+- **Duration:** at least 0.5 s; usually 0.5–1.5 s [4].
 - **Envelope:** waxing and waning (fusiform) [2].
-- **Field:** maximal centrally (C3/C4, Cz) and frontocentrally; bilaterally symmetric and
+- **Field:** maximal centrally (C3/C4, Cz) and fronto-centrally; bilaterally symmetric and
   synchronous in adults [1, 2].
-- **Amplitude:** usually under 50 µV [5].
+- **Amplitude:** mostly below 50 µV [5].
 - **State:** N2, less in N3, absent in REM [2].
-- **Two kinds:** slower (about 12 Hz) spindles with a frontal maximum and faster (about 14 Hz)
-  spindles with a centroparietal maximum [2].
-
-## How it arises
-
-Spindles are generated by thalamocortical circuits. Neurons of the thalamic reticular nucleus
-fire rhythmic bursts that inhibit thalamocortical relay cells, which rebound and drive the cortex
-at spindle frequency [2]. Spindles are thought to protect sleep by gating sensory input to the
-cortex, and they are linked to memory consolidation; their density falls with age [2].
+- **Age:** density falls with age [2].
 
 ## Clinical significance
 
-Normal spindles mark N2 sleep and a functioning thalamocortical system. Abnormal:
+Normal spindles mark N2 sleep and a working thalamocortical system. Report spindles (and
+K-complexes) as present and normal, present but abnormal (asymmetric, wrong location or frequency,
+poorly formed), or absent [6]. Abnormal:
 
-- **Persistent asymmetry or absence on one side:** points to a lesion of the hemisphere or the
-  thalamus on the side with fewer spindles [3, 5].
-- **Absent spindles** in a record with apparent sleep: may reflect deep encephalopathy or
-  thalamic dysfunction (in the ICU, spindles are a favourable sign) [5].
+- **Persistent asymmetry or one-sided absence:** points to a lesion of the hemisphere or thalamus on
+  the side with fewer spindles [3, 5].
+- **Absent spindles** in a record that otherwise looks asleep: may reflect encephalopathy or thalamic
+  dysfunction. In an ICU recording, preserved sleep spindles are a favourable sign [5].
 - **Excessive, fast spindles:** often a benzodiazepine or barbiturate effect [5].
 
 ## Don't confuse with
 
-- **Beta activity:** continuous, faster, without the waxing and waning bursts or the central
+- **Beta activity:** continuous and usually faster, without waxing and waning bursts or a central
   maximum [5].
-- **Mu rhythm:** arch-shaped, 7–11 Hz, central, and in wakefulness.
+- **Mu rhythm:** arch-shaped, 7–11 Hz, central, and in wakefulness [3].
 - **Alpha intrusion in sleep:** slower (8–12 Hz), posterior, and with arousal.
 - **Spindle coma:** spindle-like activity in a comatose patient; a different setting entirely [5].
 
@@ -196,5 +193,5 @@ Normal spindles mark N2 sleep and a functioning thalamocortical system. Abnormal
 
 > Spindle or beta? Spindles come in bursts that wax and wane; beta just keeps going.
 
-- The first spindle (or K-complex) is the start of N2 [4].
-- Spindles are often right after a K-complex: look for both together.
+- The first spindle (or K-complex) not linked to an arousal marks the start of N2 [4].
+- Spindles often ride on or follow a K-complex: look for both together.

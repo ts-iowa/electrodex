@@ -59,6 +59,9 @@ function textOf(el: Element | null, max = 6000): string {
   if (!el) return '';
   const c = el.cloneNode(true) as HTMLElement;
   c.querySelectorAll('.rv-chip, noscript, svg, .tf__hits, .tf__cursor').forEach((x) => x.remove());
+  // Keep block boundaries (list items, paragraphs, table cells) as line breaks or spaces.
+  c.querySelectorAll('li, p, legend, h1, h2, h3, h4, dt, dd, tr, blockquote, figcaption').forEach((x) => x.append('\n'));
+  c.querySelectorAll('th, td').forEach((x) => x.append(' '));
   const t = (c.textContent ?? '').replace(/[ \t\r\f\v]+/g, ' ').replace(/\s*\n\s*/g, '\n').replace(/\n{2,}/g, '\n').trim();
   return t.length > max ? `${t.slice(0, max)}…` : t;
 }
@@ -144,10 +147,6 @@ export function initReviewPanel(): void {
   const stepTitle = (key: string) => (key.startsWith('tutorial') ? 'Whole tutorial' : (stepEl(key)?.querySelector('.step__title')?.textContent?.trim() ?? key));
   const targetEl = (target: string) => root.querySelector<HTMLElement>(`[data-review-target="${CSS.escape(target)}"]`);
   const notesFor = (target: string) => store.notes.filter((n) => n.tutorial === tutorial && n.target === target);
-  const stepIndex = (key: string) => {
-    const el = stepEl(key);
-    return el ? Number(el.dataset.step) : -1;
-  };
 
   /* -- chips on the page */
   function paintChips() {
@@ -184,21 +183,34 @@ export function initReviewPanel(): void {
     return el.contains(r.commonAncestorContainer) ? sel.toString().trim().slice(0, 2000) : '';
   }
 
+  const PART: Record<string, string> = { learn: 'Learn', see: 'See it', compare: 'Tell apart', find: 'Find it', check: 'Check' };
+  /** Where on the page a target is: its step, and the section of that step it sits in. */
+  function placeOf(el: HTMLElement | null) {
+    const stepNode = el?.closest<HTMLElement>('.step');
+    if (!el || !stepNode) return { step: 'tutorial', title: 'Whole tutorial', anchor: '' };
+    const sub = el.closest<HTMLElement>('.step__sub');
+    const part = PART[stepNode.dataset.part ?? ''] ?? stepTitle(stepNode.dataset.stepKey ?? '');
+    return {
+      step: stepNode.dataset.stepKey ?? '',
+      title: sub && sub !== el ? `${part} · ${sub.dataset.reviewLabel ?? ''}` : part,
+      anchor: sub?.id ?? stepNode.id,
+    };
+  }
+
   function newNote(target: string) {
     reload();
     const el = targetEl(target);
-    const step = target.startsWith('tutorial') ? 'tutorial' : target.split(':')[0];
-    const idx = stepIndex(step);
+    const place = placeOf(el);
     const note = addNote(store, {
       tutorial,
-      step,
-      stepTitle: stepTitle(step),
+      step: place.step,
+      stepTitle: place.title,
       target,
       targetLabel: el?.dataset.reviewLabel ?? 'General comment',
       kind: el?.dataset.reviewKind ?? 'tutorial',
       context: textOf(el),
       figure: el?.dataset.reviewFigure ? new URL(el.dataset.reviewFigure, location.href).href : undefined,
-      link: `${location.origin}${location.pathname}${idx >= 0 ? `#step-${idx + 1}` : ''}`,
+      link: `${location.origin}${location.pathname}${place.anchor ? `#${place.anchor}` : ''}`,
       quote: selectionIn(el),
     });
     persist();

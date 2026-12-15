@@ -15,7 +15,7 @@ objectives:
   - Describe the normal build-up of slowing during hyperventilation and its resolution
   - Know which features of the response are abnormal
   - Know what hyperventilation is for, and who should not do it
-  - Read the response alongside the technologist's notes
+  - Read the response alongside the technologist's notes on timing and effort
 
 examples:
   - title: Slowing appears after two minutes
@@ -157,60 +157,64 @@ review_date: ""
 
 ## Definition
 
-The hyperventilation (HV) response is the slowing of the EEG brought out by voluntary deep,
-regular over-breathing: diffuse, bilaterally synchronous theta, and later delta, that builds up
-during HV and resolves after it ends [1]. HV is a standard activation procedure, used mainly
-because it provokes absence seizures and other epileptiform activity [2].
+Hyperventilation (HV) is deep, regular breathing for several minutes, used as an activation
+procedure [1]. The normal HV response is a build-up of diffuse, bilaterally synchronous theta, and
+later delta, that resolves after over-breathing stops [3]. HV is done mainly because it provokes
+absence seizures and other epileptiform activity [2].
 
 ## The procedure
 
 The patient breathes deeply and regularly, usually for 3 minutes (some laboratories use 5), most
-often with the eyes closed. The technologist notes the start, each minute, the end and the
-recovery period, and watches for clinical change [4]. The fall in carbon dioxide constricts
-cerebral vessels, and the resulting slowing is thought to reflect that, with low blood glucose
-and young age enhancing it [3].
+often with the eyes closed, and is recorded for at least a minute afterwards. The technologist notes
+the start, each minute, the end, the patient's effort and any clinical change [4]. The fall in
+carbon dioxide constricts cerebral vessels; low blood glucose and young age make the response larger
+[3].
 
 ## Key features
 
-- **Build-up:** first in brief runs, often after a minute or more, then longer runs near the
-  end [3].
+- **Build-up:** brief runs at first, often after a minute or more, then longer runs near the end
+  [3].
 - **Frequency:** theta, slowing into delta as HV continues.
-- **Field:** diffuse and bilaterally synchronous; frontally predominant in adults, often
-  posterior and very high-voltage in children [3].
+- **Field:** diffuse and bilaterally synchronous; frontally predominant in adults, often posterior and
+  very high-voltage in children [3].
 - **Amplitude:** varies with age and effort; often slight or absent in older adults [3, 4].
 - **Resolution:** within about a minute after HV stops [3, 4].
 
 ## Clinical significance
 
-A symmetric response that resolves on time is normal at any size. HV is valuable because:
+A symmetric response that resolves on time is normal at any size, and so is no response. Abnormal
+are:
 
-- it provokes **absence seizures** (3 Hz spike-and-wave) in most untreated children with absence
-  epilepsy, and can bring out other generalized and focal discharges;
-- in a large prospective series it provoked seizures in 2.2 % and brought out or increased
-  interictal discharges in 12.2 % of patients with suspected epilepsy, with no serious adverse
-  events [2].
+- **asymmetric or focal** slowing brought out by HV;
+- slowing that **persists** well beyond a minute after HV, or comes back;
+- **epileptiform** discharges, above all generalized 3 Hz spike-and-wave with impaired
+  responsiveness (an absence seizure) [3, 4].
 
-Abnormal responses: **asymmetric or focal** slowing, slowing that **persists** well beyond a
-minute after HV, and **epileptiform** discharges [3, 4].
+HV provokes absence seizures in most untreated children with absence epilepsy. In a large
+prospective series it provoked seizures in 2.2 % and brought out or increased interictal discharges
+in 12.2 % of patients with suspected epilepsy, with no serious adverse events [2].
+
+Report whether HV was done, for how long and with what effort, the response and its resolution [1, 4].
+A weak effort makes a normal result unreliable.
 
 ## Safety
 
 HV is usually omitted in recent stroke or subarachnoid haemorrhage, significant cardiac or
-respiratory disease, sickle cell disease or trait, moyamoya disease, raised intracranial pressure
-and pregnancy near term, and in patients unable to cooperate [4].
+respiratory disease, sickle cell disease or trait, moyamoya disease, raised intracranial pressure,
+late pregnancy, and in patients unable to cooperate [4].
 
 ## Don't confuse with
 
 - **Encephalopathy (generalized slowing):** present at rest and not tied to HV.
 - **Frontal intermittent rhythmic delta (FIRDA):** occurs without HV.
-- **Absence seizure:** 3 Hz *spike*-and-wave, often with impaired responsiveness; ask the patient
-  to recall a word or count during a run [4].
-- **Drowsiness:** patients who stop breathing deeply may drift off; check the technologist's
-  notes and the PDR.
+- **Absence seizure:** 3 Hz *spike*-and-wave. During a run, ask the patient to remember a word or keep
+  counting [4].
+- **Drowsiness or sleep:** patients who stop over-breathing may drift off. Check the technologist's
+  notes, the eye channels and the PDR.
 
 ## Pearls & pitfalls
 
 > Judge symmetry and resolution, not size: a huge, symmetric response that resolves is normal.
 
-- Ask the technologist to note poor effort; a weak HV is an unreliable test [4].
-- Slowing that lasts several minutes after HV, especially in an adult, is not normal.
+- Slowing that lasts minutes after HV, especially in an adult, is not normal: check the glucose and
+  look for a focal cause.

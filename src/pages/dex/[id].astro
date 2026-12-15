@@ -87,18 +87,23 @@ const quiz = d.quiz.map((q) => ({
 
 type Part = 'learn' | 'see' | 'compare' | 'find' | 'check';
 const PART_LABEL: Record<Part, string> = { learn: 'Learn', see: 'See it', compare: 'Tell apart', find: 'Find it', check: 'Check' };
-const steps: Array<{ part: Part; title: string; key: string }> = [
-  { part: 'learn', title: 'Overview', key: 'overview' },
-  ...sections.map((s) => ({ part: 'learn' as Part, title: s.title, key: `read-${s.slug}` })),
-  ...examples.map((e, i) => ({ part: 'see' as Part, title: e.ex.title, key: `example-${i + 1}` })),
-  ...compares.map((e, i) => ({ part: 'compare' as Part, title: e.c.title, key: `compare-${i + 1}` })),
-  ...exercises.map((e, i) => ({ part: 'find' as Part, title: e.x.title ?? `Find it on the tracing${exercises.length > 1 ? ` (${i + 1})` : ''}`, key: `find-${i + 1}` })),
-  { part: 'check', title: `Quiz (${quiz.length} ${quiz.length === 1 ? 'question' : 'questions'})`, key: 'quiz' },
+// One step per part; each step scrolls, and the outline links to the sections inside it. Section
+// ids (read-…, example-N, compare-N, find-N) are also the review-note targets, so keep them stable.
+type Sub = { id: string; title: string };
+const findTitle = (x: (typeof exercises)[number]['x'], i: number) => x.title ?? `Find it on the tracing${exercises.length > 1 ? ` (${i + 1})` : ''}`;
+const allSteps: Array<{ part: Part; title: string; key: string; subs: Sub[] }> = [
+  { part: 'learn', title: 'Description', key: 'overview', subs: sections.map((s) => ({ id: `read-${s.slug}`, title: s.title })) },
+  { part: 'see', title: examples.length === 1 ? 'Labelled example' : 'Labelled examples', key: 'examples', subs: examples.map((e, i) => ({ id: `example-${i + 1}`, title: e.ex.title })) },
+  { part: 'compare', title: compares.length === 1 ? compares[0].c.title : 'Look-alikes', key: 'compare', subs: compares.length > 1 ? compares.map((e, i) => ({ id: `compare-${i + 1}`, title: e.c.title })) : [] },
+  { part: 'find', title: exercises.length === 1 ? findTitle(exercises[0].x, 0) : 'Find it yourself', key: 'find', subs: exercises.length > 1 ? exercises.map((e, i) => ({ id: `find-${i + 1}`, title: findTitle(e.x, i) })) : [] },
+  { part: 'check', title: `Quiz (${quiz.length} ${quiz.length === 1 ? 'question' : 'questions'})`, key: 'quiz', subs: [] },
 ];
-let n = 0;
-const stepNo = () => n++;
+const counts: Record<Part, number> = { learn: 1, see: examples.length, compare: compares.length, find: exercises.length, check: quiz.length };
+const steps = allSteps.filter((s) => counts[s.part] > 0);
 const total = steps.length;
-const parts = (['learn', 'see', 'compare', 'find', 'check'] as Part[]).filter((p) => steps.some((s) => s.part === p));
+const stepIndex = (part: Part) => steps.findIndex((s) => s.part === part);
+const kicker = (part: Part) => `${PART_LABEL[part]} · Step ${stepIndex(part) + 1} of ${total}`;
+const sectionId = (part: Part) => `step-${stepIndex(part) + 1}`;
 
 // The next tutorial in Dex order (for the "next" link after the quiz).
 const pages = await getCollection('atlas');
@@ -150,33 +155,40 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             <div class="tut__ruler"><span class="tut__ruler-fill"></span></div>
             <span class="tut__progress-text mono">Step 1 of {total}</span>
           </div>
-          {
-            parts.map((p) => (
-              <div class="tut__part">
-                <h2 class="tut__part-title">{PART_LABEL[p]}</h2>
-                <ol>
-                  {steps.map((s, i) =>
-                    s.part === p ? (
-                      <li>
-                        <a href={`#step-${i + 1}`} class="tut__step-link" data-goto={i}>
-                          <span class="tut__tick" aria-hidden="true" />
-                          <span>{s.title}</span>
-                        </a>
-                      </li>
-                    ) : null,
+          <ol class="tut__steps">
+            {
+              steps.map((s, i) => (
+                <li class="tut__part" data-part={s.part}>
+                  <a href={`#step-${i + 1}`} class="tut__step-link" data-goto={i}>
+                    <span class="tut__tick" aria-hidden="true" />
+                    <span class="tut__step-text">
+                      <span class="tut__part-title">{i + 1}. {PART_LABEL[s.part]}</span>
+                      <span class="tut__step-name">{s.title}</span>
+                    </span>
+                  </a>
+                  {s.subs.length > 0 && (
+                    <ul class="tut__subs">
+                      {s.subs.map((u) => (
+                        <li>
+                          <a href={`#${u.id}`} class="tut__sub-link" data-goto-step={i} data-anchor={u.id}>
+                            {u.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                </ol>
-              </div>
-            ))
-          }
+                </li>
+              ))
+            }
+          </ol>
           <p class="tut__status mono" data-status>Not started</p>
           <ReviewToggle />
         </nav>
 
         <div class="tut__main">
-          {/* ------------------------------------------------------------ Overview */}
-          <section class="step doc" id={`step-${stepNo() + 1}`} data-step="0" data-step-key="overview" data-part="learn" aria-labelledby="t-overview" {...rv('overview', 'Whole step', 'step')}>
-            <p class="step__kicker mono">Learn · Step 1 of {total}</p>
+          {/* ------------------------------------------------------------ Learn: the whole description on one page */}
+          <section class="step doc" id={sectionId('learn')} data-step={stepIndex('learn')} data-step-key="overview" data-part="learn" aria-labelledby="t-overview" {...rv('overview', 'Whole step', 'step')}>
+            <p class="step__kicker mono">{kicker('learn')}</p>
             <h2 id="t-overview" class="step__title">{d.title}</h2>
             <p class="tut__summary" {...rv('overview:summary', 'Summary', 'text')}>{d.summary}</p>
             {
@@ -189,20 +201,8 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
               )
             }
             <div class="tut__overview">
-              {
-                d.objectives.length > 0 && (
-                  <fieldset class="group" {...rv('overview:objectives', 'Learning objectives', 'text')}>
-                    <legend>What you will learn</legend>
-                    <ul class="tut__objectives">
-                      {d.objectives.map((o) => (
-                        <li set:html={renderInline(o, refs)} />
-                      ))}
-                    </ul>
-                  </fieldset>
-                )
-              }
               <fieldset class="group" {...rv('overview:properties', 'Properties', 'table')}>
-                <legend>Properties</legend>
+                <legend>At a glance</legend>
                 <dl class="props">
                   <div><dt>Class</dt><dd>{SIGNIFICANCE_LABEL[d.significance]}</dd></div>
                   <div><dt>Frequency</dt><dd>{d.stats.frequency}</dd></div>
@@ -212,183 +212,197 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                   <div><dt>Prevalence</dt><dd>{d.stats.prevalence}</dd></div>
                 </dl>
               </fieldset>
+              {
+                d.objectives.length > 0 && (
+                  <fieldset class="group" {...rv('overview:objectives', 'Learning objectives', 'text')}>
+                    <legend>You should be able to</legend>
+                    <ul class="tut__objectives">
+                      {d.objectives.map((o) => (
+                        <li set:html={renderInline(o, refs)} />
+                      ))}
+                    </ul>
+                  </fieldset>
+                )
+              }
             </div>
-            <p class="tut__how">
-              This tutorial has {sections.length} short reading {sections.length === 1 ? 'step' : 'steps'}, {examples.length} labelled
-              {examples.length === 1 ? ' example' : ' examples'}, {exercises.length}
-              {exercises.length === 1 ? ' tracing' : ' tracings'} on which you find the pattern yourself, and a {quiz.length}-question
-              quiz. Numbers in brackets, like <sup class="cite">[1]</sup>, are citations: hover to see the source, or open the
-              reference list below. Use <kbd>←</kbd> and <kbd>→</kbd> (or the buttons) to move between steps.
-            </p>
+            {
+              sections.map((s) => (
+                <section class="step__sub" id={`read-${s.slug}`} aria-labelledby={`t-${s.slug}`} {...rv(`read-${s.slug}`, s.title, 'text')}>
+                  <h3 id={`t-${s.slug}`} class="step__subtitle">{s.title}</h3>
+                  <div class="prose" set:html={s.html} />
+                </section>
+              ))
+            }
+            {(() => {
+              const cites = sourcesFor([...new Set(sections.flatMap((s) => s.cites))].sort((a, b) => a - b));
+              return cites.length > 0 && (
+                <p class="step__sources">
+                  Sources: {cites.map((k, j) => (
+                    <>
+                      {j > 0 && '; '}
+                      <a href={`#ref-${k}`} data-cite={k}>[{k}] {shortRef(refs[k - 1])}</a>
+                    </>
+                  ))}
+                </p>
+              );
+            })()}
           </section>
 
-          {/* ------------------------------------------------------------ Reading steps */}
+          {/* ------------------------------------------------------------ See it: every labelled example */}
           {
-            sections.map((s) => {
-              const i = stepNo();
-              return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="learn" aria-labelledby={`t-${s.slug}`} {...rv(steps[i].key, 'Whole step', 'step')}>
-                  <p class="step__kicker mono">Learn · Step {i + 1} of {total}</p>
-                  <h2 id={`t-${s.slug}`} class="step__title">{s.title}</h2>
-                  <div class="prose" set:html={s.html} />
-                  {sourcesFor(s.cites).length > 0 && (
-                    <p class="step__sources">
-                      Sources for this step: {sourcesFor(s.cites).map((k, j) => (
-                        <>
-                          {j > 0 && '; '}
-                          <a href={`#ref-${k}`} data-cite={k}>[{k}] {shortRef(refs[k - 1])}</a>
-                        </>
-                      ))}
-                    </p>
-                  )}
-                </section>
-              );
-            })
-          }
-
-          {/* ------------------------------------------------------------ Labelled examples */}
-          {
-            examples.map((e, k) => {
-              const i = stepNo();
-              return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="see" aria-labelledby={`t-ex-${k}`} {...rv(steps[i].key, 'Whole step', 'step')}>
-                  <p class="step__kicker mono">See it · Example {k + 1} of {examples.length} · Step {i + 1} of {total}</p>
-                  <h2 id={`t-ex-${k}`} class="step__title">{e.ex.title}</h2>
-                  <TraceFigure figure={e.figure} caption={e.caption} review={rv(`${steps[i].key}:figure`, 'Tracing and marks', 'figure')} />
-                  {e.notice.length > 0 && (
-                    <fieldset class="group step__notice" {...rv(`${steps[i].key}:notice`, 'What to notice', 'text')}>
-                      <legend>What to notice</legend>
-                      <ul>
-                        {e.notice.map((t) => (
-                          <li set:html={t} />
+            examples.length > 0 && (
+              <section class="step doc" id={sectionId('see')} data-step={stepIndex('see')} data-step-key="examples" data-part="see" aria-labelledby="t-see" {...rv('examples', 'Whole step', 'step')}>
+                <p class="step__kicker mono">{kicker('see')}</p>
+                <h2 id="t-see" class="step__title">See it on the tracing</h2>
+                {examples.map((e, k) => (
+                  <section class="step__sub" id={`example-${k + 1}`} aria-labelledby={`t-ex-${k}`} {...rv(`example-${k + 1}`, e.ex.title, 'step')}>
+                    <h3 id={`t-ex-${k}`} class="step__subtitle">
+                      {examples.length > 1 && <span class="step__subnum mono">{k + 1}</span>}
+                      {e.ex.title}
+                    </h3>
+                    <TraceFigure figure={e.figure} caption={e.caption} review={rv(`example-${k + 1}:figure`, 'Tracing and marks', 'figure')} />
+                    {e.notice.length > 0 && (
+                      <div class="step__notice" {...rv(`example-${k + 1}:notice`, 'What to notice', 'text')}>
+                        <ul>
+                          {e.notice.map((t) => (
+                            <li set:html={t} />
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {sourcesFor(e.cites).length > 0 && (
+                      <p class="step__sources">
+                        Sources: {sourcesFor(e.cites).map((c, j) => (
+                          <>
+                            {j > 0 && '; '}
+                            <a href={`#ref-${c}`} data-cite={c}>[{c}] {shortRef(refs[c - 1])}</a>
+                          </>
                         ))}
-                      </ul>
-                    </fieldset>
-                  )}
-                  {sourcesFor(e.cites).length > 0 && (
-                    <p class="step__sources">
-                      Sources: {sourcesFor(e.cites).map((c, j) => (
-                        <>
-                          {j > 0 && '; '}
-                          <a href={`#ref-${c}`} data-cite={c}>[{c}] {shortRef(refs[c - 1])}</a>
-                        </>
-                      ))}
-                    </p>
-                  )}
-                </section>
-              );
-            })
+                      </p>
+                    )}
+                  </section>
+                ))}
+              </section>
+            )
           }
 
           {/* ------------------------------------------------------------ Tell apart */}
           {
-            compares.map((e, k) => {
-              const i = stepNo();
-              const otherName = e.other?.name ?? e.c.that.label;
-              return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="compare" aria-labelledby={`t-cmp-${k}`} {...rv(steps[i].key, 'Whole step', 'step')}>
-                  <p class="step__kicker mono">Tell apart · {k + 1} of {compares.length} · Step {i + 1} of {total}</p>
-                  <h2 id={`t-cmp-${k}`} class="step__title">{e.c.title}</h2>
-                  {e.intro && <div class="prose" set:html={e.intro} />}
-                  <div class="cmp">
-                    <div class="cmp__side">
-                      <h3 class="cmp__head"><span class="cmp__tag mono">A · this tutorial</span> {e.a.label}</h3>
-                      <TraceFigure figure={e.a.figure} caption={e.a.caption} review={rv(`${steps[i].key}:figure-a`, `Tracing A: ${e.a.label}`, 'figure')} />
-                    </div>
-                    <div class="cmp__side">
-                      <h3 class="cmp__head"><span class="cmp__tag cmp__tag--b mono">B · look-alike</span> {e.b.label}</h3>
-                      <TraceFigure figure={e.b.figure} caption={e.b.caption} review={rv(`${steps[i].key}:figure-b`, `Tracing B: ${e.b.label}`, 'figure')} />
-                    </div>
-                  </div>
-                  <div class="cmp__table-wrap" {...rv(`${steps[i].key}:table`, 'Table of differences', 'table')}>
-                    <table class="cmp__table">
-                      <caption class="visually-hidden">How to tell {e.a.label} from {e.b.label}</caption>
-                      <thead>
-                        <tr><th scope="col">Feature</th><th scope="col">A · {e.a.label}</th><th scope="col">B · {e.b.label}</th></tr>
-                      </thead>
-                      <tbody>
-                        {e.rows.map((r) => (
-                          <tr><th scope="row" set:html={r.feature} /><td set:html={r.a} /><td set:html={r.b} /></tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {e.takeaway && <p class="cmp__takeaway" {...rv(`${steps[i].key}:takeaway`, 'Key point', 'text')}><strong>Key point:</strong> <span set:html={e.takeaway} /></p>}
-                  {e.otherBuilt && e.c.against !== d.id && (
-                    <p class="cmp__more"><a href={url(`dex/${e.c.against}/`)}>Open the {otherName} tutorial</a></p>
-                  )}
-                  {sourcesFor(e.cites).length > 0 && (
-                    <p class="step__sources">
-                      Sources: {sourcesFor(e.cites).map((c, j) => (
-                        <>
-                          {j > 0 && '; '}
-                          <a href={`#ref-${c}`} data-cite={c}>[{c}] {shortRef(refs[c - 1])}</a>
-                        </>
-                      ))}
-                    </p>
-                  )}
-                </section>
-              );
-            })
+            compares.length > 0 && (
+              <section class="step doc" id={sectionId('compare')} data-step={stepIndex('compare')} data-step-key="compare" data-part="compare" aria-labelledby="t-cmp" {...rv('compare', 'Whole step', 'step')}>
+                <p class="step__kicker mono">{kicker('compare')}</p>
+                <h2 id="t-cmp" class="step__title">{compares.length === 1 ? compares[0].c.title : 'Tell it apart from its look-alikes'}</h2>
+                {compares.map((e, k) => {
+                  const otherName = e.other?.name ?? e.c.that.label;
+                  const key = `compare-${k + 1}`;
+                  return (
+                    <section class="step__sub" id={key} aria-label={e.c.title} {...rv(key, e.c.title, 'step')}>
+                      {compares.length > 1 && <h3 class="step__subtitle">{e.c.title}</h3>}
+                      {e.intro && <div class="prose" set:html={e.intro} />}
+                      <div class="cmp">
+                        <div class="cmp__side">
+                          <h3 class="cmp__head"><span class="cmp__tag mono">A · this tutorial</span> {e.a.label}</h3>
+                          <TraceFigure figure={e.a.figure} caption={e.a.caption} review={rv(`${key}:figure-a`, `Tracing A: ${e.a.label}`, 'figure')} />
+                        </div>
+                        <div class="cmp__side">
+                          <h3 class="cmp__head"><span class="cmp__tag cmp__tag--b mono">B · look-alike</span> {e.b.label}</h3>
+                          <TraceFigure figure={e.b.figure} caption={e.b.caption} review={rv(`${key}:figure-b`, `Tracing B: ${e.b.label}`, 'figure')} />
+                        </div>
+                      </div>
+                      <div class="cmp__table-wrap" {...rv(`${key}:table`, 'Table of differences', 'table')}>
+                        <table class="cmp__table">
+                          <caption class="visually-hidden">How to tell {e.a.label} from {e.b.label}</caption>
+                          <thead>
+                            <tr><th scope="col">Feature</th><th scope="col">A · {e.a.label}</th><th scope="col">B · {e.b.label}</th></tr>
+                          </thead>
+                          <tbody>
+                            {e.rows.map((r) => (
+                              <tr><th scope="row" set:html={r.feature} /><td set:html={r.a} /><td set:html={r.b} /></tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {e.takeaway && <p class="cmp__takeaway" {...rv(`${key}:takeaway`, 'Key point', 'text')}><strong>Key point:</strong> <span set:html={e.takeaway} /></p>}
+                      {e.otherBuilt && e.c.against !== d.id && (
+                        <p class="cmp__more"><a href={url(`dex/${e.c.against}/`)}>Open the {otherName} tutorial</a></p>
+                      )}
+                      {sourcesFor(e.cites).length > 0 && (
+                        <p class="step__sources">
+                          Sources: {sourcesFor(e.cites).map((c, j) => (
+                            <>
+                              {j > 0 && '; '}
+                              <a href={`#ref-${c}`} data-cite={c}>[{c}] {shortRef(refs[c - 1])}</a>
+                            </>
+                          ))}
+                        </p>
+                      )}
+                    </section>
+                  );
+                })}
+              </section>
+            )
           }
 
           {/* ------------------------------------------------------------ Find it */}
           {
-            exercises.map((e, k) => {
-              const i = stepNo();
-              return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="find" data-exercise={k} aria-labelledby={`t-find-${k}`} {...rv(steps[i].key, 'Whole step', 'step')}>
-                  <p class="step__kicker mono">Find it · {k + 1} of {exercises.length} · Step {i + 1} of {total}</p>
-                  <h2 id={`t-find-${k}`} class="step__title">{e.x.title ?? 'Your turn: find it on the tracing'}</h2>
-                  <p class="find__prompt" set:html={e.prompt} />
-                  <p class="find__how">
-                    {e.x.find === 'all'
-                      ? `Click each one on the tracing (there ${e.targets.length === 1 ? 'is 1' : `are ${e.targets.length}`} on this page).`
-                      : 'Click it on the tracing.'}{' '}
-                    Or focus the tracing and use the arrow keys and <kbd>Enter</kbd>.
-                  </p>
-                  <TraceFigure figure={e.figure} targets={e.targets} find={e.x.find} prompt={e.x.prompt.replace(/[*_`]/g, '')} review={rv(`${steps[i].key}:figure`, 'Exercise tracing and answer', 'exercise')} />
-                  <div class="find__bar">
-                    <span class="find__score mono" data-find-score>
-                      {e.x.find === 'all' ? `Found 0 of ${e.targets.length}` : 'Not found yet'}
-                    </span>
-                    {e.hint && (
-                      <button type="button" class="btn" data-hint-btn>
-                        Hint
-                      </button>
-                    )}
-                    <button type="button" class="btn" data-reveal-btn>
-                      Show me
-                    </button>
-                  </div>
-                  {e.hint && <p class="find__hint" data-hint hidden set:html={`<strong>Hint:</strong> ${e.hint}`} />}
-                  <div class="find__feedback" data-feedback role="status" />
-                  <div class="find__explain prose" data-explain hidden {...rv(`${steps[i].key}:explanation`, 'Explanation', 'text')}>
-                    <h3>Explanation</h3>
-                    <Fragment set:html={e.explanation} />
-                  </div>
-                  <noscript>
-                    <details class="find__noscript">
-                      <summary>Show the answer</summary>
-                      <ul>
-                        {e.targets.map((t) => (
-                          <li>
-                            {t.label}: {(e.figure.start + t.t0).toFixed(1)}–{(e.figure.start + t.t1).toFixed(1)} s
-                          </li>
-                        ))}
-                      </ul>
-                      <Fragment set:html={e.explanation} />
-                    </details>
-                  </noscript>
-                </section>
-              );
-            })
+            exercises.length > 0 && (
+              <section class="step doc" id={sectionId('find')} data-step={stepIndex('find')} data-step-key="find" data-part="find" data-exercises={exercises.length} aria-labelledby="t-find" {...rv('find', 'Whole step', 'step')}>
+                <p class="step__kicker mono">{kicker('find')}</p>
+                <h2 id="t-find" class="step__title">{exercises.length === 1 ? findTitle(exercises[0].x, 0) : 'Find it yourself'}</h2>
+                {exercises.map((e, k) => {
+                  const key = `find-${k + 1}`;
+                  return (
+                    <section class="step__sub find" id={key} data-exercise={k} data-exercise-key={key} aria-label={findTitle(e.x, k)} {...rv(key, findTitle(e.x, k), 'exercise')}>
+                      {exercises.length > 1 && <h3 class="step__subtitle">{findTitle(e.x, k)}</h3>}
+                      <p class="find__prompt" set:html={e.prompt} />
+                      <p class="find__how">
+                        {e.x.find === 'all' && `There ${e.targets.length === 1 ? 'is 1' : `are ${e.targets.length}`} on this page. `}
+                        Keyboard: focus the tracing, move with the arrow keys and press <kbd>Enter</kbd>.
+                      </p>
+                      <TraceFigure figure={e.figure} targets={e.targets} find={e.x.find} prompt={e.x.prompt.replace(/[*_`]/g, '')} review={rv(`${key}:figure`, 'Exercise tracing and answer', 'exercise')} />
+                      <div class="find__bar">
+                        <span class="find__score mono" data-find-score>
+                          {e.x.find === 'all' ? `Found 0 of ${e.targets.length}` : 'Not found yet'}
+                        </span>
+                        {e.hint && (
+                          <button type="button" class="btn" data-hint-btn>
+                            Hint
+                          </button>
+                        )}
+                        <button type="button" class="btn" data-reveal-btn>
+                          Show me
+                        </button>
+                      </div>
+                      {e.hint && <p class="find__hint" data-hint hidden set:html={`<strong>Hint:</strong> ${e.hint}`} />}
+                      <div class="find__feedback" data-feedback role="status" />
+                      <div class="find__explain prose" data-explain hidden {...rv(`${key}:explanation`, 'Explanation', 'text')}>
+                        <h3>Explanation</h3>
+                        <Fragment set:html={e.explanation} />
+                      </div>
+                      <noscript>
+                        <details class="find__noscript">
+                          <summary>Show the answer</summary>
+                          <ul>
+                            {e.targets.map((t) => (
+                              <li>
+                                {t.label}: {(e.figure.start + t.t0).toFixed(1)}–{(e.figure.start + t.t1).toFixed(1)} s
+                              </li>
+                            ))}
+                          </ul>
+                          <Fragment set:html={e.explanation} />
+                        </details>
+                      </noscript>
+                    </section>
+                  );
+                })}
+              </section>
+            )
           }
 
           {/* ------------------------------------------------------------ Quiz */}
           {
             (() => {
-              const i = stepNo();
+              const i = stepIndex('check');
               return (
                 <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key="quiz" data-part="check" aria-labelledby="t-quiz" {...rv('quiz', 'Whole step', 'step')}>
                   <p class="step__kicker mono">Check · Step {i + 1} of {total}</p>
@@ -586,19 +600,45 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
     color: var(--ink-2);
     margin: 0;
   }
-  .tut__part-title {
-    margin: 0 0 4px;
-    font: 600 12px / 1.2 var(--font-display);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-  .tut__part ol {
+  .tut__steps {
     margin: 0;
     padding: 0;
     list-style: none;
     display: grid;
+    gap: 6px;
+  }
+  .tut__step-text {
+    display: grid;
     gap: 1px;
+  }
+  .tut__part-title {
+    font: 600 11px / 1.2 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .tut__step-name {
+    font-size: 13px;
+  }
+  .tut__subs {
+    margin: 2px 0 0 21px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 1px;
+    font-size: 12px;
+  }
+  .tut__sub-link {
+    display: block;
+    padding: 1px 5px;
+    color: var(--ink-2);
+    text-decoration: none;
+    line-height: 1.3;
+  }
+  .tut__sub-link:hover {
+    background: var(--face);
+    color: var(--ink);
+    text-decoration: underline;
   }
   .tut__step-link {
     display: flex;
@@ -776,11 +816,9 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
   .tut__objectives li + li {
     margin-top: 0.3em;
   }
-  .tut__how {
-    margin: 0;
-    font-size: 13px;
-    color: var(--ink-2);
-    max-width: 80ch;
+  .step__notice {
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--lo2);
   }
   .props {
     display: grid;
@@ -823,6 +861,37 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
     margin: -6px 0 0;
     font-size: 12px;
     color: var(--ink-2);
+  }
+  /* Sections inside a step (the parts of the description, each example, each exercise). */
+  .step__sub {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    scroll-margin-top: 12px;
+  }
+  .step__sub + .step__sub {
+    margin-top: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--lo);
+  }
+  .tut__overview + .step__sub {
+    margin-top: 6px;
+  }
+  .step__subtitle {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    font: 600 18px / 1.25 var(--font-display);
+  }
+  .step__subnum {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    font-size: 12px;
+    color: var(--title-ink);
+    background: var(--title-bg);
   }
   .find__bar {
     display: flex;
