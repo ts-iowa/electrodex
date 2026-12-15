@@ -5,6 +5,8 @@ import DexCard from '../../components/dex/DexCard.astro';
 import Window from '../../components/Window.astro';
 import { DEX_ENTRIES, DEX_SECTIONS } from '../../lib/dex';
 import { SHOW_DRAFTS, url } from '../../lib/url';
+import { reviewMeta } from '../../lib/build-info';
+import ReviewToggle from '../../components/dex/ReviewToggle.astro';
 
 const pages = await getCollection('atlas');
 const shown = pages.filter((p) => p.data.reviewed || SHOW_DRAFTS);
@@ -26,11 +28,21 @@ const open = DEX_SECTIONS.filter((s) => s.phase <= 1);
 const later = DEX_SECTIONS.filter((s) => s.phase > 1);
 const available = DEX_ENTRIES.filter((e) => byId.has(e.id));
 const titles = Object.fromEntries(available.map((e) => [e.id, e.name]));
+const meta = reviewMeta(available.map((e) => byId.get(e.id)!));
 ---
 
 <Base title="The Dex" description="The Electrodex catalogue of EEG patterns: a step-by-step tutorial for each normal adult EEG pattern, with labelled tracings, exercises and a quiz.">
   <div class="dex-page" data-dex-index data-titles={JSON.stringify(titles)}>
     <Window title="The Dex" icon="dex" level={1} tag={`${DEX_ENTRIES.length} entries`}>
+      <div class="dex-tabs" data-tablist>
+        <div role="tablist" aria-label="Dex views" class="dex-tabs__list">
+          <button type="button" role="tab" id="tab-tutorials" data-tab="tutorials" aria-controls="dex-tutorials" aria-selected="true">Tutorials</button>
+          <button type="button" role="tab" id="tab-review" data-tab="review" aria-controls="dex-review" aria-selected="false" tabindex="-1" hidden>Review</button>
+        </div>
+        <ReviewToggle class="dex-tabs__toggle" />
+      </div>
+
+      <div id="dex-tutorials" role="tabpanel" aria-labelledby="tab-tutorials" class="dex-tabpanel">
       <div class="dex-top">
         <div class="dex-top__intro">
           <p>
@@ -104,6 +116,12 @@ const titles = Object.fromEntries(available.map((e) => [e.id, e.name]));
         </table>
       </fieldset>
 
+      </div>
+
+      <div id="dex-review" role="tabpanel" aria-labelledby="tab-review" class="dex-tabpanel dex-review" hidden data-review-index data-review-meta={JSON.stringify(meta)}>
+        <noscript>Physician review needs JavaScript.</noscript>
+      </div>
+
       <Fragment slot="status">
         <span>{DEX_ENTRIES.length} entries</span>
         <span>{available.length} tutorials</span>
@@ -112,6 +130,11 @@ const titles = Object.fromEntries(available.map((e) => [e.id, e.name]));
     </Window>
   </div>
 </Base>
+
+<script>
+  import { initReviewIndex } from '../../components/dex/review-client';
+  initReviewIndex();
+</script>
 
 <script>
   import { loadProgress, saveProgress } from '../../lib/dex-progress';

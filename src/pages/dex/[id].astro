@@ -21,6 +21,8 @@ import { DEX_ENTRIES, dexEntry, entryNumber, SIGNIFICANCE_LABEL } from '../../li
 import { dexPortrait } from '../../lib/trace-art';
 import { bodySections, buildFigure, buildTargets, renderInline, renderMarkdown, citedIn } from '../../lib/tutorial';
 import { reportUrl, SHOW_DRAFTS, url } from '../../lib/url';
+import { reviewMeta } from '../../lib/build-info';
+import ReviewToggle from '../../components/dex/ReviewToggle.astro';
 
 export async function getStaticPaths() {
   const pages = await getCollection('atlas');
@@ -103,6 +105,10 @@ const built = new Set(pages.filter((p) => p.data.reviewed || SHOW_DRAFTS).map((p
 for (const e of compares) e.otherBuilt = built.has(e.c.against);
 const next = DEX_ENTRIES.find((e) => e.number > entry.number && built.has(e.id));
 
+/** Review mode: what on the page a physician's note is about (see review-client.ts). */
+const rv = (target: string, label: string, kind: string) => ({ 'data-review-target': target, 'data-review-label': label, 'data-review-kind': kind });
+const meta = reviewMeta(pages.filter((p) => built.has(p.data.id)).sort((a, b) => (dexEntry(a.data.id)?.number ?? 999) - (dexEntry(b.data.id)?.number ?? 999)));
+
 const shortRef = (r: string) => {
   const m = /^([^.,]+?)(?:,| et al\.?| [A-Z]{1,3}\b)/.exec(r);
   const year = /\b(19|20)\d{2}\b/.exec(r)?.[0];
@@ -112,7 +118,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
 ---
 
 <Base title={`${d.title} tutorial`} description={d.summary}>
-  <div class="tut" data-tutorial={d.id} data-total={total} data-questions={quiz.length}>
+  <div class="tut" data-tutorial={d.id} data-total={total} data-questions={quiz.length} data-review-meta={JSON.stringify(meta)} data-review-available={SHOW_DRAFTS ? 'true' : undefined}>
     <Window title={d.title} icon="dex" level={1} tag={`${entryNumber(entry)} · ${entry.code}`}>
       <Fragment slot="menu">
         <nav class="tut__address" aria-label="Breadcrumb">
@@ -160,14 +166,15 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             ))
           }
           <p class="tut__status mono" data-status>Not started</p>
+          <ReviewToggle />
         </nav>
 
         <div class="tut__main">
           {/* ------------------------------------------------------------ Overview */}
-          <section class="step doc" id={`step-${stepNo() + 1}`} data-step="0" data-part="learn" aria-labelledby="t-overview">
+          <section class="step doc" id={`step-${stepNo() + 1}`} data-step="0" data-step-key="overview" data-part="learn" aria-labelledby="t-overview" {...rv('overview', 'Whole step', 'step')}>
             <p class="step__kicker mono">Learn · Step 1 of {total}</p>
             <h2 id="t-overview" class="step__title">{d.title}</h2>
-            <p class="tut__summary">{d.summary}</p>
+            <p class="tut__summary" {...rv('overview:summary', 'Summary', 'text')}>{d.summary}</p>
             {
               portrait && (
                 <div class="tut__portrait" aria-hidden="true">
@@ -180,7 +187,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             <div class="tut__overview">
               {
                 d.objectives.length > 0 && (
-                  <fieldset class="group">
+                  <fieldset class="group" {...rv('overview:objectives', 'Learning objectives', 'text')}>
                     <legend>What you will learn</legend>
                     <ul class="tut__objectives">
                       {d.objectives.map((o) => (
@@ -190,7 +197,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                   </fieldset>
                 )
               }
-              <fieldset class="group">
+              <fieldset class="group" {...rv('overview:properties', 'Properties', 'table')}>
                 <legend>Properties</legend>
                 <dl class="props">
                   <div><dt>Class</dt><dd>{SIGNIFICANCE_LABEL[d.significance]}</dd></div>
@@ -216,7 +223,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             sections.map((s) => {
               const i = stepNo();
               return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="learn" aria-labelledby={`t-${s.slug}`}>
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="learn" aria-labelledby={`t-${s.slug}`} {...rv(steps[i].key, 'Whole step', 'step')}>
                   <p class="step__kicker mono">Learn · Step {i + 1} of {total}</p>
                   <h2 id={`t-${s.slug}`} class="step__title">{s.title}</h2>
                   <div class="prose" set:html={s.html} />
@@ -240,12 +247,12 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             examples.map((e, k) => {
               const i = stepNo();
               return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="see" aria-labelledby={`t-ex-${k}`}>
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="see" aria-labelledby={`t-ex-${k}`} {...rv(steps[i].key, 'Whole step', 'step')}>
                   <p class="step__kicker mono">See it · Example {k + 1} of {examples.length} · Step {i + 1} of {total}</p>
                   <h2 id={`t-ex-${k}`} class="step__title">{e.ex.title}</h2>
-                  <TraceFigure figure={e.figure} caption={e.caption} />
+                  <TraceFigure figure={e.figure} caption={e.caption} review={rv(`${steps[i].key}:figure`, 'Tracing and marks', 'figure')} />
                   {e.notice.length > 0 && (
-                    <fieldset class="group step__notice">
+                    <fieldset class="group step__notice" {...rv(`${steps[i].key}:notice`, 'What to notice', 'text')}>
                       <legend>What to notice</legend>
                       <ul>
                         {e.notice.map((t) => (
@@ -275,21 +282,21 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
               const i = stepNo();
               const otherName = e.other?.name ?? e.c.that.label;
               return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="compare" aria-labelledby={`t-cmp-${k}`}>
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="compare" aria-labelledby={`t-cmp-${k}`} {...rv(steps[i].key, 'Whole step', 'step')}>
                   <p class="step__kicker mono">Tell apart · {k + 1} of {compares.length} · Step {i + 1} of {total}</p>
                   <h2 id={`t-cmp-${k}`} class="step__title">{e.c.title}</h2>
                   {e.intro && <div class="prose" set:html={e.intro} />}
                   <div class="cmp">
                     <div class="cmp__side">
                       <h3 class="cmp__head"><span class="cmp__tag mono">A · this tutorial</span> {e.a.label}</h3>
-                      <TraceFigure figure={e.a.figure} caption={e.a.caption} />
+                      <TraceFigure figure={e.a.figure} caption={e.a.caption} review={rv(`${steps[i].key}:figure-a`, `Tracing A: ${e.a.label}`, 'figure')} />
                     </div>
                     <div class="cmp__side">
                       <h3 class="cmp__head"><span class="cmp__tag cmp__tag--b mono">B · look-alike</span> {e.b.label}</h3>
-                      <TraceFigure figure={e.b.figure} caption={e.b.caption} />
+                      <TraceFigure figure={e.b.figure} caption={e.b.caption} review={rv(`${steps[i].key}:figure-b`, `Tracing B: ${e.b.label}`, 'figure')} />
                     </div>
                   </div>
-                  <div class="cmp__table-wrap">
+                  <div class="cmp__table-wrap" {...rv(`${steps[i].key}:table`, 'Table of differences', 'table')}>
                     <table class="cmp__table">
                       <caption class="visually-hidden">How to tell {e.a.label} from {e.b.label}</caption>
                       <thead>
@@ -302,7 +309,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                       </tbody>
                     </table>
                   </div>
-                  {e.takeaway && <p class="cmp__takeaway"><strong>Key point:</strong> <span set:html={e.takeaway} /></p>}
+                  {e.takeaway && <p class="cmp__takeaway" {...rv(`${steps[i].key}:takeaway`, 'Key point', 'text')}><strong>Key point:</strong> <span set:html={e.takeaway} /></p>}
                   {e.otherBuilt && e.c.against !== d.id && (
                     <p class="cmp__more"><a href={url(`dex/${e.c.against}/`)}>Open the {otherName} tutorial</a></p>
                   )}
@@ -326,7 +333,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             exercises.map((e, k) => {
               const i = stepNo();
               return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="find" data-exercise={k} aria-labelledby={`t-find-${k}`}>
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key={steps[i].key} data-part="find" data-exercise={k} aria-labelledby={`t-find-${k}`} {...rv(steps[i].key, 'Whole step', 'step')}>
                   <p class="step__kicker mono">Find it · {k + 1} of {exercises.length} · Step {i + 1} of {total}</p>
                   <h2 id={`t-find-${k}`} class="step__title">{e.x.title ?? 'Your turn: find it on the tracing'}</h2>
                   <p class="find__prompt" set:html={e.prompt} />
@@ -336,7 +343,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                       : 'Click it on the tracing.'}{' '}
                     Or focus the tracing and use the arrow keys and <kbd>Enter</kbd>.
                   </p>
-                  <TraceFigure figure={e.figure} targets={e.targets} find={e.x.find} prompt={e.x.prompt.replace(/[*_`]/g, '')} />
+                  <TraceFigure figure={e.figure} targets={e.targets} find={e.x.find} prompt={e.x.prompt.replace(/[*_`]/g, '')} review={rv(`${steps[i].key}:figure`, 'Exercise tracing and answer', 'exercise')} />
                   <div class="find__bar">
                     <span class="find__score mono" data-find-score>
                       {e.x.find === 'all' ? `Found 0 of ${e.targets.length}` : 'Not found yet'}
@@ -352,7 +359,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                   </div>
                   {e.hint && <p class="find__hint" data-hint hidden set:html={`<strong>Hint:</strong> ${e.hint}`} />}
                   <div class="find__feedback" data-feedback role="status" />
-                  <div class="find__explain prose" data-explain hidden>
+                  <div class="find__explain prose" data-explain hidden {...rv(`${steps[i].key}:explanation`, 'Explanation', 'text')}>
                     <h3>Explanation</h3>
                     <Fragment set:html={e.explanation} />
                   </div>
@@ -379,7 +386,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             (() => {
               const i = stepNo();
               return (
-                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-part="check" aria-labelledby="t-quiz">
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key="quiz" data-part="check" aria-labelledby="t-quiz" {...rv('quiz', 'Whole step', 'step')}>
                   <p class="step__kicker mono">Check · Step {i + 1} of {total}</p>
                   <h2 id="t-quiz" class="step__title">Quiz</h2>
                   <p class="quiz__intro">
@@ -388,7 +395,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                   </p>
                   <ol class="quiz">
                     {quiz.map((q, k) => (
-                      <li class="quiz__q" data-q={k}>
+                      <li class="quiz__q" data-q={k} {...rv(`quiz:q${k + 1}`, `Question ${k + 1}`, 'question')} data-review-figure={q.figure?.stationHref}>
                         <fieldset class="group">
                           <legend>
                             Question {k + 1} of {quiz.length}
@@ -470,7 +477,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
           <div class="tut__extras">
             {
               rivals.length > 0 && (
-                <fieldset class="group tut__rivals">
+                <fieldset class="group tut__rivals" {...rv('tutorial:confused', 'Often confused with', 'text')}>
                   <legend>Often confused with</legend>
                   <div class="tut__rival-grid">
                     {rivals.map((r) => (
@@ -480,7 +487,7 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                 </fieldset>
               )
             }
-            <details class="group tut__refs" data-refs>
+            <details class="group tut__refs" data-refs {...rv('tutorial:references', 'References', 'references')}>
               <summary>References ({refs.length})</summary>
               <ol>
                 {refs.map((r, k) => <li id={`ref-${k + 1}`}>{r}</li>)}
@@ -496,6 +503,8 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
             </fieldset>
           </div>
         </div>
+
+        <aside class="rv" data-review-panel aria-label="Physician review" hidden></aside>
       </div>
 
       <Fragment slot="status">
@@ -510,6 +519,8 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
 
 <script>
   import { initTutorial } from '../../components/dex/tutorial-client';
+  import { initReviewPanel } from '../../components/dex/review-client';
+  initReviewPanel();
   initTutorial();
 </script>
 

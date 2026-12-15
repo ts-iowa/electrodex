@@ -290,6 +290,13 @@ A reviewer signs off by checking the content against the
 [review checklist](review-checklist.md), then setting `reviewed: true` with their name and the date
 (YYYY-MM-DD). Until then, leave `reviewed: false` and `reviewer: ""`.
 
+Physicians can review the Dex tutorials in the browser with **Physician review mode**: they leave
+notes on any part of a tutorial, sign each one off, and export a `.json` file of the whole review
+(see [Reviewing in the browser](review-checklist.md#reviewing-in-the-browser-dex-review-mode)).
+When you change a tutorial, the parts reviewers can comment on are the elements marked
+`data-review-target` in `src/pages/dex/[id].astro`. Keep those names stable (`overview:summary`,
+`example-1:figure`, `quiz:q2` …): an exported note finds its place again by them.
+
 ## When the automatic check complains
 
 The check runs on every pull request. Messages look like this:

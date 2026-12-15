@@ -18,9 +18,11 @@ interface Props {
   find?: 'one' | 'all';
   /** Accessible name of the plot in exercise mode. */
   prompt?: string;
+  /** Review mode: data-review-* attributes that make the figure a target for a physician's note. */
+  review?: Record<string, string>;
 }
 
-const { figure: f, caption, targets, find = 'one', prompt } = Astro.props;
+const { figure: f, caption, targets, find = 'one', prompt, review } = Astro.props;
 const W = f.seconds * UNITS_PER_SECOND;
 const H = f.rows.length * f.rowH;
 const exercise = !!targets;
@@ -50,6 +52,9 @@ const ticks = Array.from({ length: Math.floor(f.seconds) + 1 }, (_, i) => i);
 <figure
   class:list={['tf', { 'tf--exercise': exercise }]}
   data-seconds={f.seconds}
+  data-start={f.start}
+  data-review-figure={f.stationHref}
+  {...(review ?? {})}
   data-row-h={f.rowH}
   data-rows={f.rows.length}
   data-labels={f.rows.map((r) => r.label).join('|')}

@@ -1,0 +1,57 @@
+---
+/**
+ * The Review mode switch for physician reviewers. Shown in draft builds (where unreviewed
+ * tutorials are built); elsewhere it appears only once review mode is on (?review=1).
+ * review-client.ts wires it up.
+ */
+import { SHOW_DRAFTS } from '../../lib/url';
+import '../../styles/review.css';
+
+interface Props {
+  class?: string;
+}
+const { class: cls } = Astro.props;
+---
+
+<div class:list={['rvt', cls]} data-review-toggle-wrap hidden={!SHOW_DRAFTS}>
+  <button type="button" class="rvt__btn" data-review-toggle aria-pressed="false">
+    <span class="rvt__box" aria-hidden="true"></span>
+    <span>Physician review mode</span>
+  </button>
+</div>
+
+<style>
+  .rvt__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px 3px 4px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--face);
+    border: 0;
+    box-shadow: var(--raised);
+    cursor: pointer;
+  }
+  .rvt__btn:active {
+    box-shadow: var(--pressed);
+  }
+  .rvt__box {
+    width: 12px;
+    height: 12px;
+    background: var(--field);
+    box-shadow: var(--sunken);
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .rvt__btn[aria-pressed='true'] .rvt__box::after {
+    content: '✓';
+  }
+  .rvt__btn[aria-pressed='true'] {
+    box-shadow: var(--pressed);
+    font-weight: 700;
+  }
+</style>

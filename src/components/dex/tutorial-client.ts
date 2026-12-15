@@ -16,6 +16,14 @@ interface Target {
 /** How far outside a target (in seconds) a click still counts. */
 const SLACK = 0.25;
 
+/**
+ * Announce what the learner did ("dex:activity" on document). The physician review panel
+ * (review-client.ts) logs these while review mode is on; nothing else listens.
+ */
+function emit(type: string, detail: Record<string, unknown>): void {
+  document.dispatchEvent(new CustomEvent('dex:activity', { detail: { type, ...detail } }));
+}
+
 export function initTutorial(): void {
   const found = document.querySelector<HTMLElement>('[data-tutorial]');
   if (!found) return;
@@ -65,6 +73,7 @@ export function initTutorial(): void {
     next.textContent = i === total - 1 ? 'Last step' : `Next: ${links[i + 1]?.textContent?.trim() ?? ''} ▶`;
     pos.textContent = `Step ${i + 1} of ${total}`;
     history.replaceState(null, '', `#step-${i + 1}`);
+    emit('step', { step: steps[i].dataset.stepKey ?? String(i), index: i, title: links[i]?.textContent?.trim() ?? '' });
     if (focus) {
       const title = steps[i].querySelector<HTMLElement>('.step__title');
       title?.setAttribute('tabindex', '-1');
@@ -138,6 +147,7 @@ export function initTutorial(): void {
 
 function initExercise(step: HTMLElement, p: TutorialProgress, save: () => void, refresh: () => void) {
   const key = step.dataset.exercise!;
+  const stepKey = step.dataset.stepKey ?? `find-${Number(key) + 1}`;
   const fig = step.querySelector<HTMLElement>('.tf')!;
   const plot = fig.querySelector<HTMLElement>('.tf__plot')!;
   const hits = fig.querySelector<HTMLElement>('.tf__hits')!;
@@ -153,6 +163,7 @@ function initExercise(step: HTMLElement, p: TutorialProgress, save: () => void, 
   const rowH = Number(fig.dataset.rowH);
   const nRows = Number(fig.dataset.rows);
   const labels = (fig.dataset.labels ?? '').split('|');
+  const start = Number(fig.dataset.start ?? 0);
   const targets: Target[] = JSON.parse(fig.dataset.targets ?? '[]');
   const findAll = fig.dataset.find === 'all';
   const found = new Set<number>();
@@ -187,6 +198,14 @@ function initExercise(step: HTMLElement, p: TutorialProgress, save: () => void, 
       (g) => t >= g.t0 - SLACK && t <= g.t1 + SLACK && (g.rows.length === 0 || g.rows.includes(row)),
     );
     const inTime = targets.findIndex((g) => t >= g.t0 - SLACK && t <= g.t1 + SLACK);
+    emit('find-click', {
+      step: stepKey,
+      at: Math.round((start + t) * 100) / 100,
+      channel: labels[row],
+      result: hitIndex < 0 ? 'miss' : found.has(hitIndex) ? 'repeat' : 'hit',
+      target: hitIndex >= 0 ? targets[hitIndex].label : undefined,
+      rightMomentWrongChannel: hitIndex < 0 && inTime >= 0,
+    });
     const marker = document.createElement('div');
     marker.className = 'tf__hit';
     marker.style.left = `${(t / seconds) * 100}%`;
@@ -254,8 +273,10 @@ function initExercise(step: HTMLElement, p: TutorialProgress, save: () => void, 
 
   hintBtn?.addEventListener('click', () => {
     if (hint) hint.hidden = false;
+    emit('find-hint', { step: stepKey });
   });
   revealBtn.addEventListener('click', () => {
+    emit('find-reveal', { step: stepKey, misses });
     say(`Here ${targets.length === 1 ? 'it is' : 'they are'}, marked on the tracing.`, '');
     finish(true);
   });
@@ -331,6 +352,7 @@ function initQuiz(root: HTMLElement, p: TutorialProgress, save: () => void, refr
       b.addEventListener('click', () => {
         if (p.answers[k] !== undefined) return;
         p.answers[k] = b.dataset.choice!;
+        emit('quiz-answer', { step: 'quiz', question: k + 1, choice: b.dataset.choice, correct: b.dataset.correct === 'true' });
         save();
         paintAll();
         refresh();
@@ -341,6 +363,7 @@ function initQuiz(root: HTMLElement, p: TutorialProgress, save: () => void, refr
     p.completed = new Date().toISOString();
     p.score = correct();
     p.outOf = qs.length;
+    emit('quiz-complete', { step: 'quiz', score: p.score, outOf: p.outOf });
     save();
     paintAll();
     refresh();
@@ -348,6 +371,7 @@ function initQuiz(root: HTMLElement, p: TutorialProgress, save: () => void, refr
   });
   retake.addEventListener('click', () => {
     p.answers = {};
+    emit('quiz-retake', { step: 'quiz' });
     save();
     paintAll();
     refresh();

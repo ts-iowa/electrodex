@@ -1,0 +1,434 @@
+/* Physician review mode (src/components/dex/review-client.ts). Global: the panel is built in the browser. */
+
+/* ---------------------------------------------------------------- tutorial layout with the panel */
+.tut.is-reviewing .tut__layout {
+  grid-template-columns: 200px minmax(0, 1fr) 360px;
+}
+@media (max-width: 1280px) {
+  .tut.is-reviewing .tut__layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .tut.is-reviewing .rv {
+    grid-column: 1 / -1;
+    position: static;
+    max-height: none;
+  }
+}
+@media (max-width: 900px) {
+  .tut.is-reviewing .tut__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rv {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 10px;
+  font-size: 13px;
+  background: var(--field);
+  box-shadow: var(--sunken);
+}
+.rv[hidden] {
+  display: none;
+}
+.rv__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -10px -10px 0;
+  padding: 4px 10px;
+  color: var(--title-ink);
+  background: var(--title-bg);
+}
+.rv__head .rv-link {
+  color: var(--title-ink);
+}
+.rv__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rv__intro {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.rv__group {
+  display: grid;
+  gap: 8px;
+}
+.rv__group-title {
+  margin: 4px 0 0;
+  padding-bottom: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--lo);
+}
+.rv__foot {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dotted var(--lo);
+  font-size: 12px;
+}
+.rv__export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rv-field {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.rv-field > span {
+  color: var(--ink-2);
+}
+.rv-field input,
+.rv-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 5px;
+  color: var(--ink);
+  background: var(--field);
+  border: 0;
+  box-shadow: var(--sunken);
+  resize: vertical;
+}
+.rv-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.rv-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.rv-who > legend {
+  grid-column: 1 / -1;
+}
+.rv-link {
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.rv-link--danger {
+  color: var(--mark);
+}
+
+.rv-target-row {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  background: var(--face-2);
+  box-shadow: var(--etched);
+}
+.rv-target-row__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rv-target-row__label {
+  flex: 1;
+  font-weight: 700;
+}
+.rv-kind {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.rv-add.btn {
+  min-width: 0;
+  padding: 1px 8px;
+  font-size: 12px;
+}
+.rv-note {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  background: var(--field);
+  box-shadow: var(--sunken);
+}
+.rv-note__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.rv-verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rv-verdict {
+  position: relative;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rv-verdict input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.rv-verdict span {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--face);
+  box-shadow: var(--raised);
+}
+.rv-verdict input:focus-visible + span {
+  outline: 2px dotted var(--focus);
+  outline-offset: 1px;
+}
+.rv-verdict input:checked + span {
+  box-shadow: var(--pressed);
+  font-weight: 700;
+  color: var(--field);
+}
+.rv-verdict--ok input:checked + span {
+  background: var(--central-l);
+}
+.rv-verdict--change input:checked + span {
+  background: var(--temporal-l);
+}
+.rv-verdict--wrong input:checked + span {
+  background: var(--mark);
+}
+.rv-verdict--question input:checked + span {
+  background: var(--frontal-l);
+}
+.rv-signoff {
+  display: grid;
+  gap: 6px;
+}
+.rv-signoff__opts {
+  display: grid;
+  gap: 3px;
+}
+
+/* ---------------------------------------------------------------- note buttons on the page */
+.rv-target {
+  position: relative;
+}
+.rv-chip {
+  position: absolute;
+  top: -9px;
+  right: -4px;
+  z-index: 4;
+  padding: 1px 6px;
+  font: 11px/1.4 var(--font-ui);
+  color: var(--title-ink);
+  background: var(--title-bg);
+  border: 0;
+  box-shadow: var(--raised);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rv-chip:focus-visible {
+  outline: 2px dotted var(--focus);
+  outline-offset: 1px;
+}
+details.rv-target > .rv-chip {
+  top: 2px;
+}
+.tut.is-reviewing .rv-target:hover {
+  outline: 1px dashed var(--lo2);
+  outline-offset: 2px;
+}
+.tut.is-reviewing .rv-hl,
+.tut.is-reviewing .rv-hl:hover {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- "Show every answer" */
+.tut.rv-answers .quiz__whynot[hidden],
+.tut.rv-answers [data-q-explain][hidden],
+.tut.rv-answers [data-hint][hidden],
+.tut.rv-answers [data-explain][hidden] {
+  display: block !important;
+}
+.tut.rv-answers .tf.tf--exercise .tf__marks--answer {
+  display: block;
+}
+.tut.rv-answers .quiz__choice[data-correct]::after {
+  content: '✓ Answer';
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--field);
+  background: var(--central-l);
+}
+
+/* ---------------------------------------------------------------- Dex index: tabs and Review tab */
+.dex-tabs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--lo2);
+}
+.dex-tabs__list {
+  display: flex;
+  gap: 2px;
+}
+.dex-tabs__list [role='tab'] {
+  padding: 4px 16px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--face-2);
+  border: 0;
+  box-shadow: var(--raised);
+  cursor: pointer;
+}
+.dex-tabs__list [role='tab'][aria-selected='true'] {
+  background: var(--face);
+  font-weight: 700;
+  position: relative;
+  top: 1px;
+  padding-bottom: 6px;
+}
+.dex-tabs__list [role='tab'][hidden] {
+  display: none;
+}
+.dex-tabs__toggle {
+  margin-bottom: 4px;
+}
+.dex-tabpanel[hidden] {
+  display: none;
+}
+.dex-review {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+}
+.rv-index__top {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 2fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .rv-index__top {
+    grid-template-columns: 1fr;
+  }
+}
+.rv-actions {
+  display: grid;
+  gap: 8px;
+}
+.rv-msg:empty {
+  display: none;
+}
+.rv-msg {
+  margin: 0;
+  font-weight: 700;
+}
+.rv-summary {
+  margin: 0;
+}
+.rv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--field);
+  box-shadow: var(--sunken);
+}
+.rv-table th,
+.rv-table td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--lo);
+}
+.rv-table thead th {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.rv-list {
+  display: grid;
+  gap: 12px;
+}
+.rv-list__tut h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.rv-item {
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  border-left: 4px solid var(--lo);
+}
+.rv-item--ok {
+  border-left-color: var(--central-l);
+}
+.rv-item--change {
+  border-left-color: var(--temporal-l);
+}
+.rv-item--wrong {
+  border-left-color: var(--mark);
+}
+.rv-item--question {
+  border-left-color: var(--frontal-l);
+}
+.rv-item p,
+.rv-item blockquote {
+  margin: 4px 0;
+}
+.rv-item blockquote {
+  padding-left: 8px;
+  border-left: 2px solid var(--lo);
+  color: var(--ink-2);
+}
+.rv-item__head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.rv-item__time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.rv-badge {
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--field);
+  background: var(--ink-2);
+}
+.rv-badge--ok {
+  background: var(--central-l);
+}
+.rv-badge--change {
+  background: var(--temporal-l);
+}
+.rv-badge--wrong {
+  background: var(--mark);
+}
+.rv-badge--question {
+  background: var(--frontal-l);
+}
