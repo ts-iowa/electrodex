@@ -186,7 +186,8 @@ describe('N3 slow waves', { timeout: 20_000 }, () => {
         const t3 = bandRms(diff(n3, x, y), n3.fs, 4, 7.5);
         const t2 = bandRms(diff(n2, x, y), n2.fs, 4, 7.5);
         expect(d3 / t3, `${x}-${y} delta/theta`).toBeGreaterThan(3.5);
-        expect(t3, `${x}-${y} theta`).toBeGreaterThan(2.5);
+        // Some theta stays mixed in (real N2 theta is only a few µV, so compare with N2, not a fixed level).
+        expect(t3, `${x}-${y} theta`).toBeGreaterThan(0.5 * t2);
         expect(t3, `${x}-${y} theta N3 vs N2`).toBeLessThan(t2);
       }
     }

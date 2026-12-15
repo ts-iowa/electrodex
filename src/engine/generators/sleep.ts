@@ -301,7 +301,7 @@ export const posts: PatternGenerator<PostsParams> = {
     'Surface-positive, triangular "reversed check-mark" occipital transients of late drowsiness and light sleep, bilaterally synchronous, usually in short runs at 4–6 Hz.',
   kind: 'transient',
   defaults: {
-    rates: { drowsy: 2, n2: 5, n3: 1 },
+    rates: { drowsy: 2, n2: 8, n3: 1 },
     amplitudeMin: 20,
     amplitudeMax: 36,
     trainChance: 0.8,

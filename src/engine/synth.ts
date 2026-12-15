@@ -10,7 +10,7 @@ import type { Annotation, Recording, Scenario, SynthContext, TechNote } from './
  * Engine version. Bump it whenever a change alters the samples produced for an existing
  * (scenario, seed): question files record it so a changed tracing can be re-reviewed.
  */
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.5.0';
 
 export const DEFAULT_FS = 256;
 

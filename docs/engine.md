@@ -50,7 +50,11 @@ driving and the hyperventilation response.
 **Model on real tracings.** [waveform-reference.md](waveform-reference.md) describes each pattern
 technically (frequency, shape, durations, amplitude, field, timing, state, reactivity) from real
 tracings and published sources, and records what has been compared with real examples. Read a
-pattern's entry before changing its generator, and update it afterwards.
+pattern's entry before changing its generator, and update it afterwards. It also describes how to
+measure a real page against the engine (digitise it, compare band RMS per channel), and the
+measurements behind the current amplitudes: the PDR's forward spread (`spread`, so alpha shows
+in C3-P3 and F3-C3 as in real double bananas), the low-voltage drowsy and N2 backgrounds, and the
+sizes of mu, lambda, photic driving and HV.
 
 **Technologist's notes and procedures.** `ctx.note(t, text)` adds a note the reader always sees
 (the Reading Station draws them in a strip along the bottom of the tracing). The engine notes each
@@ -62,12 +66,12 @@ standard one) and `start`/`duration` (HV). The photic stimulator is an auxiliary
 montages show it, unfiltered, only then.
 
 **Mu rhythm** (`mu-rhythm`): arciform 7–11 Hz (a second harmonic sharpens the surface-negative
-peaks and rounds the troughs) from small fields at C3 and C4, each side in its own trains of a few
-seconds; not blocked by eye opening; each hand movement blocks the opposite side to 8 % and the
+peaks and rounds the troughs) from small fields at C3 and C4, each side in its own long, nearly
+continuous trains (as in the real examples); not blocked by eye opening; each hand movement blocks the opposite side to 8 % and the
 same side to 55 %, from just before the movement until a second after. Not part of
 `NORMAL_BACKGROUND` (only some adults have a visible mu).
 
-**Lambda waves** (`lambda-waves`): while the patient scans a picture, a saccade every 0.16–0.8 s
+**Lambda waves** (`lambda-waves`): while the patient scans a picture, three or four saccades a second
 (gaze shown at F7/F8 and Fp1/Fp2 through the corneoretinal dipole), each followed about 0.1 s
 later (85 % of the time) by a POSTS-shaped, surface-positive occipital transient sized by the
 saccade. None with a still gaze.
@@ -130,9 +134,9 @@ Delta and theta are diffuse, not just a broad field: a broad field is nearly the
 neighbouring electrodes, so it cancels in bipolar derivations and leaves the outer (temporal) and
 occipital channels of the double banana flat. So the theta and the background delta also come from
 26 small, independent patches spread over the whole scalp (`patchy` in the band generators; the
-delta ones a little stronger at the front). In N3 the temporal chains get about two thirds to three
-quarters of the parasagittal chains' theta and delta, and the occipital channels about two thirds
-of the theta and half of the delta (which stays frontally predominant).
+theta ones a little stronger at the back, the delta ones a little stronger at the front). In N3 the
+temporal and occipital chains get about two thirds or more of the parasagittal chains' delta, as in
+the real examples, while the delta stays frontally predominant in a referential montage.
 `tests/unit/slow-waves.test.ts` checks the AASM share, the irregularity (wave-to-wave variation and
 no repeating rhythm), the frontal predominance, the front-to-back lag, the spread over the double
 banana and the balance of delta and theta. It measures bands from the spectrum: the display filters

@@ -34,7 +34,7 @@ export interface MuParams {
   awakeEc: number;
   awakeEo: number;
   drowsy: number;
-  /** Fraction of the time a hemisphere's mu is present (it comes in trains of a few seconds). */
+  /** Fraction of the time a hemisphere's mu is present (long trains, often nearly continuous). */
   presence: number;
   /** Angular spread of each central source (degrees). */
   width: number;
@@ -54,12 +54,12 @@ export const muRhythm: PatternGenerator<MuParams> = {
   defaults: {
     frequency: 10,
     frequencySpread: 0.7,
-    amplitude: 17,
+    amplitude: 10,
     arch: 0.22,
     awakeEc: 0.85,
     awakeEo: 1,
     drowsy: 0.25,
-    presence: 0.6,
+    presence: 0.85,
     width: 21,
     movements: [],
     blockContra: 0.08,
@@ -86,10 +86,10 @@ export const muRhythm: PatternGenerator<MuParams> = {
       }
       return g;
     };
-    // Trains: a smooth on/off gate from slow noise, so mu comes and goes for a few seconds at a time.
+    // Trains: a smooth on/off gate from slow noise, so mu comes and goes in long trains with short gaps.
     const thr = -Math.SQRT2 * inverseErf(2 * p.presence - 1);
     const gate = () => {
-      const s = shapedNoise(n, fs, rng, band(0, 0.18));
+      const s = shapedNoise(n, fs, rng, band(0, 0.1));
       const out = new Float32Array(n);
       for (let i = 0; i < n; i++) out[i] = 1 / (1 + Math.exp(-6 * (s[i] - thr)));
       return out;
@@ -211,9 +211,9 @@ export const lambdaWaves: PatternGenerator<LambdaParams> = {
   kind: 'transient',
   defaults: {
     scanning: [],
-    fixation: 0.33,
-    amplitudeMin: 18,
-    amplitudeMax: 36,
+    fixation: 0.28,
+    amplitudeMin: 28,
+    amplitudeMax: 55,
     chance: 0.85,
     uvPerDegree: 4.5,
     width: 19,

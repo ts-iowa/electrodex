@@ -56,11 +56,11 @@ export const photicDriving: PatternGenerator<PhoticParams> = {
     resonance: 10,
     resonanceSpread: 0.6,
     ringing: 0.16,
-    resonantGain: 5,
-    evokedGain: 6,
+    resonantGain: 3.5,
+    evokedGain: 4.5,
     gainMin: 0.7,
     gainMax: 1.25,
-    width: 24,
+    width: 18,
   },
   generate(ctx, p) {
     const { fs, n, rng } = ctx;
@@ -212,7 +212,7 @@ export const hyperventilationResponse: PatternGenerator<HvParams> = {
     }
     // Field: bilaterally synchronous, broad and frontally predominant (in adults), with a share
     // from each frontal lobe so the two sides are not identical.
-    const broad = combineFields([[gaussianField({ polar: 62, azimuth: 0 }, 42), 1], [gaussianField('Cz', 70), 0.25]]);
+    const broad = combineFields([[gaussianField({ polar: 35, azimuth: 0 }, 58), 1], [gaussianField('Cz', 70), 0.25]]);
     ctx.add(broad, sig);
     for (const side of ['F3', 'F4']) {
       const k = rng.uniform(0.25, 0.4);

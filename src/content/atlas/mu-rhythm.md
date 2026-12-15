@@ -53,8 +53,9 @@ cortex around the central sulcus.
   troughs, like the Greek letter µ.
 - **Field:** small, over C3 and C4 (sometimes Cz). It reverses phase at C3 or C4 in the
   parasagittal chains of the double banana (F3-C3 against C3-P3).
-- **Occurrence:** comes in trains of a few seconds, often on one side at a time; it may be
-  asymmetric and asynchronous between the hemispheres.
+- **Occurrence:** comes in trains lasting seconds to most of a page, sometimes nearly
+  continuous; it may be on one side at a time, asymmetric and asynchronous between the
+  hemispheres.
 - **Reactivity:** blocked by movement of the opposite hand (less on the same side), and by
   touch or the intention to move. **Not** blocked by eye opening; often easier to see with the
   eyes open, when the PDR no longer obscures it.

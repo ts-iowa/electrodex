@@ -19,6 +19,53 @@ Sleep transients (vertex waves, K-complexes, spindles, POSTS, N3 slow waves) are
 
 ---
 
+## How the engine is compared with real tracings
+
+Looking is not enough on its own: a tracing that "looks a bit busy" can be twice too large in one
+band and fine in the others. So each real example is also **measured**:
+
+1. Take a real double-banana page (learningeeg.com atlas images are 1696 px wide, about 15 s, at
+   about 7 µV/mm; the lambda examples say 10 µV/mm in the file name).
+2. Digitise it: find each channel's baseline from the density of dark pixels per row, follow the
+   trace column by column (the centre of the ink run nearest the previous point), and convert
+   pixels to µV from the 1 s grid lines (30 mm/s assumed).
+3. Band RMS per channel (Hann window): delta 1–4, theta 4–8, alpha 8–13, beta 13–30 Hz.
+4. Measure the engine the same way: 14.5 s pages of the matching scenario, LFF 1 Hz, HFF 70 Hz,
+   notch on, averaged over several pages (`tests/unit/_measure.test.ts`-style scratch script).
+
+Absolute values from a picture are rough (unknown display sensitivity, thick ink hides beta,
+overlapping traces at high voltage confuse the tracker), so compare **ratios** first: band against
+band in one channel, channel against channel, and state against state (for example N2 against
+the awake PDR). Check the montage order before labelling rows: several of the learningeeg.com
+examples put the temporal chains first.
+
+### Measured, December 2026 (band RMS, µV; real ≈ mean of the examples listed)
+
+| State | Channel | Real δ / θ / α / β | Engine δ / θ / α / β |
+| --- | --- | --- | --- |
+| Awake, eyes closed (3 pages) | F3-C3 (2 pages) | 6.1 / 3.7 / 5.7 / 2.4 | 3.5 / 2.4 / 4.9 / 1.7 |
+| | C3-P3 | 3.4 / 3.1 / 6.6 / 2.0 | 3.7 / 2.6 / 7.3 / 1.7 |
+| | P3-O1 | 2.1 / 2.3 / 4.6 / 1.9 | 2.9 / 2.2 / 5.9 / 1.3 |
+| | T7-P7 | 2.8 / 2.6 / 6.6 / 3.4 | 3.2 / 2.2 / 7.4 / 1.5 |
+| Drowsy (1 page) | C3-P3 | 1.5 / 1.5 / 2.2 / 2.5 | 3.8 / 2.9 / 2.9 / 1.9 |
+| | P3-O1 | 1.7 / 1.7 / 2.5 / 3.0 | 3.2 / 2.3 / 2.4 / 1.1 |
+| N2 (2 pages) | Fp1-F3 | 2.9 / 1.8 / 1.3 / 0.9 | 3.7 / 2.3 / 1.2 / 1.4 |
+| | F3-C3 (1 page) | 3.0 / 1.9 / 1.8 / 1.4 | 5.2 / 3.2 / 1.3 / 1.5 |
+| | C3-P3 | 3.9 / 2.8 / 2.1 / 1.4 | 5.9 / 3.2 / 1.5 / 1.6 |
+| | P3-O1 | 6.1 / 4.5 / 2.5 / 1.8 | 4.3 / 3.9 / 1.7 / 1.1 |
+| | T7-P7 | 3.4 / 2.9 / 1.7 / 1.2 | 4.1 / 3.1 / 1.2 / 1.2 |
+| N3 (1 page, overlapping traces) | all chains | delta 12–16 in every chain but Fp1-F3 (7) | delta 8–14, every chain |
+
+Before this pass the engine's N2 was about twice the real voltage in the central channels and
+more than twice too rich in theta (theta 6.2 against 2.8 in C3-P3); its PDR was confined to the
+back (alpha 1.8 in F3-C3 against 5.7 real, 10.4 in P3-O1 against 4.6).
+
+The remaining gaps: the engine's N2 central delta is still high (its K-complexes, vertex waves
+and the few N2 slow waves fall in the measured pages; the real pages had few), its N2 posterior
+chains are a little low, and the real examples have more beta (partly muscle).
+
+---
+
 ## #001 Posterior dominant rhythm (PDR)
 
 - **Frequency:** 8–13 Hz in adults; ≥ 8.5 Hz expected in an alert adult. Measure in the first
@@ -27,14 +74,18 @@ Sleep transients (vertex waves, K-complexes, spindles, POSTS, N3 slow waves) are
   envelopes).
 - **Amplitude:** 20–60 µV referential at O1/O2 in most adults (can exceed 100 µV in youth);
   right often a little higher (normal asymmetry up to about 50 %, most < 20 %).
-- **Field:** maximal O1/O2, spreading to P3/P4, P7/P8 and Pz; falls off frontally
-  (anterior–posterior gradient).
+- **Field:** maximal O1/O2, but P3/P4 and P7/P8 are nearly as large and C3/C4 carry about half;
+  falls off frontally. Because O1 and P3 are much alike, **P3-O1 is often no larger than C3-P3 or
+  T7-P7** in the double banana, and F3-C3 shows clear alpha too.
 - **Reactivity:** attenuates by at least half on eye opening within about 0.3–0.5 s and returns on
   closure, sometimes with a brief speed-up (alpha squeak).
-- **Double banana:** largest in P3-O1/P4-O2 and P7-O1/P8-O2.
-- **Engine:** `posterior-dominant-rhythm` (10 ± 0.6 Hz, 2nd harmonic 0.12, wax/wane 0.5, R/L 1.15,
-  reactivity 0.85).
-- **Compared with real tracings:** literature only.
+- **Double banana:** alpha in every parasagittal and temporal channel from F3-C3/F7-T7 back;
+  largest in C3-P3 or T7-P7 in the examples measured.
+- **Engine:** `posterior-dominant-rhythm` (10 ± 0.6 Hz, 12 µV, 2nd harmonic 0.12, wax/wane 0.5,
+  R/L 1.15, reactivity 0.85; occipital source plus a P7/P8 share of 0.45 and a broad
+  parietal-central share (`spread` 0.65) lagging by 0.5 rad).
+- **Compared with real tracings:** learningeeg.com atlas "PDR 10 Hz", "PDR 9 Hz" and "Awake
+  background", measured (table above). Engine changed to match in Dec 2026.
 
 ## #002 Beta activity
 
@@ -44,7 +95,8 @@ Sleep transients (vertex waves, K-complexes, spindles, POSTS, N3 slow waves) are
 - **Field:** frontal and central; sometimes widespread. Symmetric within about 35 %.
 - **State:** more prominent in drowsiness and N1/N2, less in N3.
 - **Engine:** `beta-activity` (band 20 ± 3 Hz, F3/F4 sources + diffuse).
-- **Compared with real tracings:** literature only.
+- **Compared with real tracings:** measured on the awake examples above. Real beta reads 2–4 µV
+  RMS against the engine's 1.3–1.7, but some of it is muscle; not changed.
 
 ## #003 Mu rhythm
 
@@ -54,58 +106,83 @@ Sleep transients (vertex waves, K-complexes, spindles, POSTS, N3 slow waves) are
   not dominating it.
 - **Field:** small, C3/C4 (sometimes Cz); phase reversal at C3/C4 in the parasagittal chains
   (F3-C3 against C3-P3); maximal in the centroparietal leads.
-- **Occurrence:** trains lasting seconds and sometimes much longer (near-continuous in some
-  people); unilateral, bilateral or alternating, often asynchronous between the sides.
+- **Occurrence:** in the examples, nearly continuous through the page; elsewhere trains lasting
+  seconds. Unilateral, bilateral or alternating, often asynchronous between the sides.
 - **Reactivity:** blocked by movement, touch or intention to move of the opposite limb (less on
   the same side); not by eye opening, so it is more visible with the eyes open.
 - **State:** wakefulness; fades in drowsiness.
-- **Engine:** `mu-rhythm` (17 µV source, field width 21°, arch 0.22, gate presence 0.6, contra
-  block to 8 %, ipsi to 55 %).
-- **Compared with real tracings:** learningeeg.com atlas, "Mu rhythm I" (longitudinal bipolar):
-  long, fairly regular trains in F3-C3 and C3-P3, modest amplitude. The engine's trains are
-  shorter than in that example; consider raising `presence` for some seeds.
+- **Engine:** `mu-rhythm` (10 µV source, field width 21°, arch 0.22, gate presence 0.85 with
+  0.1 Hz gate noise for long trains, contra block to 8 %, ipsi to 55 %).
+- **Compared with real tracings:** learningeeg.com atlas "Mu rhythm I" and "Mu rhythm" (very nice
+  example), longitudinal bipolar with the temporal chains first: near-continuous, fairly regular
+  arch-shaped trains in F3-C3, C3-P3, F4-C4 and C4-P4, about 1–1.5 times the background. The engine
+  now matches (it was in trains of a few seconds, at 17 µV).
 
 ## #004 Lambda waves
 
-- **Shape:** bi- or triphasic; dominant surface-positive, triangular (sawtooth) phase; total
-  about 160–250 ms.
-- **Amplitude:** about 20–50 µV at O1/O2.
+- **Shape:** bi- or triphasic; dominant surface-positive, triangular (sawtooth) phase: a steep
+  rise to a sharp apex and a slower fall, with a small opposite dip after; total about 160–250 ms.
+- **Amplitude:** about 20–50 µV at O1/O2; in the example measured, two to three times the other
+  channels of the page.
 - **Field:** occipital, bilaterally synchronous, often mildly asymmetric.
-- **Timing:** one per saccade, peaking about 80–120 ms after the saccade ends; several per second
-  while scanning. Saccades show as opposite-polarity steps at F7/F8 (cornea positive toward the
-  gaze).
+- **Timing:** one per saccade, peaking about 80–120 ms after the saccade ends; three to four per
+  second while reading or scanning. Saccades show as opposite-polarity steps at F7/F8 (cornea
+  positive toward the gaze).
 - **State:** awake, eyes open, scanning a patterned scene (picture, reading). Absent with a still
   gaze, a blank field, darkness or eyes closed.
-- **Double banana:** upgoing (negative) deflections in P3-O1 and P4-O2 (O is input 2).
-- **Engine:** `lambda-waves` (POSTS-like triangle, rise 50–65 ms, fall 60–80 ms; 18–36 µV ×
-  √(saccade size / 10°); 4.5 µV/° at F7/F8).
-- **Compared with real tracings:** literature only.
+- **Double banana:** upgoing (negative) deflections in P3-O1, P4-O2, T5-O1 (P7-O1) and T6-O2.
+- **Engine:** `lambda-waves` (POSTS-like triangle, rise 50–65 ms, fall 60–80 ms; 28–55 µV ×
+  √(saccade size / 10°); fixations about 0.28 s; 4.5 µV/° at F7/F8).
+- **Compared with real tracings:** learningeeg.com atlas "Lambda waves" (10 µV/mm): runs of
+  sharp occipital positive waves at 3–4 per second, largest in T5-O1 and P3-O1, left a little
+  larger than right. Engine made larger and more frequent to match (P-O : C3-P3 ratio 2.1, real
+  about 2.5).
 
 ## #005 Photic driving
 
-- **Procedure:** trains of about 10 s (eyes closed), rates from 1 Hz to about 30 Hz (European
-  algorithm: 1, 2, 8, 10, 15, 18, 20, 25, 40, 50, 60 Hz), with pauses between trains.
+- **Procedure:** trains of about 10 s, rates from 1 Hz to about 30 Hz (European algorithm: 1, 2,
+  8, 10, 15, 18, 20, 25, 40, 50, 60 Hz), with pauses between trains. Eyes closed in many labs;
+  the example measured was eyes open.
 - **Response:** occipital rhythmic activity time-locked to the flashes, at the flash rate or a
   harmonic (occasionally subharmonic); best near the PDR frequency and at half of it (harmonic).
   Starts within a fraction of a second, stops with the train. At 1–3 Hz, separate flash evoked
   responses (positive near 100 ms at O1/O2).
-- **Amplitude:** usually no larger than the PDR. Absent driving is normal.
-- **Field:** occipital, bilateral; asymmetry > 50 % at several rates may lateralise.
+- **Amplitude:** modest: about the size of the PDR or less. Absent driving is normal.
+- **Field:** confined to the back: P3-O1, P4-O2 and especially P7-O1/P8-O2 (T5-O1/T6-O2); hardly
+  anything in C3-P3. Asymmetry > 50 % at several rates may lateralise.
 - **Engine:** `photic-driving` (flash train convolved with a flash VEP + damped resonance at the
-  PDR frequency, τ 0.16 s; Photic marker channel).
-- **Compared with real tracings:** literature only (learningeeg.com has an example of normal
-  absent driving, not yet reviewed).
+  PDR frequency, τ 0.16 s; gains 4.5 evoked / 3.5 resonant; field width 18°; Photic marker
+  channel).
+- **Compared with real tracings:** learningeeg.com atlas "Photic driving": small sinusoidal
+  driving at the occipital ends of the chains (alpha band about 4–5 µV RMS in P-O, none in
+  C3-P3). Engine driving reduced from about 6 to 4.5 µV RMS and narrowed to match.
 
 ## #006 Hyperventilation response
 
 - **Procedure:** 3 minutes of deep breathing (some labs 5), usually eyes closed.
-- **Response:** diffuse, bilaterally synchronous, frontally predominant (adults) rhythmic theta,
-  slowing into delta; first in brief runs after a minute or more, longer runs near the end.
+- **Response:** diffuse, bilaterally synchronous rhythmic theta, slowing into delta; first in brief
+  runs after a minute or more, longer runs near the end. Frontally predominant in adults; in
+  children often generalized or posterior, and very high in voltage.
 - **Amplitude:** variable; often slight in adults, high in children.
 - **Resolution:** within about 60 s after HV stops. Persistence or asymmetry is abnormal.
+- **Double banana:** in every parasagittal channel, Fp1-F3 to P3-O1, not just the frontal ones.
 - **Engine:** `hyperventilation-response` (onset 40–80 s into HV, 5 → 2.6 Hz, 55 µV source,
-  recovery τ 12 s).
-- **Compared with real tracings:** literature only.
+  recovery τ 12 s; broad field centred between Fz and Cz, width 58°, plus F3/F4 shares).
+- **Compared with real tracings:** learningeeg.com atlas "Hyperventilation slowing" (probably a
+  child): high-voltage generalized rhythmic delta in every chain, traces overlapping. Too large to
+  digitise; looked at only. The engine's field was widened so the slowing shows in all the
+  parasagittal channels (it was confined to F3-C3 and C3-P3); it stays adult-sized and
+  frontally predominant.
+
+## Drowsiness
+
+- **Background:** the PDR breaks up, slows and drops out; low-voltage mixed theta, delta and beta.
+  Lower in voltage than relaxed wakefulness, not higher.
+- **Engine:** PDR `drowsyAmplitude` 0.35; theta gain 0.8, delta 0.3; slow eye movements; vertex
+  waves and POSTS late.
+- **Compared with real tracings:** learningeeg.com atlas "Drowsiness PDR fragmentation"
+  (measured, table above): all bands 1–3 µV RMS. The engine's drowsiness was 2–3 times that and was
+  lowered; it is still about 1.5 to 2 times the example.
 
 ## N2 background (light-sleep theta)
 
@@ -114,14 +191,29 @@ Sleep transients (vertex waves, K-complexes, spindles, POSTS, N3 slow waves) are
 - **Shape:** polymorphic. Theta waves differ in length and size from wave to wave, come a few at a
   time, and are mixed with delta and faster activity. No sustained trains of even, sinusoidal
   theta.
+- **Band balance:** delta ≥ theta > alpha ≈ beta in every channel (real C3-P3 about 3.9 / 2.8 /
+  2.1 / 1.4 µV RMS): theta is not the dominant band in a bipolar measure.
 - **Field:** neighbouring channels share some waves but not all; varies from region to region.
-  Not one broad synchronous field, and not narrower than that either: copy the real tracing.
-- **Amplitude:** low relative to the transients; vertex waves and K-complexes stand clearly out of it.
-- **Engine:** `theta-activity` with `irregular: 0.8` (wider band tilted toward delta; each source
-  gated on and off at about 1 Hz) on 26 patchy sources.
-- **Compared with real tracings:** learningeeg.com atlas, stage II sleep examples (longitudinal
-  bipolar): uneven theta mixed with delta and beta; in Dec 2026 the engine's N2 was still a little
-  denser and higher in voltage than those examples.
+  In the double banana the posterior chains (P3-O1, P7-O1) carry the most, helped by POSTS;
+  the central ones the least.
+- **Amplitude:** low, below the awake PDR channels; vertex waves and K-complexes stand clearly out
+  of it.
+- **Engine:** `theta-activity` 3.2 µV with gain 0.8 in N2, `irregular: 0.8` (wider band tilted
+  toward delta; each source gated on and off at about 1 Hz), mostly from 26 patchy sources
+  (`patchy` 1.5, slightly stronger at the back); `delta-activity` gain 0.2 in N2; POSTS 8 per
+  minute.
+- **Compared with real tracings:** learningeeg.com atlas "Spindles II" (stage 2 sleep) and
+  "K complex, vertex, POSTS", measured (table above). Engine lowered to match in Dec 2026.
+
+## N3 background
+
+- **Delta:** high-voltage polymorphic delta in every chain of the double banana, posterior and
+  temporal chains included; frontally predominant only in a referential montage.
+- **Engine:** `slow-waves` plus `delta-activity` (gain 1.1, patchy 1.0, mild frontal weighting);
+  theta gain 0.25 (less theta than N2, as asked).
+- **Compared with real tracings:** learningeeg.com atlas "Slow wave sleep": delta as large in
+  P3-O1, P4-O2 and the temporal chains as in F3-C3. The engine's posterior chains were about half
+  the frontal ones and were brought up to about two thirds.
 
 ---
 
@@ -141,4 +233,7 @@ Sleep transients (vertex waves, K-complexes, spindles, POSTS, N3 slow waves) are
 - Silber MH, et al. The visual scoring of sleep in adults. J Clin Sleep Med. 2007;3(2):121-131.
   PMID 17557422.
 - Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography. 7th ed. 2017.
-- Real tracings: learningeeg.com atlas (normal awake, normal asleep, normal variants).
+- Real tracings: learningeeg.com atlas (normal awake, normal asleep, normal variants), images
+  measured Dec 2026: normal-awake/clean/{pdr-10hz, pdr-9hz, awake-background, drowsy-pdr-frag,
+  photic-driving, hv-slowing}; normal-asleep/clean/{stage 2 sleep, K complex and vertex wave,
+  Slow Wave Sleep I}; normal-variants/{very-nice-Mu, lambda-waves-at-10uV-2}.

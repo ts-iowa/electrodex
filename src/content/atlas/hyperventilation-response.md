@@ -17,7 +17,7 @@ examples:
     seed: 6101
     montage: longitudinal-bipolar
     start: 28
-  - caption: Near the end of 3 minutes of HV, runs of rhythmic delta over the front of the head
+  - caption: Near the end of 3 minutes of HV, runs of rhythmic delta in every parasagittal channel, largest at the front
     scenario: hyperventilation
     seed: 6101
     montage: longitudinal-bipolar

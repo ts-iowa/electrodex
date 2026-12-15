@@ -134,6 +134,14 @@ export interface PdrParams {
   waxWane: number;
   /** Angular spread of the field (degrees). */
   width: number;
+  /**
+   * Forward spread: amplitude, relative to the occipital source, of a broad parietal-central
+   * component of the same rhythm, lagging it by `spreadLag` radians. Real alpha reaches P3/P4
+   * nearly as large as O1/O2 and C3/C4 at about half, a little out of phase (it travels), so in
+   * a bipolar chain it shows in C3-P3 and F3-C3 as well as P3-O1. 0 = occipital only.
+   */
+  spread?: number;
+  spreadLag?: number;
 }
 
 export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
@@ -145,7 +153,7 @@ export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
   defaults: {
     frequency: 10,
     frequencySpread: 0.6,
-    amplitude: 14,
+    amplitude: 12,
     asymmetry: 1.15,
     reactivity: 0.85,
     reactivityTime: 0.35,
@@ -156,6 +164,8 @@ export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
     harmonic: 0.12,
     waxWane: 0.5,
     width: 30,
+    spread: 0.65,
+    spreadLag: 0.5,
   },
   generate(ctx, p) {
     const { fs, n, timeline, rng } = ctx;
@@ -188,25 +198,36 @@ export const posteriorDominantRhythm: PatternGenerator<PdrParams> = {
     const envL = slowEnvelope(n, fs, rng, 0.12, 0.8);
     const envR = slowEnvelope(n, fs, rng, 0.12, 0.8);
     const lag = rng.uniform(0.05, 0.25); // small interhemispheric phase difference (radians)
+    const spread = p.spread ?? 0;
+    const sLag = p.spreadLag ?? 0;
     const left = new Float32Array(n);
     const right = new Float32Array(n);
+    const leftA = new Float32Array(n);
+    const rightA = new Float32Array(n);
+    const wave = (ph: number) => Math.sin(ph) + p.harmonic * Math.sin(2 * ph + 0.7);
     for (let i = 0; i < n; i++) {
       const g = p.amplitude * eyes[i] * state[i] * envCommon[i];
       const ph = phase[i];
-      left[i] = g * envL[i] * (Math.sin(ph) + p.harmonic * Math.sin(2 * ph + 0.7));
-      right[i] = g * envR[i] * p.asymmetry * (Math.sin(ph + lag) + p.harmonic * Math.sin(2 * (ph + lag) + 0.7));
+      left[i] = g * envL[i] * wave(ph);
+      right[i] = g * envR[i] * p.asymmetry * wave(ph + lag);
+      leftA[i] = g * envL[i] * wave(ph - sLag);
+      rightA[i] = g * envR[i] * p.asymmetry * wave(ph + lag - sLag);
     }
     // Field: occipital maximum, spreading to posterior temporal and parietal electrodes.
     const fl = combineFields([
       [gaussianField('O1', p.width), 1],
-      [gaussianField({ polar: 75, azimuth: -150 }, p.width * 1.3), 0.25],
+      [gaussianField({ polar: 88, azimuth: -130 }, p.width), 0.45],
     ]);
     const fr = combineFields([
       [gaussianField('O2', p.width), 1],
-      [gaussianField({ polar: 75, azimuth: 150 }, p.width * 1.3), 0.25],
+      [gaussianField({ polar: 88, azimuth: 130 }, p.width), 0.45],
     ]);
     ctx.add(fl, left);
     ctx.add(fr, right);
+    if (spread > 0) {
+      ctx.add(gaussianField({ polar: 52, azimuth: -118 }, 34, spread), leftA);
+      ctx.add(gaussianField({ polar: 52, azimuth: 118 }, 34, spread), rightA);
+    }
     // Point the PDR out where a reader would measure it: in each 10 s of relaxed eyes-closed
     // wakefulness, the 3 s where it is best developed, labelled with its frequency and the
     // amplitude symmetry between O1 and O2 as generated (both hemispheres contribute to each).
@@ -416,9 +437,9 @@ export const thetaActivity = bandGenerator(
   'Theta activity',
   'Irregular, polymorphic 4–7 Hz activity in brief, uneven groups (not trains): scant when awake, increasing in drowsiness and persisting through NREM sleep as part of the low-amplitude mixed-frequency background, riding on the delta in N3.',
   {
-    rms: 7, frequency: 5.5, bandwidth: 1.6,
-    awakeEc: 0.34, awakeEo: 0.28, drowsy: 1.3, n2: 1.5, n3: 0.6,
-    left: 'C3', right: 'C4', width: 34, diffuse: 0.4, patchy: 0.75, irregular: 0.8,
+    rms: 3.2, frequency: 5.5, bandwidth: 1.6,
+    awakeEc: 0.55, awakeEo: 0.45, drowsy: 0.8, n2: 0.8, n3: 0.25,
+    left: 'C3', right: 'C4', width: 34, diffuse: 0.4, patchy: 1.5, patchyFront: -0.15, irregular: 0.8,
   },
 );
 
@@ -427,8 +448,8 @@ export const deltaActivity = bandGenerator(
   'Delta activity',
   'Irregular, frontally predominant 0.5–4 Hz delta between the slow waves of NREM sleep (the slow waves themselves come from the slow-waves generator).',
   {
-    rms: 15, frequency: 1.2, bandwidth: 1.5,
-    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.5, n2: 0.35, n3: 1.1,
-    left: 'F3', right: 'F4', width: 34, diffuse: 0.4, patchy: 0.6, patchyFront: 0.4,
+    rms: 12, frequency: 1.2, bandwidth: 1.5,
+    awakeEc: 0.25, awakeEo: 0.25, drowsy: 0.3, n2: 0.2, n3: 1.1,
+    left: 'F3', right: 'F4', width: 34, diffuse: 0.4, patchy: 1, patchyFront: 0.25,
   },
 );
