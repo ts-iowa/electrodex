@@ -1,10 +1,10 @@
 import { markColorStyle, type MarkColor } from './markColors';
-import { useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { clockAt, fmtClock } from '../../lib/clock';
 
 /**
  * Jump bar: the whole recording as one strip. The current page is the window; the reader's marks
- * are violet ticks. Click or drag anywhere to go there (a tick within a few pixels is snapped
+ * are coloured ticks; the technologist's notes are thin ticks, labelled where there is room. Click or drag anywhere to go there (a tick within a few pixels is snapped
  * to). It lines up with the FFT spectrogram's time axis when that sits below it.
  */
 
@@ -24,6 +24,8 @@ interface Props {
   t0: number;
   seconds: number;
   events: JumpEvent[];
+  /** The technologist's notes ("HV start", "Photic 9 Hz"). */
+  notes?: Array<{ t: number; text: string }>;
   clockStart: number;
   onSeek: (t: number) => void;
   /** The selected mark, and a click on a mark's tick (which also goes there). */
@@ -34,8 +36,34 @@ interface Props {
 /** Snap distance to a mark tick (CSS px). */
 const SNAP = 5;
 
-export default function JumpBar({ duration, t0, seconds, events, clockStart, onSeek, selected, onPick }: Props) {
-  const [hover, setHover] = useState<{ t: number; ev: JumpEvent | null } | null>(null);
+/** Width of a note label per character (9 px monospace), for fitting labels. */
+const CHAR_PX = 5.6;
+
+export default function JumpBar({ duration, t0, seconds, events, notes = [], clockStart, onSeek, selected, onPick }: Props) {
+  const [hover, setHover] = useState<{ t: number; ev: JumpEvent | null; note?: { t: number; text: string } | null } | null>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [trackW, setTrackW] = useState(0);
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTrackW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Which notes get a label: left to right, each where it does not run into the one before.
+  const labelled = useMemo(() => {
+    const keep = new Set<number>();
+    if (!trackW || !duration) return keep;
+    let lastRight = -Infinity;
+    notes.forEach((n, i) => {
+      const x = (n.t / duration) * trackW + 3;
+      const w = n.text.length * CHAR_PX;
+      if (x < lastRight + 6 || x + w > trackW - 2) return;
+      keep.add(i);
+      lastRight = x + w;
+    });
+    return keep;
+  }, [notes, trackW, duration]);
   const pct = (t: number) => `${(Math.max(0, Math.min(duration, t)) / (duration || 1)) * 100}%`;
 
   const locate = (e: PointerEvent) => {
@@ -48,7 +76,16 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
       const d = Math.abs((v.t / duration) * r.width - x);
       if (d <= best) (best = d), (ev = v);
     }
-    return { t: ev ? ev.t : t, ev };
+    // Marks win; otherwise snap to a technologist's note.
+    let note: { t: number; text: string } | null = null;
+    if (!ev) {
+      best = SNAP;
+      for (const n of notes) {
+        const d = Math.abs((n.t / duration) * r.width - x);
+        if (d <= best) (best = d), (note = n);
+      }
+    }
+    return { t: ev ? ev.t : note ? note.t : t, ev, note };
   };
 
   const clock = (t: number) => fmtClock(clockAt(clockStart, t));
@@ -61,6 +98,7 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
           Jump
         </span>
         <div
+          ref={track}
           class="jump__track"
           role="slider"
           tabIndex={0}
@@ -90,6 +128,16 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
             style={{ left: pct(t0), width: `max(3px, calc(${pct(pageEnd)} - ${pct(t0)}))` }}
             aria-hidden="true"
           />
+          {notes.map((n, i) => (
+            <span
+              class={`jump__note${hover?.note === n ? ' is-hover' : ''}`}
+              style={{ left: pct(n.t) }}
+              aria-hidden="true"
+              data-testid="jump-note"
+            >
+              {labelled.has(i) && <span class="jump__note-label">{n.text}</span>}
+            </span>
+          ))}
           {events.map((v) => (
             <span class={`jump__event${hover?.ev?.id === v.id ? ' is-hover' : ''}${selected === v.id ? ' is-selected' : ''}`} style={{ left: pct(v.t), ...markColorStyle(v.color) }} aria-hidden="true" data-testid="jump-event" />
           ))}
@@ -99,7 +147,9 @@ export default function JumpBar({ duration, t0, seconds, events, clockStart, onS
         {hover
           ? hover.ev
             ? `${clock(hover.t)} · ${hover.ev.label}${hover.ev.note ? ` — ${hover.ev.note}` : ''}`
-            : `Go to ${clock(hover.t)}`
+            : hover.note
+              ? `${clock(hover.t)} · ${hover.note.text}`
+              : `Go to ${clock(hover.t)}`
           : `Page ${clock(t0)}${events.length ? ` · ${events.length} mark${events.length > 1 ? 's' : ''}` : ''}`}
       </output>
     </div>

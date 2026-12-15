@@ -18,6 +18,7 @@ describe('station layout', () => {
     expect(matchPreset(DEFAULT_LAYOUT)).toBe('review');
     expect(DEFAULT_LAYOUT.fft).toBe('merged');
     expect(DEFAULT_LAYOUT.docks.right).toEqual(['headmap', 'cursor']);
+    expect(DEFAULT_LAYOUT.docks.left).toEqual(['events']);
     expect(DEFAULT_LAYOUT.docks.bottom).toEqual(['spectrogram']);
   });
 
@@ -32,7 +33,7 @@ describe('station layout', () => {
   });
 
   it('moves the head map to the other side and reorders it', () => {
-    let l = movePanel(DEFAULT_LAYOUT, 'headmap', 'left');
+    let l = movePanel(closePanel(DEFAULT_LAYOUT, 'events'), 'headmap', 'left');
     expect(dockOf(l, 'headmap')).toBe('left');
     expect(l.docks.right).toEqual(['cursor']);
     l = movePanel(l, 'cursor', 'left', 0);
@@ -72,5 +73,8 @@ describe('station layout', () => {
     expect('status' in stored.current).toBe(false); // the status bar was removed
     expect(stored.current.fft).toBe('split');
     expect(stored.mine?.docks.right).toEqual(['cursor']);
+    // A layout still equal to the old default (no Marks panel) moves to the new one.
+    const old = { docks: { left: [], right: ['headmap', 'cursor'], top: [], bottom: ['spectrogram'] }, toolbar: true, fft: 'merged' };
+    expect(readLayouts(JSON.stringify({ current: old })).current).toEqual(DEFAULT_LAYOUT);
   });
 });

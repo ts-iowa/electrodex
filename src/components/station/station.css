@@ -3,6 +3,7 @@
 
 .station {
   --label-w: 84px;
+  --gauge-w: 34px;
   --rail-w: 262px;
 }
 
@@ -242,11 +243,14 @@
   align-items: center;
 }
 
-/* Caption for the event bar row, beside the bar. */
+/* Caption for the event strip along the bottom, beside it. */
 .station__labels-marks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
-  margin-left: -8px;
   padding-left: 8px;
   border-top: 1px solid var(--lo);
   background: var(--field);
@@ -444,7 +448,7 @@
 }
 
 .dock--bottom {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 /* While a panel is dragged, the docks it fits become drop zones. */
@@ -545,6 +549,62 @@
 
 .panel--spectrogram .panel__body {
   padding: 4px;
+}
+
+/* Compact: no title bar; the grip and buttons stand in a narrow column at the right edge, over
+   the right of the spectrogram's key (which leaves room for them). */
+.panel--compact {
+  position: relative;
+}
+
+.panel--compact .panel__bar {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  flex-direction: column;
+  width: 19px;
+  height: auto;
+  padding: 3px 0 0;
+  gap: 4px;
+  background: none;
+  border: 0;
+}
+
+.panel--compact .panel__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.panel--compact .panel__btns {
+  flex-direction: column;
+}
+
+.panel--compact .spectro__key {
+  padding-right: 26px;
+}
+
+/* Narrow screens: the key sits under the spectrogram, so the grip and buttons go in a row at its right end. */
+@media (max-width: 980px) {
+  .panel--compact .panel__bar {
+    top: auto;
+    flex-direction: row;
+    width: auto;
+    height: 26px;
+    padding: 0;
+    align-items: center;
+  }
+  .panel--compact .panel__btns {
+    flex-direction: row;
+  }
+  .panel--compact .spectro__key {
+    padding-right: 52px;
+  }
 }
 
 .headmap-well {
@@ -732,7 +792,7 @@
 
 .spectro__frame {
   display: grid;
-  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  grid-template-columns: var(--label-w) minmax(0, 1fr) var(--gauge-w);
   padding: 2px;
   background: var(--viewer-bg);
   box-shadow: var(--sunken);
@@ -794,18 +854,48 @@
   font-size: 11px;
 }
 
-.spectro__scale {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+/* Vertical power gauge beside the spectrogram: the colour scale, high at the top, with a tick at
+   the power under the pointer. The jump bar keeps an empty column of the same width above it. */
+.spectro__gauge {
+  display: grid;
+  grid-template-columns: 7px 1fr;
+  column-gap: 3px;
+  padding-left: 4px;
+  border-left: 1px solid var(--lo);
+  color: var(--ink);
   font-size: 10px;
   line-height: 1;
 }
 
-.spectro__bar {
-  flex: 1;
-  height: 7px;
+.spectro__gauge-bar {
+  position: relative;
   box-shadow: var(--sunken);
+}
+
+.spectro__gauge-tick {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  height: 2px;
+  transform: translateY(1px);
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--viewer-bg);
+}
+
+.spectro__gauge-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--midline);
+}
+
+.spectro__gauge-unit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  background: var(--face);
+  margin-left: -4px;
+  padding-left: 4px;
 }
 
 .spectro__readout {
@@ -1004,16 +1094,22 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(var(--rail-w) - 12px);
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 2px;
   padding: 0 4px;
 }
 
 .jump__frame {
   display: grid;
-  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  grid-template-columns: var(--label-w) minmax(0, 1fr) var(--gauge-w);
   padding: 2px;
   background: var(--viewer-bg);
   box-shadow: var(--sunken);
+}
+
+/* Empty column over the spectrogram's power gauge, so the two time axes line up. */
+.jump__frame::after {
+  content: '';
+  border-left: 1px solid var(--lo);
 }
 
 .jump__name {
@@ -1055,6 +1151,31 @@
   margin-left: -1px;
   background: var(--trace-event);
   pointer-events: none;
+}
+
+/* Technologist's notes: a thin tick, labelled where there is room (the readout names any on hover). */
+.jump__note {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink-2);
+  pointer-events: none;
+}
+
+.jump__note.is-hover {
+  width: 2px;
+  background: var(--ink);
+}
+
+.jump__note-label {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+  color: var(--ink-2);
+  font: 400 9px / 1 var(--font-mono);
+  white-space: nowrap;
 }
 
 .jump__event.is-selected,
@@ -1129,7 +1250,7 @@
 }
 
 /* ---------------------------------------------------------------- event bar */
-/* A strip in the ruler under the second ticks: one chip per mark on the page. */
+/* The strip along the bottom of the tracing, shared with the technologist's notes: one chip per mark on the page. */
 .evbar {
   position: absolute;
   left: 0;
@@ -1149,12 +1270,12 @@
   box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
 }
 
-/* The flag pole: down from the chip's left edge to the mark's line. */
+/* The flag pole: up from the chip's left edge to the mark's line. */
 .evchip::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 100%;
+  bottom: 100%;
   width: 2px;
   height: 4px;
   background: var(--trace-event);

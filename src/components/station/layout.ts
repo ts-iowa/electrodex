@@ -53,13 +53,16 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'review', label: 'Review (default)', layout: make({ right: ['headmap', 'cursor'], bottom: ['spectrogram'] }) },
+  { id: 'review', label: 'Review (default)', layout: make({ left: ['events'], right: ['headmap', 'cursor'], bottom: ['spectrogram'] }) },
   { id: 'tracing', label: 'Tracing only', layout: make({}) },
   { id: 'left', label: 'Panels left, FFT on top', layout: make({ left: ['headmap', 'cursor'], top: ['spectrogram'] }) },
   { id: 'spectral', label: 'Spectral review (hemispheric FFT)', layout: make({ right: ['cursor'], bottom: ['spectrogram'] }, { fft: 'split' }) },
 ];
 
 export const DEFAULT_LAYOUT = PRESETS[0].layout;
+
+/** The default before the Marks panel joined it (Dec 2026): a layout still equal to it moves on. */
+const OLD_DEFAULT = make({ right: ['headmap', 'cursor'], bottom: ['spectrogram'] });
 
 export function clone(l: StationLayout): StationLayout {
   return { ...l, docks: { left: [...l.docks.left], right: [...l.docks.right], top: [...l.docks.top], bottom: [...l.docks.bottom] } };
@@ -154,7 +157,8 @@ export interface StoredLayouts {
 export function readLayouts(json: string | null): StoredLayouts {
   try {
     const raw = JSON.parse(json || '{}');
-    return { current: sanitize(raw.current) ?? clone(DEFAULT_LAYOUT), mine: sanitize(raw.mine) };
+    const current = sanitize(raw.current);
+    return { current: current && !sameLayout(current, OLD_DEFAULT) ? current : clone(DEFAULT_LAYOUT), mine: sanitize(raw.mine) };
   } catch {
     return { current: clone(DEFAULT_LAYOUT), mine: null };
   }

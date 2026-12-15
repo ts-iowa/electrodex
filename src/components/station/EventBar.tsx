@@ -3,7 +3,8 @@ import type { JumpEvent } from './JumpBar';
 import { MARK_COLORS, markColorName, markColorStyle, type MarkColor } from './markColors';
 
 /**
- * Event bar: a strip under the time ruler with one chip per mark on the page.
+ * Event bar: the strip along the bottom of the tracing (shared with the technologist's notes,
+ * which the canvas draws) with one chip per mark on the page. Menus and the editor open upward.
  *   - Click empty bar: add a mark there.
  *   - Click a chip: select it and open its editor (name, comment, time, Delete).
  *   - Drag a chip: move the mark (within the page).
@@ -22,7 +23,7 @@ interface Props {
   width: number;
   /** Plot height (CSS px), to keep the editor and menu inside it. */
   height: number;
-  /** Top of the bar inside the plot (CSS px) and its height. */
+  /** Top of the bar inside the plot (CSS px) and its height; menus open above it. */
   top: number;
   barHeight: number;
   selected: string | null;
@@ -173,7 +174,7 @@ export default function EventBar(p: Props) {
           class="evmenu win"
           role="menu"
           aria-label="Mark"
-          style={{ left: `${Math.max(0, Math.min(menu.x, width - 170))}px`, top: `${p.top + p.barHeight}px` }}
+          style={{ left: `${Math.max(0, Math.min(menu.x, width - 170))}px`, bottom: `${p.height - p.top}px` }}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
@@ -208,7 +209,7 @@ export default function EventBar(p: Props) {
           key={editingMark.id}
           mark={editingMark}
           left={Math.max(0, Math.min(xOf(editingMark.t), width - EDITOR_W - 4))}
-          top={p.top + p.barHeight + 2}
+          bottom={p.height - p.top + 2}
           names={p.names}
           noteMax={p.noteMax}
           clock={p.clockOf(editingMark.t)}
@@ -226,7 +227,7 @@ export default function EventBar(p: Props) {
 function MarkEditor(props: {
   mark: Mark;
   left: number;
-  top: number;
+  bottom: number;
   names: string[];
   noteMax: number;
   clock: string;
@@ -243,7 +244,7 @@ function MarkEditor(props: {
       role="dialog"
       aria-label={`Edit ${mark.label || 'mark'}`}
       data-testid="mark-editor"
-      style={{ left: `${props.left}px`, top: `${props.top}px`, width: `${EDITOR_W}px`, ...markColorStyle(mark.color) }}
+      style={{ left: `${props.left}px`, bottom: `${props.bottom}px`, width: `${EDITOR_W}px`, ...markColorStyle(mark.color) }}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerMove={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}

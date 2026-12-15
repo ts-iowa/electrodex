@@ -57,7 +57,8 @@ in C3-P3 and F3-C3 as in real double bananas), the low-voltage drowsy and N2 bac
 sizes of mu, lambda, photic driving and HV.
 
 **Technologist's notes and procedures.** `ctx.note(t, text)` adds a note the reader always sees
-(the Reading Station draws them in a strip along the bottom of the tracing). The engine notes each
+(the Reading Station draws them in the event strip along the bottom of the tracing, which the
+reader's marks share, and as labelled ticks on the jump bar). The engine notes each
 eye opening and closure itself; generators that model a procedure note it (`Moves right hand`,
 `Scans a picture`, `Photic 9 Hz`, `HV start`). Procedures are generator parameters set in the
 scenario: `movements` (mu), `scanning` (lambda), `trains` (photic; `photicSchedule()` builds a
@@ -157,7 +158,8 @@ and returns filtered channel data as transferable arrays (`client.ts` is the mai
 a 2 s Hann-windowed FFT (`fft.ts`) every second, of detrended longitudinal-bipolar chains, averaged
 per hemisphere (hemispheric view) and over both (global view, the default), as power spectral density in dB re 1 µV²/Hz from 1 to 20 Hz. It ignores the display
 montage and filters. The colour scale (a "turbo" rainbow, dark blue to red) runs from the 5th to the
-99th percentile of the recording.
+99th percentile of the recording, shown as a vertical power gauge beside the spectrogram (with a tick at
+the power under the pointer).
 
 `measure.ts` backs the Reading Station's measure box: the peak-to-peak amplitude of the displayed
 (montaged, filtered) samples in the box, and the dominant frequency as the peak of a detrended,

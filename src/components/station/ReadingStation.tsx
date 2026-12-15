@@ -41,7 +41,7 @@ import {
   type StationLayout,
   type StoredLayouts,
 } from './layout';
-import { AUX_GAIN, EVENTS_H, PX_PER_MM, RULER_H, STAMP_H, TICKS_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
+import { AUX_GAIN, EVENTS_H, PX_PER_MM, RULER_H, STAMP_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
 import { isMarkColor, markColorName, markColorStyle, type MarkColor } from './markColors';
 
@@ -1261,7 +1261,7 @@ export default function ReadingStation() {
     ) : id === 'events' ? (
       <>
         <div class="events__head">
-          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add a mark there (or click the event bar, press E over the tracing, or double-click it)">
+          <button type="button" class="btn tb" aria-pressed={markMode} onClick={toggleMarkMode} title="Click the tracing to add a mark there (or click the event strip along the bottom, press E over the tracing, or double-click it)">
             + Add mark
           </button>
           <span class="events__count mono">{events.length ? `${events.length} mark${events.length > 1 ? 's' : ''}` : ''}</span>
@@ -1276,7 +1276,7 @@ export default function ReadingStation() {
         </div>
         {events.length === 0 ? (
           <p class="readout__hint">
-            No marks yet. Click the event bar under the time ruler, press E with the pointer on the tracing, double-click the tracing, or use + Add mark. Marks are kept for this recording.
+            No marks yet. Click the event strip along the bottom of the tracing, press E with the pointer on the tracing, double-click the tracing, or use + Add mark. Marks are kept for this recording.
           </p>
         ) : (
           <ol class="events__list" aria-label="Marks" data-testid="event-list">
@@ -1343,7 +1343,7 @@ export default function ReadingStation() {
         )}
         {events.length > 0 && (
           <p class="readout__hint">
-            On the event bar: click a mark to edit it, drag it to move it, × to delete it. Delete removes the selected mark.
+            On the event strip: click a mark to edit it, drag it to move it, × to delete it. Delete removes the selected mark.
           </p>
         )}
         <datalist id="event-names">
@@ -1371,7 +1371,7 @@ export default function ReadingStation() {
     if (!list.length && !zone) return null;
     const side = dock === 'left' || dock === 'right';
     const panels = list.map((id, i) => (
-      <DockPanel key={id} id={id} dock={dock} index={i} count={list.length} onAction={onPanelAction} onDragStart={setDragging} onDragEnd={() => setDragging(null)}>
+      <DockPanel key={id} id={id} dock={dock} index={i} count={list.length} compact={id === 'spectrogram' && !side} onAction={onPanelAction} onDragStart={setDragging} onDragEnd={() => setDragging(null)}>
         {panelBody(id)}
       </DockPanel>
     ));
@@ -1615,10 +1615,14 @@ export default function ReadingStation() {
           <div class="station__labels">
             <div class="station__labels-head mono" style={{ height: `${RULER_H}px` }}>
               <span>{montage.short}</span>
-              <span class="station__labels-marks" style={{ height: `${EVENTS_H}px` }} title="Event bar: click it to add a mark">
-                Marks
-              </span>
             </div>
+            <span
+              class="station__labels-marks mono"
+              style={{ height: `${EVENTS_H}px` }}
+              title="Event strip: the technologist's notes and your marks. Click it to add a mark"
+            >
+              Marks
+            </span>
             {channels.map((c, i) => {
               const v = c.aux ? '--midline' : regionVar(c.input1[0] ?? '');
               return (
@@ -1713,7 +1717,7 @@ export default function ReadingStation() {
                 seconds={secs}
                 width={layout.width}
                 height={layout.height}
-                top={STAMP_H + TICKS_H}
+                top={layout.height - EVENTS_H}
                 barHeight={EVENTS_H}
                 selected={selMark}
                 editing={editMark}
@@ -1751,7 +1755,7 @@ export default function ReadingStation() {
       </div>
 
       {info && (
-        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
+        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} notes={info.notes} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
       )}
 
       {renderDock('bottom')}
@@ -1830,7 +1834,7 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['G', '0.2 s time lines'],
     ['H', '5 mm amplitude lines'],
     ['B  (or Shift+drag)', 'Measure box: µV peak-to-peak and dominant Hz'],
-    ['E  (or double-click)', 'Add a mark at the pointer (or click the event bar)'],
+    ['E  (or double-click)', 'Add a mark at the pointer (or click the event strip)'],
     ['Click a mark', 'Select it and edit its name and comment; drag its chip to move it'],
     ['Delete', 'Delete the selected mark (or the one under the pointer)'],
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo a change to the marks'],

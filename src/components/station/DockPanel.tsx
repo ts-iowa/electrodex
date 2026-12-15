@@ -13,6 +13,12 @@ export type PanelAction = 'side' | 'up' | 'down' | 'close';
 
 interface Props {
   id: PanelId;
+  /**
+   * No title bar across the top: the grip and buttons stand in a narrow column at the panel's
+   * right edge instead (the spectrogram in a strip above or below the tracing, where a bar would
+   * cost a row of screen).
+   */
+  compact?: boolean;
   dock: Dock;
   index: number;
   count: number;
@@ -22,7 +28,7 @@ interface Props {
   children: ComponentChildren;
 }
 
-export default function DockPanel({ id, dock, index, count, onAction, onDragStart, onDragEnd, children }: Props) {
+export default function DockPanel({ id, dock, index, count, compact, onAction, onDragStart, onDragEnd, children }: Props) {
   const name = PANEL_LABEL[id];
   const titleId = `panel-${id}-title`;
   const vertical = dock === 'left' || dock === 'right';
@@ -40,7 +46,7 @@ export default function DockPanel({ id, dock, index, count, onAction, onDragStar
     </button>
   );
   return (
-    <section class={`panel panel--${id}`} data-panel={id} aria-labelledby={titleId}>
+    <section class={`panel panel--${id}${compact ? ' panel--compact' : ''}`} data-panel={id} aria-labelledby={titleId}>
       <div
         class="panel__bar"
         draggable

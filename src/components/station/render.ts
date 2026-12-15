@@ -13,11 +13,12 @@ export const AUX_GAIN = 15;
 /** Ruler band: the date/time stamp (an HTML overlay) on top, second ticks below. */
 export const STAMP_H = 28;
 export const TICKS_H = 18;
-/** Event bar: the strip under the second ticks where the reader's marks sit (EventBar.tsx). */
+export const RULER_H = STAMP_H + TICKS_H;
+/**
+ * Event strip along the bottom of the tracing: the technologist's notes ("Eyes open", "HV start",
+ * drawn here) and the reader's marks (chips, EventBar.tsx) share it, so there is one strip, not two.
+ */
 export const EVENTS_H = 22;
-export const RULER_H = STAMP_H + TICKS_H + EVENTS_H;
-/** Notes strip: the technologist's notes ("Eyes open", "HV start"), along the bottom of the tracing. */
-export const NOTES_H = 17;
 
 export interface Layout {
   width: number;
@@ -30,7 +31,7 @@ export interface Layout {
 /** Vertical layout: equal rows with half-row gaps between montage chains. */
 export function layoutRows(channels: DerivedChannel[], width: number, height: number): Layout {
   const gaps = channels.reduce((g, c, i) => g + (i > 0 && c.group !== channels[i - 1].group ? 1 : 0), 0);
-  const usable = height - RULER_H - NOTES_H - 8;
+  const usable = height - RULER_H - EVENTS_H - 8;
   const rowH = usable / (channels.length + gaps * 0.45);
   const rows: number[] = [];
   let y = RULER_H + rowH / 2 + 4;
@@ -67,7 +68,7 @@ export interface DrawState {
   events?: Array<{ id?: string; t: number; label: string; color?: MarkColor }>;
   /** The mark under the pointer, or else the selected one: drawn solid and thicker. */
   hoverEvent?: string | null;
-  /** The technologist's notes (always shown): a dotted line and a tag in the notes strip. */
+  /** The technologist's notes (always shown): a dotted line and a tag in the event strip. */
   notes?: Array<{ t: number; text: string }>;
 }
 
@@ -172,14 +173,6 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.fillText(l.text, l.x, STAMP_H + TICKS_H / 2 + 1);
     lastRight = l.right;
   });
-  // Event bar band: a sunken strip under the ticks.
-  ctx.fillStyle = cssVar('--field');
-  ctx.fillRect(0, STAMP_H + TICKS_H, w, EVENTS_H);
-  ctx.strokeStyle = cssVar('--lo');
-  ctx.beginPath();
-  ctx.moveTo(0, STAMP_H + TICKS_H + 0.5);
-  ctx.lineTo(w, STAMP_H + TICKS_H + 0.5);
-  ctx.stroke();
   ctx.strokeStyle = cssVar('--lo2');
   ctx.beginPath();
   ctx.moveTo(0, RULER_H + 0.5);
@@ -238,15 +231,30 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 
 }
 
+/** Where the mark chips sit in the event strip (CSS px), as EventBar.tsx lays them out. */
+function chipSpans(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number): Array<[number, number]> {
+  const page = (s.events ?? []).filter((e) => e.t >= s.t0 - 1e-6 && e.t < s.t0 + s.seconds).sort((a, b) => a.t - b.t);
+  return page.map((e, k) => {
+    const x = (e.t - s.t0) * pxPerSec;
+    const next = page[k + 1];
+    const room = next ? (next.t - s.t0) * pxPerSec - x - 3 : L.width - x;
+    const natural = ctx.measureText(e.label || 'Mark').width + 44;
+    const w = Math.min(natural, Math.max(22, Math.min(170, room)));
+    const left = Math.min(x, L.width - 22);
+    return [left, left + w];
+  });
+}
+
 /**
- * Technologist's notes: a dotted line through the traces and a tag in the strip along the bottom.
- * A tag that would run into the one before it moves right; one with no room left is dropped.
+ * Technologist's notes: a dotted line through the traces and a tag in the event strip along the
+ * bottom. A tag that would run into the one before it, or into a mark's chip, moves right; one
+ * with no room left is dropped (its line stays).
  */
 function drawNotes(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPerSec: number) {
-  const y0 = L.height - NOTES_H;
+  const y0 = L.height - EVENTS_H;
   ctx.save();
-  ctx.fillStyle = cssVar('--face');
-  ctx.fillRect(0, y0, L.width, NOTES_H);
+  ctx.fillStyle = cssVar('--field');
+  ctx.fillRect(0, y0, L.width, EVENTS_H);
   ctx.strokeStyle = cssVar('--lo');
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -256,6 +264,7 @@ function drawNotes(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPer
   const page = (s.notes ?? []).filter((n) => n.t >= s.t0 - 1e-6 && n.t < s.t0 + s.seconds);
   ctx.font = `400 11px ${cssVar('--font-mono') || 'monospace'}`;
   ctx.textBaseline = 'middle';
+  const chips = chipSpans(ctx, L, s, pxPerSec);
   let lastRight = -Infinity;
   for (const n of page) {
     const x = Math.round((n.t - s.t0) * pxPerSec) + 0.5;
@@ -269,10 +278,16 @@ function drawNotes(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPer
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     const tw = ctx.measureText(n.text).width;
-    const tx = Math.max(x + 3, lastRight + 8);
+    let tx = Math.max(x + 3, lastRight + 8);
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const [a, b] of chips) {
+        if (tx < b + 4 && tx + tw > a - 4) (tx = b + 6), (moved = true);
+      }
+    }
     if (tx + tw > L.width - 2) continue;
     ctx.fillStyle = cssVar('--ink');
-    ctx.fillText(n.text, tx, y0 + NOTES_H / 2 + 1);
+    ctx.fillText(n.text, tx, y0 + EVENTS_H / 2 + 1);
     // A short tick ties a shifted tag to its line.
     ctx.strokeStyle = cssVar('--ink-2');
     ctx.beginPath();
@@ -284,7 +299,7 @@ function drawNotes(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, pxPer
   ctx.restore();
 }
 
-/** Marks: a dashed line in the mark's colour from the ruler down (under the traces); the hovered one solid. */
+/** Marks: a dashed line in the mark's colour from the ruler down to its chip in the event strip (under the traces); the hovered one solid. */
 function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, events: Array<{ id?: string; t: number; color?: MarkColor }>, pxPerSec: number) {
   ctx.save();
   for (const hover of [false, true]) {
@@ -296,7 +311,7 @@ function drawEventLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, 
       const x = Math.round((e.t - s.t0) * pxPerSec) + 0.5;
       ctx.beginPath();
       ctx.moveTo(x, RULER_H);
-      ctx.lineTo(x, L.height);
+      ctx.lineTo(x, L.height - EVENTS_H);
       ctx.stroke();
     }
   }

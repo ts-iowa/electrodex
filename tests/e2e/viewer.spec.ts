@@ -133,6 +133,18 @@ test.describe('Reading Station smoke test', () => {
     await expect(page.getByTestId('page-position')).toContainText('3/8 · 0:30–0:45');
   });
 
+  test("labels the technologist's notes on the jump bar", async ({ page }) => {
+    await page.goto('station/?scenario=hyperventilation&seed=6101&montage=longitudinal-bipolar&t=0');
+    await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+    await expect(page.getByTestId('jump-note')).toHaveCount(5); // HV start, 1 min, 2 min, end, post-HV 1 min
+    await expect(page.locator('.jump__note-label').first()).toHaveText('HV start');
+    // Hovering a note's tick names it in the readout.
+    const track = page.getByTestId('jump-bar');
+    const b = (await track.boundingBox())!;
+    await track.hover({ position: { x: (30 / 300) * b.width, y: b.height / 2 } });
+    await expect(page.getByTestId('jump-readout')).toContainText('HV start');
+  });
+
   test('shows the page date and time and a colour FFT spectrogram that moves the page', async ({ page }) => {
     await page.goto('station/?scenario=sleep-n2-n3&seed=1&montage=longitudinal-bipolar&t=0');
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
@@ -141,6 +153,14 @@ test.describe('Reading Station smoke test', () => {
     await expect(stamp).toContainText('23:46:30');
     await expect(stamp).toHaveAttribute('datetime', /T23:46:30$/);
     expect(await stamp.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+
+    // A vertical power gauge beside it gives the dB range; the spectrogram has no title bar
+    // across the top.
+    const gauge = page.getByTestId('spectro-gauge');
+    await expect(gauge).toHaveAttribute('aria-label', /Power scale: -?\d+ dB .* to -?\d+ dB/);
+    const g = (await gauge.boundingBox())!;
+    expect(g.height).toBeGreaterThan(g.width);
+    await expect(page.locator('[data-panel="spectrogram"] .panel__bar')).toHaveCSS('position', 'absolute');
 
     // The spectrogram is drawn in many colours (not blank).
     const spectro = page.getByTestId('spectrogram');

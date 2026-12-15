@@ -163,7 +163,7 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
   const fmin = spec ? spec.freqs[0] : 1;
   const gradient = useMemo(
     () =>
-      `linear-gradient(to right, ${Array.from({ length: 11 }, (_, i) => {
+      `linear-gradient(to top, ${Array.from({ length: 11 }, (_, i) => {
         const [r, g, b] = turbo(i / 10);
         return `rgb(${r} ${g} ${b}) ${i * 10}%`;
       }).join(', ')})`,
@@ -204,6 +204,30 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
             style={{ width: `${width}px`, height: `${HEIGHT}px` }}
           />
         </div>
+        <div
+          class="spectro__gauge mono"
+          role="img"
+          aria-label={spec ? `Power scale: ${spec.lo.toFixed(0)} dB (dark blue) to ${spec.hi.toFixed(0)} dB (red), re 1 µV²/Hz` : 'Power scale'}
+          title="Power spectral density, dB re 1 µV²/Hz"
+          style={{ gridTemplateRows: `${BAND_H}px ${AXIS_H}px` }}
+          data-testid="spectro-gauge"
+        >
+          <span class="spectro__gauge-bar" style={{ background: gradient }} aria-hidden="true">
+            {hover && spec && (
+              <span
+                class="spectro__gauge-tick"
+                style={{ bottom: `${Math.min(100, Math.max(0, ((hover.db - spec.lo) / (spec.hi - spec.lo)) * 100))}%` }}
+              />
+            )}
+          </span>
+          <span class="spectro__gauge-labels" aria-hidden="true">
+            <span>{spec ? spec.hi.toFixed(0) : '--'}</span>
+            <span>{spec ? spec.lo.toFixed(0) : '--'}</span>
+          </span>
+          <span class="spectro__gauge-unit" aria-hidden="true">
+            dB
+          </span>
+        </div>
       </div>
       <div class="spectro__key">
         <div class="spectro__head">
@@ -216,11 +240,6 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
           >
             {mode === 'merged' ? 'Hemispheric' : 'Global'}
           </button>
-        </div>
-        <div class="spectro__scale mono" title="Power spectral density, dB re 1 µV²/Hz">
-          <span>{spec ? `${spec.lo.toFixed(0)}` : '--'}</span>
-          <span class="spectro__bar" style={{ background: gradient }} aria-hidden="true" />
-          <span>{spec ? `${spec.hi.toFixed(0)}` : '--'} dB</span>
         </div>
         <output class="spectro__readout mono" title="2 s Hann-windowed FFT every 1 s; power in dB re 1 µV²/Hz">
           {hover ? `${hover.side} · ${fmtClock(clockAt(clockStart, hover.t))} · ${hover.f.toFixed(1)} Hz · ${hover.db.toFixed(0)} dB` : '2 s Hann FFT · dB re µV²/Hz'}

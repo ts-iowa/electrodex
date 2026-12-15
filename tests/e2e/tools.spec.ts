@@ -57,12 +57,12 @@ test.describe('Reading Station tools', () => {
     const item = page.getByRole('menuitemcheckbox', { name: '0.2 s time lines' });
     await expect(item).toHaveAttribute('aria-checked', 'false');
     // Darkest pixel at 0.4 s (between 1 s lines), in the small gap under the last channel, just
-    // above the technologist's notes strip (17 CSS px) along the bottom.
+    // above the event strip (notes and marks, 22 CSS px) along the bottom.
     const shade = () =>
       page.getByTestId('eeg-canvas').evaluate((cv: HTMLCanvasElement) => {
         const ctx = cv.getContext('2d')!;
         const x = Math.round(cv.width * (0.4 / 15));
-        const y = cv.height - Math.round((17 + 3) * (cv.height / cv.clientHeight));
+        const y = cv.height - Math.round((22 + 3) * (cv.height / cv.clientHeight));
         const d = ctx.getImageData(x - 1, y, 3, 1).data;
         let min = 255;
         for (let i = 0; i < d.length; i += 4) min = Math.min(min, d[i]);
@@ -269,8 +269,8 @@ test.describe('Reading Station tools', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('jump-event')).toHaveCount(2);
 
-    await page.getByRole('menuitem', { name: 'View' }).click();
-    await page.getByRole('menuitemcheckbox', { name: 'Marks', exact: true }).click();
+    // The Marks panel is open by default, on the left of the tracing.
+    await expect(page.locator('[data-dock="left"] [data-panel="events"]')).toBeVisible();
     const list = page.getByTestId('event-list');
     await expect(list.getByRole('listitem')).toHaveCount(2);
     await list.getByRole('combobox').first().fill('Spike');
