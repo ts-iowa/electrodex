@@ -150,8 +150,11 @@ Reveal shows these labels; it also shows the stage of sleep or wakefulness on th
 
 ## Display pipeline
 
-`pipeline.ts` applies a montage (`montage.ts`) and display filters (`filters.ts`: RBJ biquads, applied
-causally like clinical review software) to a recording. The worker (`worker.ts`) keeps the recording
+`pipeline.ts` applies a montage (`montage.ts`: a built-in id, or a whole definition for a custom
+montage, which the main thread builds from the user's stored `CustomMontage` with `buildMontage`)
+and display filters (`filters.ts`: RBJ biquads, applied
+causally like clinical review software) to a recording. A montage channel may carry a line colour
+(`TRACE_COLORS`; tokens `--tc-*` in `tokens.css`, one set per tracing display). The worker (`worker.ts`) keeps the recording
 and returns filtered channel data as transferable arrays (`client.ts` is the main-thread wrapper).
 
 `spectrogram.ts` computes the review spectrogram (compressed spectral array) shown under the tracing:

@@ -1,4 +1,5 @@
 import type { FilterSettings } from './filters';
+import type { Montage } from './montage';
 import type { Derived } from './pipeline';
 import type { Spectrogram } from './spectrogram';
 import type { Recording } from './types';
@@ -53,7 +54,7 @@ export class SignalClient {
     return { ...info, spectrogram: computeSpectrogram(this.local) };
   }
 
-  async derive(montage: string, filters: FilterSettings): Promise<Derived> {
+  async derive(montage: string | Montage, filters: FilterSettings): Promise<Derived> {
     if (this.worker) return this.call<Derived>({ type: 'derive', montage, filters });
     const { derive } = await import('./pipeline');
     if (!this.local) throw new Error('No recording loaded');

@@ -376,8 +376,8 @@ test.describe('Reading Station tools', () => {
 
     // Referential montages ring the reference rather than drawing lines to it.
     await page.mouse.move(c.x + c.width / 2, c.y + c.height + 200);
-    await page.keyboard.press('m');
-    await page.keyboard.press('m');
+    // M steps LB → L/R → TB → ipsilateral ear.
+    for (let k = 0; k < 3; k++) await page.keyboard.press('m');
     await expect(caption).toContainText('Reference A1, A2 (ringed)');
     await expect(page.locator('.headmap__el.is-ref')).toHaveCount(2);
 

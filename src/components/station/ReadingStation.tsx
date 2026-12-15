@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SignalClient, type RecordingInfo } from '../../engine/client';
 import { HFF_OPTIONS, LFF_OPTIONS, NOTCH_OPTIONS, type FilterSettings } from '../../engine/filters';
-import { MONTAGES } from '../../engine/montage';
+import { MONTAGES, buildMontage, type CustomMontage, type Montage } from '../../engine/montage';
+import MontageEditor from './MontageEditor';
+import { MONTAGES_KEY, loadCustomMontages, readCustomMontages, saveCustomMontages } from './custom-montages';
 import type { Derived } from '../../engine/pipeline';
 import { SCENARIOS } from '../../engine/scenarios';
 import { measure, MIN_FREQ_SECONDS } from '../../engine/measure';
@@ -104,7 +106,8 @@ const STORE = 'electrodex:station';
 /** Bump when a default changes, so saved copies of the old default are not kept. */
 const STORE_VERSION = 2;
 
-function loadSettings(): { s: Settings; t: number } {
+function loadSettings(customs: CustomMontage[]): { s: Settings; t: number } {
+  const known = (id: string | null) => !!id && (MONTAGES.some((m) => m.id === id) || customs.some((m) => m.id === id));
   let s = { ...DEFAULTS, filters: { ...DEFAULTS.filters } };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
@@ -118,11 +121,13 @@ function loadSettings(): { s: Settings; t: number } {
   if (!SENSITIVITIES.includes(s.sensitivity)) s.sensitivity = DEFAULTS.sensitivity;
   if (!TIMEBASES.includes(s.timebase)) s.timebase = DEFAULTS.timebase;
   if (!SPEEDS.includes(s.speed)) s.speed = DEFAULTS.speed;
+  // A custom montage deleted (or made in another browser) falls back to the default.
+  if (!known(s.montage)) s.montage = DEFAULTS.montage;
   // Deep links (for teaching conferences) override saved preferences.
   const q = new URLSearchParams(location.search);
   if (q.get('scenario') && SCENARIOS.some((x) => x.id === q.get('scenario'))) s.scenario = q.get('scenario')!;
   if (q.get('seed') && /^\d+$/.test(q.get('seed')!)) s.seed = Number(q.get('seed'));
-  if (q.get('montage') && MONTAGES.some((m) => m.id === q.get('montage'))) s.montage = q.get('montage')!;
+  if (known(q.get('montage'))) s.montage = q.get('montage')!;
   const t = Number(q.get('t'));
   return { s, t: Number.isFinite(t) && t > 0 ? t : 0 };
 }
@@ -200,6 +205,9 @@ export default function ReadingStation() {
   const [hoverElectrode, setHoverElectrode] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ x: number; t: number } | null>(null);
   const [help, setHelp] = useState(false);
+  // Custom montages (kept in this browser) and the editor: null when closed, else the montage it opens on.
+  const [customs, setCustoms] = useState<CustomMontage[]>([]);
+  const [editor, setEditor] = useState<{ start: string | null } | null>(null);
   // Measure box: drag over the tracing (Measure tool on, or Shift+drag). Times in s, y in px.
   const [measureMode, setMeasureMode] = useState(false);
   // Mark placing: the next click on the tracing drops a mark there.
@@ -253,7 +261,9 @@ export default function ReadingStation() {
     try {
       setLayouts(readLayouts(localStorage.getItem(LAYOUT_KEY)));
     } catch {}
-    const { s: loaded, t } = loadSettings();
+    const mine = loadCustomMontages();
+    setCustoms(mine);
+    const { s: loaded, t } = loadSettings(mine);
     setSettings(loaded);
     setAnchor(t);
     client.current = new SignalClient();
@@ -274,6 +284,27 @@ export default function ReadingStation() {
       localStorage.setItem(LAYOUT_KEY, JSON.stringify(layouts));
     } catch {}
   }, [layouts, ready]);
+
+  // Montages edited in another tab.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => e.key === MONTAGES_KEY && setCustoms(readCustomMontages(e.newValue));
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+  const allMontages = useMemo<Montage[]>(() => [...MONTAGES, ...customs.map(buildMontage)], [customs]);
+  const montage = allMontages.find((m) => m.id === s.montage) ?? MONTAGES[0];
+  // The montage on screen was deleted: show the default.
+  useEffect(() => {
+    if (ready && !allMontages.some((m) => m.id === s.montage)) update({ montage: DEFAULTS.montage });
+  }, [ready, allMontages, s.montage]);
+  const saveCustoms = (list: CustomMontage[], use?: string) => {
+    setCustoms(list);
+    saveCustomMontages(list);
+    if (use) {
+      setPinnedRow(null);
+      update({ montage: use }, `Montage: ${list.find((m) => m.id === use)?.label ?? ''}`);
+    }
+  };
 
   // After a panel button moves its panel, keep focus on that button (the panel re-mounts in
   // its new dock); if the button is gone or disabled, use the panel's first button; if the
@@ -342,7 +373,8 @@ export default function ReadingStation() {
     let live = true;
     setBusy(true);
     client.current
-      .derive(s.montage, s.filters)
+      // Built-in montages go by id; a custom one is sent whole (the worker does not know it).
+      .derive(montage.custom ? montage : montage.id, s.filters)
       .then((d) => {
         if (!live) return;
         setDerived(d);
@@ -352,7 +384,7 @@ export default function ReadingStation() {
     return () => {
       live = false;
     };
-  }, [info, s.montage, s.filters.lff, s.filters.hff, s.filters.notch]);
+  }, [info, montage, s.filters.lff, s.filters.hff, s.filters.notch]);
 
   // Size the plot to its container.
   useEffect(() => {
@@ -682,8 +714,8 @@ export default function ReadingStation() {
   const montageNow = useRef(s.montage);
   montageNow.current = s.montage;
   const cycleMontage = (dir: 1 | -1) => {
-    const i = MONTAGES.findIndex((m) => m.id === montageNow.current);
-    const m = MONTAGES[(i + dir + MONTAGES.length) % MONTAGES.length];
+    const i = allMontages.findIndex((m) => m.id === montageNow.current);
+    const m = allMontages[(i + dir + allMontages.length) % allMontages.length];
     montageNow.current = m.id;
     setPinnedRow(null);
     update({ montage: m.id }, `Montage: ${m.label}`);
@@ -741,6 +773,8 @@ export default function ReadingStation() {
       if (target?.tagName === 'SELECT' && !pagingKey) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (target?.closest?.('[role="menubar"]')) return;
+      // The montage editor has its own keys.
+      if (editor) return;
       // Ctrl+Z (Cmd+Z) undoes a change to the marks; Ctrl+Shift+Z or Ctrl+Y redoes it.
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const k = e.key.toLowerCase();
@@ -945,7 +979,6 @@ export default function ReadingStation() {
 
   const pageState = stateAt(t0 + secs / 2);
   const cursorState = cursor ? stateAt(cursor.t) : null;
-  const montage = MONTAGES.find((m) => m.id === s.montage)!;
   const scenario = SCENARIOS.find((x) => x.id === s.scenario)!;
   const onPage = revealAnnotations.filter((a) => a.end > t0 && a.start < t0 + secs);
   const notesOnPage = (info?.notes ?? []).filter((n) => n.t >= t0 - 1e-6 && n.t < t0 + secs);
@@ -1147,6 +1180,30 @@ export default function ReadingStation() {
             shortcut: m.short,
             onSelect: () => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`)),
           })),
+        },
+        ...(customs.length
+          ? [
+              {
+                label: 'Your montages',
+                items: allMontages
+                  .filter((m) => m.custom)
+                  .map((m) => ({
+                    kind: 'radio' as const,
+                    label: m.label,
+                    checked: m.id === s.montage,
+                    shortcut: m.short,
+                    onSelect: () => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`)),
+                  })),
+              },
+            ]
+          : []),
+        {
+          label: 'Custom',
+          items: [
+            { kind: 'action' as const, label: 'New custom montage…', onSelect: () => setEditor({ start: null }) },
+            ...(montage.custom ? [{ kind: 'action' as const, label: `Edit “${montage.label}”…`, onSelect: () => setEditor({ start: montage.id }) }] : []),
+            ...(customs.length ? [{ kind: 'action' as const, label: 'Manage custom montages…', onSelect: () => setEditor({ start: customs[0].id }) }] : []),
+          ],
         },
       ],
     },
@@ -1504,7 +1561,7 @@ export default function ReadingStation() {
       {L.toolbar && (
       <div class="station__toolbar" role="toolbar" aria-label="Display settings">
         <div class="tb-group" role="radiogroup" aria-label="Montage">
-          {MONTAGES.map((m) => (
+          {allMontages.map((m) => (
             <button
               type="button"
               class="btn tb"
@@ -1518,6 +1575,15 @@ export default function ReadingStation() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          class="btn tb"
+          aria-haspopup="dialog"
+          title={montage.custom ? `Edit “${montage.label}”` : 'Make a custom montage, with your own channels and line colours'}
+          onClick={() => setEditor({ start: montage.custom ? montage.id : null })}
+        >
+          ✎<span class="visually-hidden">{montage.custom ? ` Edit ${montage.label}` : ' New custom montage'}</span>
+        </button>
 
         <span class="tb-sep" aria-hidden="true" />
 
@@ -1659,7 +1725,7 @@ export default function ReadingStation() {
               Marks
             </span>
             {channels.map((c, i) => {
-              const v = c.aux ? '--midline' : regionVar(c.input1[0] ?? '');
+              const v = c.color ? `--tc-${c.color}` : c.aux ? '--midline' : regionVar(c.input1[0] ?? '');
               return (
                 <button
                   type="button"
@@ -1800,6 +1866,17 @@ export default function ReadingStation() {
       </div>
 
       {help && <Shortcuts onClose={() => setHelp(false)} />}
+      {editor && (
+        <MontageEditor
+          customs={customs}
+          all={allMontages}
+          current={montage.id}
+          start={editor.start}
+          labels={s.labels}
+          onSave={saveCustoms}
+          onClose={() => setEditor(null)}
+        />
+      )}
     </div>
   );
 }

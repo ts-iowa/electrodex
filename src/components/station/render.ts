@@ -215,14 +215,16 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     if (!s.data[ci] || s.data[ci].length === 0) return;
     const scale = c.marker ? -L.rowH * 0.45 : c.aux ? pxPerUv / AUX_GAIN : pxPerUv;
     const hi = s.highlight.has(ci);
-    if (glow && glow !== 'transparent' && !c.marker) {
+    // The phosphor glow is green: it would tint a coloured line.
+    if (glow && glow !== 'transparent' && !c.marker && !c.color) {
       path(ci, scale);
       ctx.strokeStyle = glow;
       ctx.lineWidth = 3.2;
       ctx.stroke();
     }
     path(ci, scale);
-    ctx.strokeStyle = hi ? hiColor : traceColor;
+    // A coloured channel keeps its colour when highlighted (only the line thickens).
+    ctx.strokeStyle = c.color ? cssVar(`--tc-${c.color}`) : hi ? hiColor : traceColor;
     ctx.globalAlpha = c.aux && !hi ? 0.75 : 1;
     ctx.lineWidth = hi ? baseWidth + 0.8 : baseWidth;
     ctx.stroke();

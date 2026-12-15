@@ -189,6 +189,15 @@
   --occipital-r: #736b10;
   --midline: #3b3f47;
   --ear: #6d6a63;
+
+  /* Line colours a montage channel can have (TRACE_COLORS in engine/montage.ts) */
+  --tc-black: #000000;
+  --tc-blue: #1546c8;
+  --tc-red: #c8161d;
+  --tc-green: #137a32;
+  --tc-purple: #6a1fb0;
+  --tc-orange: #b35400;
+  --tc-grey: #6b7079;
 }
 
 /* ------------------------------------------------------------------ Tracing: green on black */
@@ -245,4 +254,13 @@
   --occipital-r: #c9bd3c;
   --midline: #c3c9d3;
   --ear: #8a95a8;
+
+  /* Line colours; "black" is drawn near-white here, where black would not show */
+  --tc-black: #e6ebe7;
+  --tc-blue: #7fb2ff;
+  --tc-red: #ff7a6b;
+  --tc-green: #6ff29a;
+  --tc-purple: #d29bff;
+  --tc-orange: #ffb35a;
+  --tc-grey: #a9b1bd;
 }

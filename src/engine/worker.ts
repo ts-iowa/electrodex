@@ -4,6 +4,7 @@
  * Protocol: see `client.ts`.
  */
 import type { FilterSettings } from './filters';
+import type { Montage } from './montage';
 import { derive } from './pipeline';
 import { computeSpectrogram } from './spectrogram';
 import { synthesize } from './synth';
@@ -13,7 +14,7 @@ let current: Recording | null = null;
 
 type Msg =
   | { type: 'generate'; id: number; scenario: string; seed: number }
-  | { type: 'derive'; id: number; montage: string; filters: FilterSettings };
+  | { type: 'derive'; id: number; montage: string | Montage; filters: FilterSettings };
 
 self.onmessage = (ev: MessageEvent<Msg>) => {
   const msg = ev.data;

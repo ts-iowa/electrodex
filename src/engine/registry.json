@@ -12,6 +12,7 @@
   ],
   "montages": [
     "longitudinal-bipolar",
+    "longitudinal-paired",
     "transverse-bipolar",
     "referential-ear",
     "referential-cz",
