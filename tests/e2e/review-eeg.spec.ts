@@ -37,7 +37,10 @@ test.describe('Review EEG', () => {
     await expect(panel).toContainText('Mark 3 vertex waves.');
     // Only this tutorial is done: the PDR questions are locked.
     await expect(panel.locator('[data-question="pdr_frequency"]')).toHaveCount(0);
-    await expect(panel.locator('[data-section="background"]')).toContainText('Locked');
+    await panel.getByTestId('case-to-report').click();
+    await expect(panel.locator('[data-sec="background"]')).toContainText('locked');
+    await expect(panel.locator('[data-sec="background"]')).toBeDisabled();
+    await panel.getByRole('tab', { name: /1 Find/ }).click();
 
     // Reveal is held back.
     const reveal = page.locator('.station__toolbar button', { hasText: 'Reveal' });
@@ -53,14 +56,28 @@ test.describe('Review EEG', () => {
     await expect(page.getByTestId('mark-row').first()).toContainText('Vertex wave');
     await expect(panel.getByTestId('case-task').first()).toContainText('1 marked as “Vertex wave”');
 
-    // Answer one question and watch the report being written.
+    // Step 2: the report, one section at a time. Answer one question and watch the report being written.
+    await expect(panel.getByRole('tab', { name: /3 Results/ })).toBeDisabled();
+    await panel.getByTestId('case-to-report').click();
+    await panel.locator('[data-sec="technical"]').click();
     await panel.locator('[data-question="activation"] label', { hasText: 'Photic stimulation' }).click();
+    await expect(panel.locator('[data-sec="technical"]')).toContainText('1/2');
     await expect(panel.locator('.case__written')).toContainText('Activation procedures: photic stimulation.');
 
+    // Submitting opens step 3, the results, with what to do next.
     await panel.getByTestId('case-submit').click();
+    await expect(panel.getByRole('tab', { name: /3 Results/ })).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('[data-case-score]')).toContainText('Score');
+    await expect(panel.locator('.case__next')).toContainText('Go over the answers');
+    await panel.getByRole('button', { name: /Go over the answers/ }).click();
+    // Only mistakes at first: the right answer is hidden until the filter is off.
+    await expect(panel.locator('[data-question="activation"]')).toHaveCount(0);
+    await panel.getByLabel('Only what was wrong or missed').uncheck();
     await expect(panel.locator('[data-question="activation"]')).toHaveClass(/is-right/);
-    await expect(panel.locator('.case__written', { hasText: 'Model report' })).toBeVisible();
+    await panel.locator('[data-view="reports"]').click();
+    await expect(panel.locator('.case__compare')).toContainText('History');
+    await panel.locator('[data-view="tour"]').click();
+    await expect(panel.getByTestId('case-tour')).toBeVisible();
     await expect(reveal).toHaveAttribute('aria-pressed', 'true');
 
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('electrodex:case-results') ?? '{}'));

@@ -11,6 +11,10 @@ import {
   readLayouts,
   sanitize,
   shiftPanel,
+  setRailWidth,
+  RAIL_MAX,
+  RAIL_MIN,
+  RAIL_W,
 } from '../../src/components/station/layout';
 
 describe('station layout', () => {
@@ -47,7 +51,21 @@ describe('station layout', () => {
 
   it('refuses docks a panel does not fit', () => {
     expect(movePanel(DEFAULT_LAYOUT, 'spectrogram', 'left')).toBe(DEFAULT_LAYOUT);
-    expect(movePanel(DEFAULT_LAYOUT, 'headmap', 'top')).toBe(DEFAULT_LAYOUT);
+  });
+
+  it('docks the side panels in a strip too, beside the spectrogram', () => {
+    const l = movePanel(DEFAULT_LAYOUT, 'headmap', 'bottom', 0);
+    expect(l.docks.bottom).toEqual(['headmap', 'spectrogram']);
+    expect(l.docks.right).toEqual(['cursor']);
+  });
+
+  it('keeps rail widths in range, and a resized preset is still that preset', () => {
+    const l = setRailWidth(DEFAULT_LAYOUT, 'right', 9999);
+    expect(l.widths.right).toBe(RAIL_MAX);
+    expect(setRailWidth(l, 'left', 10).widths.left).toBe(RAIL_MIN);
+    expect(DEFAULT_LAYOUT.widths.right).toBe(RAIL_W);
+    expect(matchPreset(l)).toBe('review');
+    expect(readLayouts(JSON.stringify({ current: { ...l, widths: { left: 300, right: 'x' } } })).current.widths).toEqual({ left: 300, right: RAIL_W });
   });
 
   it('closes and reopens panels where the default keeps them', () => {

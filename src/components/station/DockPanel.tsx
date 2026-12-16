@@ -1,15 +1,17 @@
 import type { ComponentChildren } from 'preact';
-import { DOCK_LABEL, PANEL_LABEL, oppositeDock, type Dock, type PanelId } from './layout';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { DOCK_LABEL, PANEL_DOCKS, PANEL_LABEL, oppositeDock, type Dock, type PanelId } from './layout';
 
 /**
  * A panel docked around the tracing. Its title bar is the drag handle and carries buttons to
- * move it to the other side, up or down within its dock, or close it: everything dragging can
- * do is also a button, for keyboards, screen readers and touch.
+ * move it to the other side, to any dock it fits (the ⋮ menu), up or down (left or right in a strip)
+ * within its dock, or close it: everything dragging can do is also a button, for keyboards, screen
+ * readers and touch.
  */
 
 const ARROW: Record<Dock, string> = { left: '▶', right: '◀', top: '▼', bottom: '▲' };
 
-export type PanelAction = 'side' | 'up' | 'down' | 'close';
+export type PanelAction = 'side' | 'up' | 'down' | 'close' | `to-${Dock}`;
 
 interface Props {
   id: PanelId;
@@ -32,6 +34,21 @@ export default function DockPanel({ id, dock, index, count, compact, onAction, o
   const name = PANEL_LABEL[id];
   const titleId = `panel-${id}-title`;
   const vertical = dock === 'left' || dock === 'right';
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menu]);
+  const targets = PANEL_DOCKS[id].filter((d) => d !== dock);
   const button = (act: PanelAction, glyph: string, label: string, disabled = false) => (
     <button
       type="button"
@@ -64,8 +81,32 @@ export default function DockPanel({ id, dock, index, count, compact, onAction, o
         </h2>
         <span class="panel__btns">
           {button('side', ARROW[dock], `Move ${name} to the ${DOCK_LABEL[oppositeDock(dock)]}`)}
-          {vertical && count > 1 && button('up', '▲', `Move ${name} up`, index === 0)}
-          {vertical && count > 1 && button('down', '▼', `Move ${name} down`, index === count - 1)}
+          {count > 1 && button('up', vertical ? '▲' : '◁', `Move ${name} ${vertical ? 'up' : 'left'}`, index === 0)}
+          {count > 1 && button('down', vertical ? '▼' : '▷', `Move ${name} ${vertical ? 'down' : 'right'}`, index === count - 1)}
+          {targets.length > 1 && (
+            <span class="panel__menu" ref={menuRef}>
+              <button
+                type="button"
+                class="panel__btn"
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                aria-label={`Move ${name} to…`}
+                title={`Move ${name} to…`}
+                onClick={() => setMenu(!menu)}
+              >
+                <span aria-hidden="true">⋮</span>
+              </button>
+              {menu && (
+                <span class="panel__popup" role="menu" aria-label={`Move ${name} to`}>
+                  {targets.map((d) => (
+                    <button type="button" role="menuitem" class="panel__popup-item" onClick={() => (setMenu(false), onAction(id, `to-${d}`))}>
+                      {d === 'top' ? 'Above the tracing' : d === 'bottom' ? 'Below the tracing' : `Rail on the ${d}`}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </span>
+          )}
           {button('close', '×', `Close ${name}`)}
         </span>
       </div>

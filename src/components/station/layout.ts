@@ -3,8 +3,9 @@
  * Pure functions (no DOM) so they can be unit-tested; the station stores the result in
  * localStorage under `LAYOUT_KEY`.
  *
- * Side panels (head map, cursor readout, marks) dock in a rail on the left or right of the tracing;
- * the FFT spectrogram docks in a strip above or below it. A panel in no dock is closed.
+ * The head map, cursor readout and marks dock anywhere: in a rail on the left or right of the
+ * tracing (stacked), or in a strip above or below it (side by side). The FFT spectrogram, which needs
+ * the width, docks only in a strip. A panel in no dock is closed. The rails' widths can be dragged.
  */
 
 export type PanelId = 'headmap' | 'cursor' | 'events' | 'spectrogram';
@@ -13,6 +14,8 @@ export type FftMode = 'merged' | 'split';
 
 export interface StationLayout {
   docks: Record<Dock, PanelId[]>;
+  /** Width of the left and right rails (CSS px). */
+  widths: { left: number; right: number };
   /** Show the toolbar. */
   toolbar: boolean;
   /** FFT spectrogram: global (one row, both hemispheres averaged) or hemispheric (L and R rows). */
@@ -31,16 +34,23 @@ export const PANEL_LABEL: Record<PanelId, string> = {
 
 /** Where each panel may go. */
 export const PANEL_DOCKS: Record<PanelId, Dock[]> = {
-  headmap: ['left', 'right'],
-  cursor: ['left', 'right'],
-  events: ['right', 'left'],
+  headmap: ['left', 'right', 'top', 'bottom'],
+  cursor: ['left', 'right', 'top', 'bottom'],
+  events: ['right', 'left', 'top', 'bottom'],
   spectrogram: ['top', 'bottom'],
 };
+
+/** Rail widths: the default, and the range a drag may set. */
+export const RAIL_W = 262;
+export const RAIL_MIN = 190;
+export const RAIL_MAX = 560;
+export const clampRail = (w: number) => Math.round(Math.max(RAIL_MIN, Math.min(RAIL_MAX, w)));
 
 export const DOCK_LABEL: Record<Dock, string> = { left: 'left side', right: 'right side', top: 'top', bottom: 'bottom' };
 
 const make = (docks: Partial<Record<Dock, PanelId[]>>, rest: Partial<StationLayout> = {}): StationLayout => ({
   docks: { left: [], right: [], top: [], bottom: [], ...docks },
+  widths: { left: RAIL_W, right: RAIL_W },
   toolbar: true,
   fft: 'merged',
   ...rest,
@@ -65,7 +75,7 @@ export const DEFAULT_LAYOUT = PRESETS[0].layout;
 const OLD_DEFAULT = make({ right: ['headmap', 'cursor'], bottom: ['spectrogram'] });
 
 export function clone(l: StationLayout): StationLayout {
-  return { ...l, docks: { left: [...l.docks.left], right: [...l.docks.right], top: [...l.docks.top], bottom: [...l.docks.bottom] } };
+  return { ...l, widths: { ...l.widths }, docks: { left: [...l.docks.left], right: [...l.docks.right], top: [...l.docks.top], bottom: [...l.docks.bottom] } };
 }
 
 export function dockOf(l: StationLayout, id: PanelId): Dock | null {
@@ -113,6 +123,14 @@ export function oppositeDock(d: Dock): Dock {
   return ({ left: 'right', right: 'left', top: 'bottom', bottom: 'top' } as const)[d];
 }
 
+/** Set a rail's width (clamped). */
+export function setRailWidth(l: StationLayout, side: 'left' | 'right', w: number): StationLayout {
+  const next = clone(l);
+  next.widths[side] = clampRail(w);
+  return next;
+}
+
+/** Same panels in the same places (rail widths aside: a resized preset is still that preset). */
 export function sameLayout(a: StationLayout, b: StationLayout): boolean {
   return (
     a.toolbar === b.toolbar &&
@@ -142,6 +160,9 @@ export function sanitize(raw: unknown): StationLayout | null {
     }
   }
   if (typeof r.toolbar === 'boolean') out.toolbar = r.toolbar;
+  const w = (r as any).widths;
+  if (w && typeof w === 'object')
+    for (const side of ['left', 'right'] as const) if (typeof w[side] === 'number' && Number.isFinite(w[side])) out.widths[side] = clampRail(w[side]);
   if (r.fft === 'split' || r.fft === 'merged') out.fft = r.fft;
   return out;
 }

@@ -6,7 +6,7 @@ import { clockAt, fmtClock } from '../../lib/clock';
  * Jump bar: the whole recording as one strip. The current page is the window; the reader's marks
  * are coloured ticks; the technologist's notes are thin ticks, labelled where there is room; the
  * spike detector's findings are small triangles along the bottom edge. Click or drag anywhere to go
- * there (a tick within a few pixels is snapped to). It lines up with the FFT spectrogram's time axis when that sits below it.
+ * there (a tick within a few pixels is snapped to). It sits as the last row of the tracing's frame, so its track is exactly as wide as the tracing.
  */
 
 export interface JumpEvent {

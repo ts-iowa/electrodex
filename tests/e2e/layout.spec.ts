@@ -128,4 +128,40 @@ test.describe('Reading Station layout', () => {
     await expect(page.locator('.station')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     await expect(page.getByRole('toolbar', { name: 'Display settings' })).toHaveCount(0);
   });
+
+  test('panels dock above or below the tracing, rails resize, and Reset interface puts it all back', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open(page);
+    const track = page.getByTestId('jump-bar');
+    const canvas = page.getByTestId('eeg-canvas');
+    const edges = async () => {
+      const [a, b] = [await track.boundingBox(), await canvas.boundingBox()];
+      return [Math.round(a!.x), Math.round(a!.x + a!.width), Math.round(b!.x), Math.round(b!.x + b!.width)];
+    };
+    // The jump bar spans exactly the tracing.
+    let e = await edges();
+    expect([e[0], e[1]]).toEqual([e[2], e[3]]);
+
+    // The head map moves below the tracing from its ⋮ menu.
+    await page.getByRole('button', { name: 'Move Head map to…' }).click();
+    await page.getByRole('menuitem', { name: 'Below the tracing' }).click();
+    await expect(page.locator('[data-dock="bottom"] [data-panel="headmap"]')).toHaveCount(1);
+    await expect(page.locator('[data-dock="right"] [data-panel]')).toHaveCount(1);
+
+    // The left rail widens by keyboard on its edge, and the jump bar still matches the tracing.
+    const edge = page.getByRole('separator', { name: 'Width of the left side panels' });
+    await edge.focus();
+    await edge.press('ArrowRight');
+    await edge.press('ArrowRight');
+    await expect(edge).toHaveAttribute('aria-valuenow', '294');
+    await expect.poll(async () => ((e = await edges()), e[0] === e[2] && e[1] === e[3])).toBe(true);
+
+    // Reset interface: default docks and widths, default montage.
+    await page.getByTestId('montage').selectOption('transverse-bipolar');
+    await page.getByTestId('reset-interface').click();
+    await expect(page.locator('[data-dock="right"] [data-panel]')).toHaveCount(2);
+    await expect(page.locator('[data-dock="bottom"] [data-panel="headmap"]')).toHaveCount(0);
+    await expect(edge).toHaveAttribute('aria-valuenow', '262');
+    await expect(page.getByTestId('montage')).toHaveValue('longitudinal-bipolar');
+  });
 });

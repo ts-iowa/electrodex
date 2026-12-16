@@ -38,7 +38,9 @@ import {
   oppositeDock,
   readLayouts,
   sameLayout,
+  setRailWidth,
   shiftPanel,
+  RAIL_W,
   type Dock,
   type FftMode,
   type PanelId,
@@ -120,6 +122,8 @@ const DEFAULTS: Settings = {
 const STORE = 'electrodex:station';
 /** Bump when a default changes, so saved copies of the old default are not kept. */
 const STORE_VERSION = 2;
+
+const sameWidths = (a: StationLayout, b: StationLayout) => a.widths.left === b.widths.left && a.widths.right === b.widths.right;
 
 /** A montage's name for the toolbar picker: without a trailing note such as the line colours. */
 const pickerName = (label: string) => (/double banana/.test(label) ? label : label.replace(/ \([^)]*\)$/, ''));
@@ -1176,7 +1180,8 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
               label: 'Save layout as My layout',
               onSelect: () => (setLayouts((p) => ({ ...p, mine: clone(p.current) })), setAnnounce('Layout saved as My layout')),
             },
-            { kind: 'action', label: 'Reset layout', disabled: preset === 'review', onSelect: () => setLayout(clone(DEFAULT_LAYOUT), 'Layout reset') },
+            { kind: 'action', label: 'Reset layout', disabled: preset === 'review' && sameWidths(L, DEFAULT_LAYOUT), onSelect: () => setLayout(clone(DEFAULT_LAYOUT), 'Layout reset') },
+            { kind: 'action', label: 'Reset interface (layout and display settings)', onSelect: () => resetInterface() },
           ],
         },
         {
@@ -1336,6 +1341,14 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
   ];
 
   /* ---------- view ---------- */
+  /** Everything about how the station looks back to its defaults: the recording, page and marks stay. */
+  const resetInterface = () => {
+    setLayouts((p) => ({ ...p, current: clone(DEFAULT_LAYOUT) }));
+    const { scenario: _sc, seed: _sd, reveal: _rv, ...display } = DEFAULTS;
+    update(display, 'Interface reset: layout, panel widths and display settings are back to their defaults. Your recording and marks are unchanged.');
+    setPinnedRow(null);
+    setCaseOpen(true);
+  };
   /* ---------- layout ---------- */
   const onPanelAction = (id: PanelId, act: PanelAction) => {
     const dock = dockOf(L, id);
@@ -1343,6 +1356,10 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     const name = PANEL_LABEL[id];
     focusAfter.current = { id, act };
     if (act === 'close') setLayout(closePanel(L, id), `${name} closed. Reopen it from the View menu, Panels.`);
+    else if (act.startsWith('to-')) {
+      const to = act.slice(3) as Dock;
+      setLayout(movePanel(L, id, to), `${name} moved to the ${DOCK_LABEL[to]}`);
+    }
     else if (act === 'side') setLayout(movePanel(L, id, oppositeDock(dock)), `${name} moved to the ${DOCK_LABEL[oppositeDock(dock)]}`);
     else setLayout(shiftPanel(L, id, act === 'up' ? -1 : 1), `${name} moved ${act}`);
   };
@@ -1356,7 +1373,8 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     let index = others.length;
     for (let i = 0; i < others.length; i++) {
       const r = rootRef.current?.querySelector(`[data-panel="${others[i]}"]`)?.getBoundingClientRect();
-      if (r && e.clientY < r.top + r.height / 2) {
+      const strip = dock === 'top' || dock === 'bottom';
+      if (r && (strip ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2)) {
         index = i;
         break;
       }
@@ -1642,13 +1660,57 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         Drop here
       </div>
     );
+    const rail = dock as 'left' | 'right';
+    const resize = side && list.length > 0 && (
+      <div
+        class={`dock__resize dock__resize--${dock}`}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={`Width of the ${DOCK_LABEL[dock]} panels`}
+        aria-valuemin={190}
+        aria-valuemax={560}
+        aria-valuenow={L.widths[rail]}
+        tabIndex={0}
+        title="Drag to resize (double-click: default width)"
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          const startX = e.clientX;
+          const startW = L.widths[rail];
+          const el = e.currentTarget as HTMLElement;
+          el.setPointerCapture?.(e.pointerId);
+          const move = (ev: PointerEvent) => {
+            const dx = ev.clientX - startX;
+            setLayouts((p) => ({ ...p, current: setRailWidth(p.current, rail, startW + (rail === 'left' ? dx : -dx)) }));
+          };
+          const up = () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', up);
+          };
+          el.addEventListener('pointermove', move);
+          el.addEventListener('pointerup', up);
+          el.addEventListener('pointercancel', up);
+        }}
+        onDblClick={() => setLayout(setRailWidth(L, rail, RAIL_W), 'Panel width reset')}
+        onKeyDown={(e) => {
+          const grow = rail === 'left' ? 'ArrowRight' : 'ArrowLeft';
+          const shrink = rail === 'left' ? 'ArrowLeft' : 'ArrowRight';
+          if (e.key !== grow && e.key !== shrink) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setLayout(setRailWidth(L, rail, L.widths[rail] + (e.key === grow ? 16 : -16)));
+        }}
+      />
+    );
     return side ? (
       <aside {...(props as any)} aria-label={`Panels on the ${DOCK_LABEL[dock]}`}>
         {panels}
         {hintEl}
+        {resize}
       </aside>
     ) : (
-      <div {...(props as any)}>
+      <div {...(props as any)} role="region" aria-label={`Panels ${dock === 'top' ? 'above' : 'below'} the tracing`}>
         {panels}
         {hintEl}
       </div>
@@ -1662,7 +1724,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
   const showRight = L.docks.right.length > 0 || dropZone('right');
   const bodyStyle = {
     height: fitH !== null ? `${fitH}px` : `max(380px, calc(100vh - ${chromeH}px))`,
-    gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)', kase && (caseOpen ? 'var(--case-w)' : 'auto')].filter(Boolean).join(' '),
+    gridTemplateColumns: [showLeft && `${L.widths.left}px`, 'minmax(0, 1fr)', showRight && `${L.widths.right}px`, kase && (caseOpen ? 'var(--case-w)' : 'auto')].filter(Boolean).join(' '),
   };
 
   return (
@@ -1896,6 +1958,15 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
           </button>
         </div>
 
+        <button
+          type="button"
+          class="btn tb tb-reset"
+          onClick={() => resetInterface()}
+          title="Reset interface: the default layout, panel widths, montage, sensitivity, timebase and filters (your recording and marks stay)"
+          data-testid="reset-interface"
+        >
+          Reset interface
+        </button>
         <button type="button" class="btn tb tb-help" onClick={() => setHelp(true)} aria-haspopup="dialog" title="Keyboard shortcuts (?)">
           <span aria-hidden="true">?</span>
           <span class="visually-hidden">Keyboard shortcuts</span>
@@ -2044,6 +2115,10 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
               <span>{scaleBarUv} µV</span>
             </div>
           </div>
+          {/* The jump bar is the tracing's last row: its track spans exactly the tracing's width. */}
+          {info && (
+            <JumpBar duration={duration} t0={t0} seconds={secs} events={events} notes={info.notes} spikes={spikes} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
+          )}
         </div>
 
         {renderDock('right')}
@@ -2070,10 +2145,6 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
           </button>
         ))}
       </div>
-
-      {info && (
-        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} notes={info.notes} spikes={spikes} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
-      )}
 
       {renderDock('bottom')}
 

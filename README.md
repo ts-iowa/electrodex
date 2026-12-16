@@ -26,9 +26,11 @@ timebase, and page through, as you would at a real EEG reading station.
   µV peak-to-peak and the dominant frequency per channel. Reveal marks the ground truth, including the
   PDR's frequency and symmetry and the sleep stage. A spike detector marks candidate spikes (20 to under 70 ms;
   sharp waves are left to the reader) on the tracing, the jump bar and the Marks panel, setting
-  aside POSTS, lambda waves and most vertex waves by their morphology (sensitivity low, medium or high; one button, or K, hides them). Panels can be moved, closed and reopened by dragging,
-  title-bar buttons or the View menu, with built-in layouts and a saved "My layout". Pages can be
-  shared by URL.
+  aside POSTS, lambda waves and most vertex waves by their morphology (sensitivity low, medium or high; one button, or K, hides them). Panels (head map, cursor readout, marks)
+  dock in a rail on either side or in a strip above or below the tracing, by dragging, the
+  title-bar buttons and ⋮ menu, or the View menu; the rails can be resized by dragging their edge.
+  Built-in layouts, a saved "My layout", and Reset interface to go back to the defaults. Review
+  EEGs are read in three steps (Find, Report, Results). Pages can be shared by URL.
 - **Synthetic signal engine**: seeded and deterministic; normal awake adult background (PDR with
   reactivity, anterior-posterior gradient, beta, 1/f noise) and sleep (vertex waves, spindles,
   K-complexes, POSTS), the first abnormal pattern (left or right anterior temporal spikes and sharp

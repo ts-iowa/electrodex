@@ -203,8 +203,16 @@
   max-width: 300px;
 }
 
+.tb-reset {
+  margin-left: auto;
+}
+
 .tb-help {
   margin-left: auto;
+}
+
+.tb-reset + .tb-help {
+  margin-left: 4px;
 }
 
 /* ---------------------------------------------------------------- body */
@@ -218,6 +226,7 @@
 .station__trace {
   display: grid;
   grid-template-columns: var(--label-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
   padding: 2px;
   background: var(--viewer-bg);
@@ -454,6 +463,98 @@
 
 .dock--bottom {
   margin-top: 2px;
+}
+
+/* In a strip, panels stand side by side: the side panels at rail width, the spectrogram taking the
+   rest of the row. */
+.dock--top,
+.dock--bottom {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.dock--top > .panel,
+.dock--bottom > .panel {
+  flex: 0 0 var(--rail-w);
+}
+
+.dock--top > .panel--spectrogram,
+.dock--bottom > .panel--spectrogram {
+  flex: 1 1 420px;
+}
+
+.dock--top > .panel:not(.panel--spectrogram) .panel__body,
+.dock--bottom > .panel:not(.panel--spectrogram) .panel__body {
+  max-height: 240px;
+  overflow: auto;
+}
+
+.dock--top > .panel--headmap .panel__body svg,
+.dock--bottom > .panel--headmap .panel__body svg {
+  max-height: 200px;
+}
+
+/* Drag the inner edge of a rail to resize it. */
+.dock__resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.dock__resize--left {
+  right: 0;
+}
+
+.dock__resize--right {
+  left: 0;
+}
+
+.dock__resize:hover,
+.dock__resize:focus-visible {
+  background: var(--mark-soft);
+  outline: none;
+  box-shadow: inset 2px 0 0 var(--mark);
+}
+
+/* The ⋮ "Move to…" menu in a panel's title bar. */
+.panel__menu {
+  position: relative;
+}
+
+.panel__popup {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 2px;
+  background: var(--face);
+  box-shadow: var(--raised), 2px 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.panel__popup-item {
+  padding: 3px 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 12px / 1.3 var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.panel__popup-item:hover,
+.panel__popup-item:focus-visible {
+  background: var(--mark);
+  color: var(--face);
+  outline: none;
 }
 
 /* While a panel is dragged, the docks it fits become drop zones. */
@@ -1420,29 +1521,31 @@
 }
 
 /* ---------------------------------------------------------------- jump bar */
-/* The whole recording in one strip above the bottom dock: the page window and review events.
-   Same columns as the FFT spectrogram panel (body padding, frame, label column, key column),
-   so its times line up with the spectrogram's below it. */
+/* The whole recording in one strip: the page window and review events. It is the last row of the
+   tracing's frame, under the channel labels (its name) and the tracing (its track), so the track
+   is exactly as wide as the tracing whatever is docked beside it. */
 .jump {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--rail-w) - 12px);
-  gap: 4px;
-  margin-top: 2px;
-  padding: 0 4px;
+  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  border-top: 1px solid var(--lo);
 }
 
+/* Name and track take the frame's two columns. */
 .jump__frame {
-  display: grid;
-  grid-template-columns: var(--label-w) minmax(0, 1fr) var(--gauge-w);
-  padding: 2px;
-  background: var(--viewer-bg);
-  box-shadow: var(--sunken);
+  display: contents;
 }
 
-/* Empty column over the spectrogram's power gauge, so the two time axes line up. */
-.jump__frame::after {
-  content: '';
-  border-left: 1px solid var(--lo);
+.jump__readout {
+  grid-column: 2;
+  height: 13px;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
 }
 
 .jump__name {
@@ -1535,17 +1638,6 @@
 .jump__event.is-hover {
   width: 5px;
   margin-left: -2px;
-}
-
-.jump__readout {
-  display: flex;
-  align-items: center;
-  padding: 0 6px;
-  overflow: hidden;
-  box-shadow: var(--etched);
-  font-size: 10px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* ---------------------------------------------------------------- marks panel */
@@ -1985,14 +2077,7 @@
   color: var(--ink-2, var(--ink));
 }
 
-@media (max-width: 980px) {
-  .jump {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .jump__readout {
-    display: none;
-  }
-}
+
 
 /* ---------------------------------------------------------------- review EEG: the report panel */
 .recording__case {
@@ -2319,6 +2404,323 @@
 
 .case__links {
   margin: 6px 0;
+}
+
+/* ---- The three steps (Find, Report, Results): a fixed header with step tabs over a scrolling body. */
+.case__head {
+  flex: none;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--lo);
+  font: 12px / 1.45 var(--font-ui);
+}
+
+.case__historybox summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.case__historybox[open] .case__history {
+  max-height: 9.5em;
+  overflow-y: auto;
+}
+
+.case__steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin: 6px -8px 0;
+  padding: 0 4px;
+}
+
+.case__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 2px 3px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: var(--face-2);
+  color: var(--ink);
+  font: 700 12px / 1.1 var(--font-ui);
+  cursor: pointer;
+}
+
+.case__step[aria-selected='true'] {
+  background: var(--face);
+  border-bottom-color: var(--mark);
+}
+
+.case__step:disabled {
+  color: var(--ink-off);
+  cursor: not-allowed;
+}
+
+.case__step-note {
+  font: 400 10px / 1 var(--font-mono);
+  color: var(--ink-2);
+}
+
+.case__lead {
+  margin: 4px 0 8px;
+}
+
+/* Back and next, at the foot of each step. */
+.case__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.case__nav .btn {
+  max-width: 62%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.case__banner {
+  margin: 4px 0 8px;
+  padding: 4px 6px;
+  background: var(--note-bg);
+  border: 1px solid var(--lo2);
+}
+
+/* The report's sections: a list with progress, one section open at a time. */
+.case__secs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 4px;
+  margin: 0 0 6px;
+}
+
+.case__sec {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 12px / 1.3 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.case__sec:hover:not(:disabled) {
+  background: var(--face-2);
+}
+
+.case__sec[aria-current='step'] {
+  background: var(--field);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+
+.case__sec:disabled {
+  color: var(--ink-off);
+  cursor: default;
+}
+
+.case__sec-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink-2);
+  border-radius: 50%;
+}
+
+.case__sec.is-part .case__sec-dot {
+  background: linear-gradient(to right, var(--ink-2) 50%, transparent 50%);
+}
+
+.case__sec.is-done .case__sec-dot {
+  background: var(--ink-2);
+}
+
+.case__sec.is-right .case__sec-dot {
+  border-color: var(--central-l);
+  background: var(--central-l);
+}
+
+.case__sec.is-wrong .case__sec-dot {
+  border-color: var(--mark);
+  background: var(--mark);
+}
+
+.case__sec.is-locked .case__sec-dot {
+  border-style: dotted;
+}
+
+.case__sec-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.case__sec-count {
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.case__opt.is-on {
+  background: var(--field);
+}
+
+.case__qmark {
+  margin-right: 4px;
+}
+
+.case__q.is-right .case__qmark {
+  color: var(--central-l);
+}
+
+.case__q.is-wrong .case__qmark {
+  color: var(--mark);
+}
+
+.btn.is-armed {
+  outline: 2px solid var(--mark);
+  outline-offset: -2px;
+}
+
+/* Results. */
+.case__score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.case__score-big {
+  font-size: 22px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.case__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 6px 0 8px;
+  border-bottom: 1px solid var(--lo);
+}
+
+.case__view {
+  padding: 3px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink);
+  font: 12px / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.case__view[aria-selected='true'] {
+  border-bottom-color: var(--mark);
+  font-weight: 700;
+}
+
+.case__next {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: next;
+}
+
+.case__next li {
+  margin: 0 0 4px;
+}
+
+.case__nextbtn {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  background: var(--face-2);
+  box-shadow: var(--raised);
+  color: var(--ink);
+  font: 12px / 1.35 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.case__nextbtn:active {
+  box-shadow: var(--pressed);
+}
+
+.case__nextbtn span {
+  color: var(--ink-2);
+}
+
+.case__board {
+  width: 100%;
+  margin: 4px 0 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.case__board caption {
+  text-align: left;
+  font: 400 11px / 1.4 var(--font-mono);
+  text-transform: uppercase;
+}
+
+.case__board th,
+.case__board td {
+  padding: 2px 4px;
+  border-top: 1px dotted var(--lo);
+  text-align: left;
+  font-weight: 400;
+}
+
+.case__board td {
+  text-align: right;
+}
+
+.case__board tr.is-right td {
+  color: var(--central-l);
+}
+
+.case__board tr.is-wrong td {
+  color: var(--mark);
+}
+
+.case__filter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 4px;
+}
+
+.case__compare {
+  font: 12px / 1.5 var(--font-text);
+}
+
+.case__pair {
+  margin: 0 0 8px;
+  padding: 4px 6px;
+  background: var(--field);
+}
+
+.case__pair-title {
+  margin: 0 0 2px;
+  font: 700 12px / 1.3 var(--font-ui);
+}
+
+.case__pair p {
+  margin: 0 0 3px;
+}
+
+.case__pair-model {
+  border-left: 3px solid var(--central-l);
+  padding-left: 5px;
+}
+
+details.case__written > summary {
+  cursor: pointer;
 }
 
 /* Narrow screens: the rails are hidden, so the report becomes a sheet along the bottom. */
