@@ -1,0 +1,38 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+#
+# Review EEG for the end of the tutorial with this id (see docs/authoring-guide.md, "Review EEGs").
+# answers: question id (src/content/report.yaml) → the correct option id(s). Give every question,
+# locked or not: the learner sees the ones their completed tutorials unlock.
+# tests/unit/review-cases.test.ts checks the key against the recording.
+id: posterior-dominant-rhythm
+title: "Fainting at a concert"
+recording: { scenario: case-posterior-dominant-rhythm, seed: 7101 }
+history: >
+  A 34-year-old woman fainted at a crowded concert after standing for an hour. She felt hot and
+  light-headed first, was pale, and was back to normal within a minute; no tongue biting or
+  confusion afterwards. No medications. Routine EEG: is there anything to suggest epilepsy?
+answers:
+  activation: [hv, photic]
+  states: [awake, drowsy]
+  pdr_frequency: '10'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: buildup
+  photic: driving
+  drowsiness: present
+  sleep_transients: [vertex, posts]
+  n3: absent
+  impression: normal-drowsy
+  correlation: normal-not-exclude
+notes:
+  pdr_frequency: "The PDR is 10 Hz. Count it in P3-O1 and P4-O2 in any eyes-closed page of the first two minutes: ten waves between two 1-second lines."
+  pdr_reactivity: "At each “Eyes open” note the rhythm in the occipital channels falls away within half a second, and it returns when the eyes close."
+  impression: "Everything here is normal for an adult, including the drowsiness at the end. The history is typical of vasovagal syncope; the EEG neither shows nor rules out epilepsy."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

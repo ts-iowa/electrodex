@@ -10,6 +10,20 @@
     "photic-stimulation",
     "hyperventilation"
   ],
+  "caseScenarios": [
+    "case-posterior-dominant-rhythm",
+    "case-beta-activity",
+    "case-mu-rhythm",
+    "case-lambda-waves",
+    "case-photic-driving",
+    "case-hyperventilation-response",
+    "case-drowsiness",
+    "case-vertex-wave",
+    "case-posts",
+    "case-sleep-spindle",
+    "case-k-complex",
+    "case-slow-wave-sleep"
+  ],
   "montages": [
     "longitudinal-bipolar",
     "longitudinal-paired",

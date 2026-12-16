@@ -1,0 +1,34 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: lambda-waves
+title: "Visual spells"
+recording: { scenario: case-lambda-waves, seed: 7104 }
+history: >
+  A 29-year-old graphic designer has migraine with visual aura: shimmering zigzag lines spreading
+  over 20 minutes, then headache. Recently she has had a few brief spells of coloured spots
+  without headache. Routine EEG. While her eyes were open the technologist gave her a detailed
+  picture to look at. Hyperventilation was not done (she declined).
+answers:
+  activation: [photic]
+  states: [awake, drowsy]
+  pdr_frequency: '11'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: present
+  hv_response: not-done
+  photic: driving
+  drowsiness: present
+  sleep_transients: [vertex, posts]
+  n3: absent
+  impression: normal-drowsy
+  correlation: normal-not-exclude
+notes:
+  lambda: "While she scans the picture, sharp positive waves follow her eye movements in O1 and O2. They stop when she looks away or closes her eyes: lambda waves, normal. Occipital sharp waves at rest would be another matter."
+  pdr_frequency: "The PDR is 11 Hz, at the fast end of the usual adult range: normal."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

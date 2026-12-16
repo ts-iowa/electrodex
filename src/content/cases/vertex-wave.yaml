@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: vertex-wave
+title: "“Central sharp waves” on an outside EEG"
+recording: { scenario: case-vertex-wave, seed: 7108 }
+history: >
+  A 38-year-old woman has episodes at night in which she wakes frightened with a racing heart.
+  An outside EEG was reported as showing “central sharp waves, possibly epileptiform”. She is
+  referred for a repeat study. No medications. Hyperventilation was not done (she is 30 weeks
+  pregnant).
+answers:
+  activation: [photic]
+  states: [awake, drowsy, n2]
+  pdr_frequency: '10'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: not-done
+  photic: driving
+  drowsiness: present
+  sleep_transients: [vertex, spindles, kcomplex, posts]
+  n3: absent
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  sleep_transients: "The sharp central waves appear only in drowsiness and sleep, phase-reverse at Cz, and are symmetric: vertex waves. A likely explanation for the outside report is vertex waves over-read as epileptiform."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

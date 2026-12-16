@@ -2,7 +2,8 @@
 /**
  * Electrodex content validator.
  *
- * Checks every atlas page (src/content/atlas/*.md), question (src/content/questions/*.yaml)
+ * Checks every atlas page (src/content/atlas/*.md), question (src/content/questions/*.yaml),
+ * review EEG (src/content/report.yaml and src/content/cases/*.yaml)
  * and the Dex catalogue (src/content/dex.yaml), and explains any problem in plain English.
  * Runs locally with `npm run validate` and on every pull request in GitHub Actions, where the
  * messages also appear next to the offending line and in the run summary.
@@ -527,6 +528,100 @@ for (const name of existsSync(qDir) ? readdirSync(qDir) : []) {
     });
   });
   checkReferences(fc, data);
+  checkReview(fc, data);
+}
+
+/* ------------------------------------------------------------------------------ review EEGs */
+// The report form (report.yaml) and one case per tutorial (cases/<tutorial id>.yaml).
+// tests/unit/review-cases.test.ts also checks each answer key against its recording.
+
+const reportFile = join(CONTENT, 'report.yaml');
+const reportQuestions = new Map();
+const findPatterns = new Set();
+if (existsSync(reportFile)) {
+  const { fc, data } = parseYaml(reportFile, readFileSync(reportFile, 'utf8'));
+  if (data) {
+    const HEADINGS = ['description', 'impression', 'correlation'];
+    const checkUnlock = (u, path, what) => {
+      if (u === undefined) return;
+      if (!Array.isArray(u)) return fc.error(path, `“unlock” for ${what} should be a list of Dex ids, like [vertex-wave].`);
+      u.forEach((id, k) => !dexIds.has(id) && fc.error([...path, k], `${what} unlocks with “${id}”, which is not a Dex id.${suggest(String(id), [...dexIds])}`));
+    };
+    (data.sections ?? []).forEach((sec, i) => {
+      const p = ['sections', i];
+      requireText(fc, sec, 'id', `Report section ${i + 1}'s id`, p);
+      requireText(fc, sec, 'title', `Report section ${i + 1}'s title`, p);
+      if (!HEADINGS.includes(sec.heading)) fc.error([...p, 'heading'], `Report section “${sec.id}” needs a “heading:” of ${list(HEADINGS)}.`);
+      (sec.questions ?? []).forEach((q, j) => {
+        const qp = [...p, 'questions', j];
+        if (!q.id) return fc.error(qp, `Question ${j + 1} of section “${sec.id}” needs an “id”.`);
+        if (reportQuestions.has(q.id)) fc.error([...qp, 'id'], `The question id “${q.id}” is used twice. Each question needs its own id.`);
+        reportQuestions.set(q.id, q);
+        requireText(fc, q, 'prompt', `Question “${q.id}”'s prompt`, qp);
+        requireText(fc, q, 'explain', `Question “${q.id}”'s teaching note (explain)`, qp);
+        if (q.type !== 'single' && q.type !== 'multi') fc.error([...qp, 'type'], `Question “${q.id}” needs “type: single” (one answer) or “type: multi” (choose all that apply).`);
+        checkUnlock(q.unlock, [...qp, 'unlock'], `question “${q.id}”`);
+        const ids = new Set();
+        (q.options ?? []).forEach((o, k) => {
+          const op = [...qp, 'options', k];
+          if (o.id === undefined || o.id === '') return fc.error(op, `Option ${k + 1} of question “${q.id}” needs an “id”.`);
+          if (ids.has(String(o.id))) fc.error([...op, 'id'], `Question “${q.id}” has two options with the id “${o.id}”.`);
+          ids.add(String(o.id));
+          requireText(fc, o, 'text', `Option “${o.id}” of question “${q.id}”`, op);
+          checkUnlock(o.unlock, [...op, 'unlock'], `option “${o.id}” of question “${q.id}”`);
+          if (q.type === 'single' && (o.unlock || o.exclusive)) fc.error(op, `Question “${q.id}” is single choice, so its options cannot have “unlock” or “exclusive”: put the unlock on the question.`);
+        });
+        if (ids.size < 2) fc.error([...qp, 'options'], `Question “${q.id}” needs at least two options.`);
+      });
+    });
+    (data.find ?? []).forEach((r, i) => {
+      const p = ['find', i];
+      if (!dexIds.has(r.pattern)) fc.error([...p, 'pattern'], `Find task ${i + 1} is for “${r.pattern}”, which is not a Dex id.${suggest(String(r.pattern), [...dexIds])}`);
+      findPatterns.add(r.pattern);
+      requireText(fc, r, 'mark', `Find task “${r.pattern}”'s mark name`, p);
+      requireText(fc, r, 'prompt', `Find task “${r.pattern}”'s prompt`, p);
+      if (!(Number.isInteger(r.count) && r.count >= 1)) fc.error([...p, 'count'], `Find task “${r.pattern}” needs a “count” of 1 or more.`);
+      if (r.count > 1 && !String(r.prompt ?? '').includes('{n}')) fc.warn([...p, 'prompt'], `Find task “${r.pattern}” asks for ${r.count}: write {n} in its prompt where the number goes (a recording may have fewer).`);
+    });
+    checkReferences(fc, data);
+    checkReview(fc, data);
+  }
+}
+
+const caseDir = join(CONTENT, 'cases');
+const caseIds = new Set();
+for (const name of existsSync(caseDir) ? readdirSync(caseDir) : []) {
+  const file = join(caseDir, name);
+  if (!/\.ya?ml$/.test(name)) {
+    report('warning', file, 1, `“${name}” is in the cases folder but is not a .yaml file, so it is ignored.`);
+    continue;
+  }
+  const { fc, data } = parseYaml(file, readFileSync(file, 'utf8'));
+  if (!data) continue;
+  checkUnknownFields(fc, data, ['id', 'title', 'recording', 'history', 'answers', 'notes', 'find', 'references', 'author', 'reviewer', 'reviewed', 'review_date']);
+  if (!dexIds.has(data.id)) fc.error(['id'], `The case id “${data.id}” must be the Dex id of the tutorial it closes.${suggest(String(data.id), [...dexIds])}`);
+  else if (name.replace(/\.ya?ml$/, '') !== data.id) fc.error(['id'], `The file is called “${name}” but its id is “${data.id}”. Rename the file to “${data.id}.yaml”.`);
+  caseIds.add(data.id);
+  requireText(fc, data, 'title', 'The case title');
+  requireText(fc, data, 'history', 'The clinical history');
+  const rec = data.recording ?? {};
+  if (!registry.caseScenarios.includes(rec.scenario)) fc.error(['recording', 'scenario'], `The recording “${rec.scenario}” is not a review-case recording. Choose one of ${list(registry.caseScenarios)}.${suggest(String(rec.scenario), registry.caseScenarios)}`);
+  if (!Number.isInteger(rec.seed)) fc.error(['recording', 'seed'], 'The recording needs a whole-number “seed”.');
+  const answers = data.answers ?? {};
+  for (const [qid, q] of reportQuestions) {
+    const a = answers[qid];
+    if (a === undefined) {
+      fc.error(['answers'], `The answer to “${qid}” is missing. Every question needs an answer, even if it is locked for some learners.`);
+      continue;
+    }
+    const given = (Array.isArray(a) ? a : [a]).map(String);
+    if (q.type === 'single' && given.length !== 1) fc.error(['answers', qid], `“${qid}” is single choice: give exactly one answer.`);
+    const opts = (q.options ?? []).map((o) => String(o.id));
+    for (const g of given) if (!opts.includes(g)) fc.error(['answers', qid], `“${g}” is not an option of “${qid}”. Choose from ${list(opts)}.${suggest(g, opts)}`);
+  }
+  for (const k of Object.keys(answers)) if (!reportQuestions.has(k)) fc.error(['answers', k], `“${k}” is not a question in the report form.${suggest(k, [...reportQuestions.keys()])}`);
+  for (const k of Object.keys(data.notes ?? {})) if (!reportQuestions.has(k)) fc.error(['notes', k], `The note “${k}” is not for a question in the report form.${suggest(k, [...reportQuestions.keys()])}`);
+  for (const k of Object.keys(data.find ?? {})) if (!findPatterns.has(k)) fc.error(['find', k], `“${k}” has no find task in the report form.`);
   checkReview(fc, data);
 }
 

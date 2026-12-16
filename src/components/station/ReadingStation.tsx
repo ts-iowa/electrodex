@@ -16,6 +16,8 @@ import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/di
 import { electrodeName, regionVar, relabel, type LabelStyle } from './regions';
 import Spectrogram from './Spectrogram';
 import JumpBar, { type JumpEvent } from './JumpBar';
+import CasePanel, { type StationCase, type StationCases } from './CasePanel';
+import { loadCaseResult } from '../../lib/case-results';
 import EventBar from './EventBar';
 import DockPanel, { type PanelAction } from './DockPanel';
 import {
@@ -190,8 +192,15 @@ const MARK_HIT_PX = 6;
 const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const hz = (v: number) => (v === 0 ? 'Off' : `${v} Hz`);
 
-export default function ReadingStation() {
+export default function ReadingStation({ cases }: { cases?: StationCases } = {}) {
   const [ready, setReady] = useState(false);
+  // Review case (station/?case=<tutorial id>): a fixed recording, the report panel, and Reveal
+  // held back until the report has been submitted once.
+  const [kase, setKase] = useState<StationCase | null>(null);
+  const [caseOpen, setCaseOpen] = useState(true);
+  const [caseAttempted, setCaseAttempted] = useState(false);
+  // Marks placed from a find task get that task's name.
+  const [markLabel, setMarkLabel] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   // A time (s) on the page being read: the page shown is the one containing it, so a new page
   // length (timebase, paper speed, window width) keeps the reader at the same place.
@@ -255,6 +264,13 @@ export default function ReadingStation() {
     if (say) setAnnounce(say);
   };
   const preset = matchPreset(L);
+  // In a review case the ground truth stays hidden until the report has been submitted once.
+  const revealAllowed = !kase || caseAttempted;
+  const revealOn = s.reveal && revealAllowed;
+  const toggleReveal = () => {
+    if (!revealAllowed) return setAnnounce('Reveal opens once you have submitted your report');
+    update({ reveal: !revealOn }, revealOn ? 'Reveal off' : 'Reveal on');
+  };
 
   /* ---------- lifecycle ---------- */
   useEffect(() => {
@@ -264,6 +280,14 @@ export default function ReadingStation() {
     const mine = loadCustomMontages();
     setCustoms(mine);
     const { s: loaded, t } = loadSettings(mine);
+    const caseId = new URLSearchParams(location.search).get('case');
+    const found = caseId ? cases?.cases.find((c) => c.id === caseId) : undefined;
+    if (found) {
+      loaded.scenario = found.scenario;
+      loaded.seed = found.seed;
+      setKase(found);
+      setCaseAttempted((loadCaseResult(found.id).attempts ?? 0) > 0);
+    }
     setSettings(loaded);
     setAnchor(t);
     client.current = new SignalClient();
@@ -438,9 +462,12 @@ export default function ReadingStation() {
   // Keep the URL shareable (t = page start, which reopens this page).
   useEffect(() => {
     if (!ready) return;
-    const q = new URLSearchParams({ scenario: s.scenario, seed: String(s.seed), montage: s.montage, t: String(Math.ceil(t0 * 100 - 1e-6) / 100) });
+    const at = String(Math.ceil(t0 * 100 - 1e-6) / 100);
+    const q = kase
+      ? new URLSearchParams({ case: kase.id, montage: s.montage, t: at })
+      : new URLSearchParams({ scenario: s.scenario, seed: String(s.seed), montage: s.montage, t: at });
     history.replaceState(null, '', `${location.pathname}?${q}`);
-  }, [ready, s.scenario, s.seed, s.montage, t0]);
+  }, [ready, kase, s.scenario, s.seed, s.montage, t0]);
   const channels = derived?.channels ?? [];
   const layout: Layout = useMemo(() => layoutRows(channels, size.w, size.h), [channels, size.w, size.h]);
   // Wall-clock start: the scenario's start time on the day the recording is viewed.
@@ -484,12 +511,12 @@ export default function ReadingStation() {
   // Sleep/wake stage segments on this page, drawn on the ruler when Reveal is on.
   const pageStages = useMemo(
     () =>
-      info && s.reveal
+      info && revealOn
         ? info.segments
             .filter((g) => g.end > t0 && g.start < t0 + secs)
             .map((g) => ({ start: g.start, end: g.end, label: STATE_LABELS[g.state] }))
         : null,
-    [info, s.reveal, t0, secs],
+    [info, revealOn, t0, secs],
   );
 
   /** The mark whose line is under the pointer (within a few px), if any. */
@@ -519,7 +546,7 @@ export default function ReadingStation() {
         seconds: secs,
         sensitivity: s.sensitivity,
         highlight: highlightRows,
-        annotations: s.reveal ? revealAnnotations : null,
+        annotations: revealOn ? revealAnnotations : null,
         annotationRows,
         stages: pageStages,
         fineGrid: s.fineGrid,
@@ -531,7 +558,7 @@ export default function ReadingStation() {
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, s.reveal, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, selMark, themeTick]);
+  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, revealOn, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, selMark, themeTick]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -576,6 +603,8 @@ export default function ReadingStation() {
 
   /* ---------- marks ---------- */
   const clockOf = (t: number) => fmtClock(clockAt(clockStart, t));
+  // Mark names offered in the mark editor: in a review case, the waveforms to find come first.
+  const caseNames = useMemo(() => (kase && cases ? [...new Set([...cases.report.find.map((r) => r.mark), ...EVENT_NAMES])] : EVENT_NAMES), [kase, cases]);
   // A click that placed a mark is not also the first half of a double-click that adds one.
   const lastAdd = useRef(0);
   /** Replace the list, keeping the old one for Undo, and say what happened. */
@@ -596,12 +625,24 @@ export default function ReadingStation() {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     let n = events.length + 1;
     while (events.some((x) => x.label === `Mark ${n}`)) n++;
-    const label = `Mark ${n}`;
+    const label = markLabel ?? `Mark ${n}`;
     const at = Math.round(Math.min(duration, Math.max(0, t)) * 100) / 100;
     commit([...events, { id, t: at, label, ...(newColor !== 'violet' ? { color: newColor } : {}) }], `${label} added at ${clockOf(at)}`, false);
-    setMarkMode(false);
     setSelMark(id);
+    if (markLabel) {
+      // Marking from a find task: stay armed for the next one (Esc or the task's button stops).
+      setEditMark(null);
+      return;
+    }
+    setMarkMode(false);
     setEditMark(id);
+  };
+  /** Arm mark mode with a name (from a review case's find task), or stop. */
+  const armMark = (label: string | null) => {
+    setMarkLabel(label);
+    setMarkMode(!!label);
+    if (label) setMeasureMode(false), setBox(null);
+    setAnnounce(label ? `Click the tracing to mark ${label}. Escape stops.` : 'Marking stopped');
   };
   const removeEvent = (id: string) => {
     const e = events.find((x) => x.id === id);
@@ -706,6 +747,7 @@ export default function ReadingStation() {
   const toggleMarkMode = () => {
     const on = !markMode;
     setMarkMode(on);
+    setMarkLabel(null);
     if (on) setMeasureMode(false), setBox(null);
     setAnnounce(on ? 'Add mark: click the tracing where it is' : 'Add mark cancelled');
   };
@@ -824,7 +866,7 @@ export default function ReadingStation() {
           break;
         case 'r':
         case 'R':
-          update({ reveal: !s.reveal }, s.reveal ? 'Reveal off' : 'Reveal on');
+          toggleReveal();
           break;
         case 'f':
         case 'F':
@@ -877,6 +919,7 @@ export default function ReadingStation() {
           setPinnedRow(null);
           setBox(null);
           setMarkMode(false);
+          setMarkLabel(null);
           setEditMark(null);
           setSelMark(null);
           break;
@@ -984,11 +1027,11 @@ export default function ReadingStation() {
   const notesOnPage = (info?.notes ?? []).filter((n) => n.t >= t0 - 1e-6 && n.t < t0 + secs);
   const description = info
     ? `EEG tracing, ${montage.label}, page ${safePage + 1} of ${pages}, ${fmt(t0)} to ${fmt(Math.min(duration, t0 + secs))}. ` +
-      (s.reveal && pageState ? `Stage: ${STATE_LABELS[pageState]}. ` : '') +
+      (revealOn && pageState ? `Stage: ${STATE_LABELS[pageState]}. ` : '') +
       `Sensitivity ${s.sensitivity} µV/mm, ` +
       `filters LFF ${hz(s.filters.lff)}, HFF ${hz(s.filters.hff)}, notch ${hz(s.filters.notch)}.` +
       (notesOnPage.length ? ` Technologist's notes: ${notesOnPage.map((n) => `${n.text} at ${n.t.toFixed(1)} s`).join('; ')}.` : '') +
-      (s.reveal && onPage.length ? ` Marked on this page: ${onPage.map((a) => `${a.label} at ${a.start.toFixed(1)} s`).join('; ')}.` : '')
+      (revealOn && onPage.length ? ` Marked on this page: ${onPage.map((a) => `${a.label} at ${a.start.toFixed(1)} s`).join('; ')}.` : '')
     : 'Loading tracing';
 
   const hiChannel = activeRow !== null ? channels[activeRow] : null;
@@ -1031,19 +1074,30 @@ export default function ReadingStation() {
   const menus: Menu[] = [
     {
       label: 'File',
-      groups: [
-        { items: [{ kind: 'action', label: 'New example', onSelect: newExample }] },
-        {
-          label: 'Recording',
-          items: SCENARIOS.map((x) => ({
-            kind: 'radio' as const,
-            label: x.label,
-            checked: x.id === s.scenario,
-            onSelect: () => (update({ scenario: x.id }), setAnchor(0)),
-          })),
-        },
-        { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
-      ],
+      groups: kase
+        ? [
+            {
+              items: [
+                { kind: 'check', label: 'Report panel', checked: caseOpen, onSelect: () => setCaseOpen(!caseOpen) },
+                { kind: 'action', label: `Back to the ${kase.entry.name} tutorial`, onSelect: () => (location.href = kase.tutorialHref) },
+                { kind: 'action', label: 'Leave the review EEG (open the station)', onSelect: () => (location.href = location.pathname) },
+              ],
+            },
+            { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
+          ]
+        : [
+            { items: [{ kind: 'action', label: 'New example', onSelect: newExample }] },
+            {
+              label: 'Recording',
+              items: SCENARIOS.map((x) => ({
+                kind: 'radio' as const,
+                label: x.label,
+                checked: x.id === s.scenario,
+                onSelect: () => (update({ scenario: x.id }), setAnchor(0)),
+              })),
+            },
+            { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
+          ],
     },
     {
       label: 'View',
@@ -1135,7 +1189,7 @@ export default function ReadingStation() {
         },
         {
           items: [
-            { kind: 'check', label: 'Reveal ground truth', shortcut: 'R', checked: s.reveal, onSelect: () => update({ reveal: !s.reveal }) },
+            { kind: 'check', label: revealAllowed ? 'Reveal ground truth' : 'Reveal ground truth (after you submit the report)', shortcut: 'R', checked: revealOn, onSelect: toggleReveal },
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
             { kind: 'check', label: 'Montage on head map', checked: s.mapMontage, onSelect: () => update({ mapMontage: !s.mapMontage }) },
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
@@ -1336,7 +1390,7 @@ export default function ReadingStation() {
                 <dt>Value</dt>
                 <dd class="mono">{cursorValue !== null ? `${cursorValue > 0 ? '+' : ''}${cursorValue.toFixed(1)} µV` : '--'}</dd>
               </div>
-              {s.reveal && (
+              {revealOn && (
                 <div>
                   <dt>Stage</dt>
                   <dd class="mono" data-testid="cursor-stage">{(cursorState ?? pageState) ? STATE_LABELS[(cursorState ?? pageState)!] : '--'}</dd>
@@ -1502,7 +1556,7 @@ export default function ReadingStation() {
   const showRight = L.docks.right.length > 0 || dropZone('right');
   const bodyStyle = {
     height: fitH !== null ? `${fitH}px` : `max(380px, calc(100vh - ${chromeH}px))`,
-    gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)'].filter(Boolean).join(' '),
+    gridTemplateColumns: [showLeft && 'var(--rail-w)', 'minmax(0, 1fr)', showRight && 'var(--rail-w)', kase && (caseOpen ? 'var(--case-w)' : 'auto')].filter(Boolean).join(' '),
   };
 
   return (
@@ -1510,9 +1564,7 @@ export default function ReadingStation() {
       <div class="win__title">
         <StationIcon />
         <h1 id="station-title">Reading Station</h1>
-        <span class="win__tag">
-          {scenario?.label} · seed {s.seed}
-        </span>
+        <span class="win__tag">{kase ? `Review EEG · ${kase.entry.number} ${kase.entry.code}` : `${scenario?.label} · seed ${s.seed}`}</span>
       </div>
 
       <div class="win__menu">
@@ -1529,6 +1581,21 @@ export default function ReadingStation() {
               ▶
             </button>
           </div>
+          {kase ? (
+            <div class="recording recording--case">
+              <span class="recording__case mono" title={kase.title}>
+                Review EEG: {kase.title}
+              </span>
+              {!caseOpen && (
+                <button type="button" class="btn" onClick={() => setCaseOpen(true)}>
+                  Show report
+                </button>
+              )}
+              <a class="btn" href={kase.tutorialHref}>
+                Back to tutorial
+              </a>
+            </div>
+          ) : (
           <div class="recording">
             <label class="tb-select">
               <span>Recording</span>
@@ -1555,6 +1622,7 @@ export default function ReadingStation() {
               New example
             </button>
           </div>
+          )}
         </div>
       </div>
 
@@ -1691,7 +1759,14 @@ export default function ReadingStation() {
         <span class="tb-sep" aria-hidden="true" />
 
         <div class="tb-group" role="group" aria-label="Overlays">
-          <button type="button" class="btn tb" aria-pressed={s.reveal} onClick={() => update({ reveal: !s.reveal })} title="Mark the generator's ground truth on the tracing (R)">
+          <button
+            type="button"
+            class="btn tb"
+            aria-pressed={revealOn}
+            aria-disabled={!revealAllowed}
+            onClick={toggleReveal}
+            title={revealAllowed ? "Mark the generator's ground truth on the tracing (R)" : 'Reveal opens once you have submitted your report'}
+          >
             Reveal
           </button>
           <button type="button" class="btn tb" aria-pressed={s.field} onClick={() => update({ field: !s.field })} title="Scalp voltage map at the cursor (F)">
@@ -1822,7 +1897,7 @@ export default function ReadingStation() {
                 barHeight={EVENTS_H}
                 selected={selMark}
                 editing={editMark}
-                names={EVENT_NAMES}
+                names={caseNames}
                 noteMax={NOTE_MAX}
                 clockOf={clockOf}
                 onAdd={addEvent}
@@ -1853,6 +1928,28 @@ export default function ReadingStation() {
         </div>
 
         {renderDock('right')}
+        {kase && cases && info && (caseOpen ? (
+          <CasePanel
+            data={cases}
+            kase={kase}
+            annotations={info.annotations}
+            segments={info.segments}
+            marks={events}
+            armed={markMode ? markLabel : null}
+            onArm={armMark}
+            onGo={(t, say) => goTime(t, say)}
+            onSubmitted={() => {
+              setCaseAttempted(true);
+              update({ reveal: true }, 'Report submitted. Reveal is on: the ground truth is marked on the tracing.');
+            }}
+            clockOf={clockOf}
+            onCollapse={() => setCaseOpen(false)}
+          />
+        ) : (
+          <button type="button" class="case__tab" onClick={() => setCaseOpen(true)} aria-label="Show the report panel" title="Show the report panel">
+            <span aria-hidden="true">◀</span> Report
+          </button>
+        ))}
       </div>
 
       {info && (

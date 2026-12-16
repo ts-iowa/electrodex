@@ -167,7 +167,9 @@ chains are a little low, and the real examples have more beta (partly muscle).
 - **Resolution:** within about 60 s after HV stops. Persistence or asymmetry is abnormal.
 - **Double banana:** in every parasagittal channel, Fp1-F3 to P3-O1, not just the frontal ones.
 - **Engine:** `hyperventilation-response` (onset 40–80 s into HV, 5 → 2.6 Hz, 55 µV source,
-  recovery τ 12 s; broad field centred between Fz and Cz, width 58°, plus F3/F4 shares).
+  recovery τ 12 s; broad field centred between Fz and Cz, width 58°, plus F3/F4 shares). A weak
+  responder (source under 25 µV, used by two review-EEG cases at 10–12 µV) gets no ground-truth
+  marks: its record is reported as “no significant change”, which is common and normal in adults.
 - **Compared with real tracings:** learningeeg.com atlas "Hyperventilation slowing" (probably a
   child): high-voltage generalized rhythmic delta in every chain, traces overlapping. Too large to
   digitise; looked at only. The engine's field was widened so the slowing shows in all the

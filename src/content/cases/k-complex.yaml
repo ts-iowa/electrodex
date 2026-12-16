@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: k-complex
+title: "Waking at night with a choking feeling"
+recording: { scenario: case-k-complex, seed: 7114 }
+history: >
+  A 55-year-old woman wakes several times a month with a choking sensation and a pounding heart.
+  Her husband says she snores. Question of nocturnal seizures. Routine EEG. Photic stimulation was
+  not done (she fell asleep after hyperventilation).
+answers:
+  activation: [hv]
+  states: [awake, drowsy, n2]
+  pdr_frequency: '9'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: buildup
+  photic: not-done
+  drowsiness: present
+  sleep_transients: [vertex, spindles, kcomplex, posts]
+  n3: absent
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  sleep_transients: "The K-complexes in N2 are large, broad, frontally maximal biphasic waves over half a second long, some with a spindle after them. They are normal sleep, not discharges."
+  correlation: "The history also suggests obstructive sleep apnea, which a polysomnogram, not an EEG, would test."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

@@ -24,10 +24,10 @@ test.describe('Dex tutorials', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await openTutorial(page, 'mu-rhythm');
 
-    // Five steps, one at a time: the whole description is step 1, all examples step 2.
+    // Six steps, one at a time: the whole description is step 1, all examples step 2, the review EEG last.
     const current = page.locator('.step.is-current');
     await expect(current).toHaveCount(1);
-    await expect(page.locator('.tut__step-link')).toHaveCount(5);
+    await expect(page.locator('.tut__step-link')).toHaveCount(6);
     await expect(current.locator('.step__title')).toHaveText('Mu rhythm');
     await expect(current.locator('.step__sub h3', { hasText: 'Clinical significance' })).toBeVisible();
     await page.locator('[data-next]').click();

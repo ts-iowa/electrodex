@@ -1,3 +1,4 @@
+import { CASE_SCENARIOS } from './case-scenarios';
 import { NORMAL_BACKGROUND, NORMAL_SLEEP } from './generators';
 import { photicSchedule } from './generators/activation';
 import type { Scenario } from './types';
@@ -120,8 +121,9 @@ export const SCENARIOS: Scenario[] = [
   },
 ];
 
+/** A scenario by id: one of the station's recordings, or a review case (case-scenarios.ts). */
 export function getScenario(id: string): Scenario {
-  const s = SCENARIOS.find((x) => x.id === id);
+  const s = SCENARIOS.find((x) => x.id === id) ?? CASE_SCENARIOS.find((x) => x.id === id);
   if (!s) throw new Error(`Unknown scenario "${id}"`);
   return s;
 }

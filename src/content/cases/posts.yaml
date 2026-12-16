@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: posts
+title: "“Occipital sharp waves” in sleep"
+recording: { scenario: case-posts, seed: 7109 }
+history: >
+  A 44-year-old man had a single generalized convulsion in his sleep. His first EEG was reported
+  as “occipital sharp waves in sleep, of uncertain significance”. Repeat routine EEG. Photic
+  stimulation was not done (he fell asleep after hyperventilation).
+answers:
+  activation: [hv]
+  states: [awake, drowsy, n2]
+  pdr_frequency: '11'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: no-change
+  photic: not-done
+  drowsiness: present
+  sleep_transients: [vertex, spindles, kcomplex, posts]
+  n3: absent
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  sleep_transients: "The occipital sharp waves are surface positive (they point down in P3-O1 and P4-O2, phase-reversing at O1 and O2), come only in sleep, often in runs, and are on both sides: POSTS, a normal finding."
+  correlation: "After a first unprovoked seizure a normal EEG does not lower the chance of epilepsy to zero. A sleep-deprived study, if not yet done, raises the yield."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

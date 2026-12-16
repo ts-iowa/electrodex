@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: beta-activity
+title: "Spells of déjà vu"
+recording: { scenario: case-beta-activity, seed: 7102 }
+history: >
+  A 47-year-old man has had brief spells of déjà vu for six months, each lasting seconds, with no
+  loss of awareness. MRI brain is normal. He takes no medications and drinks little alcohol.
+  Routine EEG.
+answers:
+  activation: [hv, photic]
+  states: [awake, drowsy, n2]
+  pdr_frequency: '9'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: buildup
+  photic: driving
+  drowsiness: present
+  sleep_transients: [vertex, spindles, kcomplex, posts]
+  n3: absent
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  beta: "The beta here is a few microvolts, frontocentral and the same on both sides: normal. With no sedative medication there is no reason to expect excess beta, and none is seen. Raise the gain (2–3 µV/mm) on an awake page to see it in Fp1-F3 and Fp2-F4."
+  pdr_frequency: "The PDR is 9 Hz: slower than in many adults, but well within normal limits (8.5 Hz or more)."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

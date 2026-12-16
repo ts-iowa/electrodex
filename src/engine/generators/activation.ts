@@ -137,6 +137,12 @@ export const photicDriving: PatternGenerator<PhoticParams> = {
   },
 };
 
+/**
+ * Peak HV slowing (µV at the frontal source) below which the response is not marked: a weak
+ * responder whose record shows no clear change. The default amplitude (55 µV × 0.75–1.2) is above it.
+ */
+export const MIN_CLEAR_HV_UV = 25;
+
 const fmtHz = (f: number) => (Number.isInteger(f) ? String(f) : f.toFixed(1));
 
 /* ------------------------------------------------------------------------------------------ */
@@ -222,6 +228,8 @@ export const hyperventilationResponse: PatternGenerator<HvParams> = {
     }
 
     // Point the slowing out: from the time it is clear, every 20 s, the 4 s where it is largest.
+    // A slowing this small (a weak responder) is not a clear response: nothing to point out.
+    if (amp < MIN_CLEAR_HV_UV) return;
     let last = -Infinity;
     for (let c0 = onset; c0 < end + 5 * p.recovery; c0 += 20) {
       const c1 = c0 + 20;

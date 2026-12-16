@@ -1,0 +1,34 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: drowsiness
+title: "Transient confusion"
+recording: { scenario: case-drowsiness, seed: 7107 }
+history: >
+  A 61-year-old man had an hour of repeated questioning and confusion last week, then recovered
+  fully. He slept poorly the night before the EEG. He takes amlodipine; no sedatives. Routine
+  EEG. Photic stimulation was not done (he dozed off after hyperventilation).
+answers:
+  activation: [hv]
+  states: [awake, drowsy, n2]
+  pdr_frequency: '9'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: no-change
+  photic: not-done
+  drowsiness: present
+  sleep_transients: [vertex, spindles, posts]
+  n3: absent
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  drowsiness: "After HV the PDR fades and slows, slow roving eye movements appear in F7 and F8, and diffuse theta increases: drowsiness. In an older adult this mixed theta is normal and must not be called slowing."
+  hv_response: "HV produced no clear change. Little or no response is common in older adults and is normal."
+  correlation: "The story suggests transient global amnesia. The EEG is normal, as it usually is in that condition."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

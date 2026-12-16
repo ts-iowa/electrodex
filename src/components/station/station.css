@@ -5,6 +5,7 @@
   --label-w: 84px;
   --gauge-w: 34px;
   --rail-w: 262px;
+  --case-w: 372px;
 }
 
 .station .win__title h1 {
@@ -1916,5 +1917,324 @@
   }
   .jump__readout {
     display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- review EEG: the report panel */
+.recording__case {
+  max-width: 34ch;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.recording--case a.btn {
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.btn[aria-disabled='true'] {
+  color: var(--ink-off);
+}
+
+.case {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--face);
+  box-shadow: var(--etched);
+}
+
+.case__bar {
+  cursor: default;
+}
+
+.case__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 10px;
+  font: 12px / 1.45 var(--font-ui);
+}
+
+.case__tab {
+  writing-mode: vertical-rl;
+  padding: 8px 2px;
+  border: 0;
+  background: var(--face-2);
+  box-shadow: var(--etched);
+  color: var(--ink);
+  font: 12px / 1 var(--font-ui);
+  cursor: pointer;
+}
+
+.case__kicker {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.case__title {
+  margin: 2px 0 4px;
+  font: 400 15px / 1.25 var(--font-display);
+}
+
+.case__draft {
+  margin: 4px 0;
+  padding: 4px 6px;
+  background: var(--note-bg);
+  border: 1px solid var(--lo2);
+    color: var(--ink);
+}
+
+.case__history {
+  margin: 4px 0 6px;
+}
+
+.case__how summary,
+.case__refs summary {
+  cursor: pointer;
+}
+
+.case__how ol,
+.case__refs ol {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.case__refs {
+  font-size: 11px;
+}
+
+.case__score {
+  margin: 6px 0;
+  padding: 6px;
+  background: var(--field);
+  box-shadow: var(--sunken, inset 1px 1px 0 var(--lo));
+}
+
+.case__group {
+  margin: 8px 0 0;
+}
+
+.case__group.is-locked legend {
+  color: var(--ink-off);
+}
+
+.case__hint {
+  margin: 2px 0 6px;
+  color: var(--ink-2);
+}
+
+.case__lock {
+  margin: 4px 0;
+  color: var(--ink-2);
+}
+
+.case__lock--q {
+  padding-top: 4px;
+  border-top: 1px dotted var(--lo);
+}
+
+.case__lockbadge {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid var(--lo);
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.case__tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case__task {
+  padding: 4px 0;
+  border-top: 1px dotted var(--lo);
+}
+
+.case__task:first-child {
+  border-top: 0;
+}
+
+.case__task-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.case__task-count {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.case__task.is-right .case__task-count,
+.case__q.is-right .case__verdict {
+  color: var(--central-l);
+}
+
+.case__task.is-wrong .case__task-count,
+.case__q.is-wrong .case__verdict {
+  color: var(--mark);
+}
+
+.case__task-detail p {
+  margin: 2px 0;
+}
+
+.case__tag {
+  padding: 0 3px;
+  border: 1px solid var(--lo);
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.case__go {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 11px / 1.3 var(--font-mono);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.case__q {
+  padding: 6px 0 4px;
+  border-top: 1px dotted var(--lo);
+}
+
+.case__q:first-of-type {
+  border-top: 0;
+}
+
+.case__prompt {
+  margin: 0 0 3px;
+  font-weight: 700;
+}
+
+.case__multi {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.case__options {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.case__opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 5px;
+  padding: 1px 3px;
+  cursor: pointer;
+}
+
+.case__opt input {
+  margin: 2px 0 0;
+}
+
+.case__opt.is-right {
+  outline: 2px solid var(--central-l);
+  outline-offset: -2px;
+}
+
+.case__opt.is-missed {
+  outline: 2px dashed var(--central-l);
+  outline-offset: -2px;
+}
+
+.case__opt.is-wrong {
+  outline: 2px solid var(--mark);
+  outline-offset: -2px;
+}
+
+.case__mark {
+  font-size: 11px;
+}
+
+.case__explain {
+  margin-top: 4px;
+  padding: 4px 6px;
+  background: var(--field);
+}
+
+.case__explain p {
+  margin: 2px 0 4px;
+}
+
+.case__verdict {
+  font-weight: 700;
+}
+
+.case__teach {
+  color: var(--ink-2);
+}
+
+.case__submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.case__tally {
+  flex: 1;
+  font-size: 11px;
+}
+
+.case__best {
+  margin: 0 0 6px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.case__written {
+  margin: 8px 0;
+  padding: 6px 8px;
+  background: var(--field);
+  box-shadow: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
+  font: 12px / 1.5 var(--font-text);
+}
+
+.case__written-title {
+  margin: 0 0 4px;
+  font: 400 12px / 1.2 var(--font-mono);
+  text-transform: uppercase;
+}
+
+.case__written p {
+  margin: 0 0 4px;
+}
+
+.case__links {
+  margin: 6px 0;
+}
+
+/* Narrow screens: the rails are hidden, so the report becomes a sheet along the bottom. */
+@media (max-width: 980px) {
+  .case {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    max-height: 55vh;
+  }
+  .case__tab {
+    position: fixed;
+    right: 0;
+    bottom: 40px;
+    z-index: 40;
   }
 }

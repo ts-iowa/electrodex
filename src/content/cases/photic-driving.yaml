@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: photic-driving
+title: "Odd feeling under strobe lights"
+recording: { scenario: case-photic-driving, seed: 7105 }
+history: >
+  A 19-year-old woman felt dizzy and “strange” for a minute while strobe lights flashed at a
+  party. She did not lose awareness or convulse. She has sickle cell disease, so
+  hyperventilation was not done. Routine EEG with photic stimulation.
+answers:
+  activation: [photic]
+  states: [awake]
+  pdr_frequency: '9'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: not-done
+  photic: driving
+  drowsiness: absent
+  sleep_transients: [none]
+  n3: absent
+  impression: normal-awake
+  correlation: normal-not-exclude
+notes:
+  photic: "Only the trains near the PDR frequency (about 9–11 Hz) drive the occipital rhythm, symmetrically; the others barely change it. Driving at a few rates is normal, and there is no spike-and-wave: no photoparoxysmal response."
+  hv_response: "Hyperventilation is avoided in sickle cell disease (and after a recent stroke or with significant heart or lung disease). The report should say it was not done, and why."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

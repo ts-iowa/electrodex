@@ -21,6 +21,8 @@ need to install anything or know how to code: everything can be done on github.c
 | The Dex (the numbered list of patterns) | `src/content/dex.yaml` | one line per pattern |
 | Atlas pages | `src/content/atlas/<pattern-id>.md` | Markdown with a header block |
 | Quiz questions | `src/content/questions/<question-id>.yaml` | one small YAML file per question |
+| The EEG report form (review EEGs) | `src/content/report.yaml` | sections of multiple-choice questions |
+| Review EEG cases | `src/content/cases/<pattern-id>.yaml` | one per tutorial: history and answer key |
 | Blank templates | `docs/question-template.yaml`, `docs/atlas-template.md` | copy these |
 
 Every atlas page and question points at a Dex entry by its **id** (for example
@@ -257,6 +259,38 @@ the answer away (screen readers hear "a boxed wave"):
 
 It is often best when the right answer is the look-alike: a POSTS tracing in the lambda tutorial
 teaches the learner to check the state before naming the wave.
+
+## Review EEGs (the last step of each tutorial)
+
+Every tutorial ends with a **review EEG**: a full routine recording (wakefulness with eye opening,
+hyperventilation, photic stimulation, drowsiness and sleep, as the case needs) that opens in the
+Reading Station at `station/?case=<pattern-id>`. The learner marks the waveform of the tutorial (and
+the waveforms of tutorials already completed), then fills in a multiple-choice EEG report. Reveal
+stays locked until the report is submitted; then each answer is marked, with its teaching note, and
+the model report is written out beside the learner's own.
+
+**The report grows with the learner.** Each question in `src/content/report.yaml` (or one of its
+options) has an `unlock:` list of tutorials: it appears on the report once any of them is complete.
+The case's own tutorial always counts as complete. So a learner who has only done the vertex wave
+tutorial is asked about the activation procedures, the states recorded and the sleep transients they
+know; once they have done the PDR tutorial the background, impression and clinical correlation
+questions appear too, until every section is open.
+
+**A case file** (`src/content/cases/<pattern-id>.yaml`) gives:
+
+- `title` and `history`: the clinical vignette, written as a referral would be;
+- `recording`: one of the review-case recordings (`case-<pattern-id>`, defined in
+  `src/engine/case-scenarios.ts`) and a seed;
+- `answers`: for **every** question of the report form, the correct option id (or a list, for "choose
+  all that apply"), even for questions that are locked for some learners;
+- `notes` (optional): what to notice in this recording, shown with the answer to a question;
+- `find` (optional): how many of a waveform to ask for, instead of the form's default.
+
+The answer key must describe the recording. `tests/unit/review-cases.test.ts` works out what each
+recording contains from the signal engine's own ground truth (PDR frequency, procedures done, states
+reached, which sleep transients occur, whether HV and photic produced a response) and fails if a key
+disagrees, so a changed recording or seed cannot leave a wrong answer behind. Reviewers should still
+page through the case in the station before signing it off.
 
 ## Choosing a tracing
 

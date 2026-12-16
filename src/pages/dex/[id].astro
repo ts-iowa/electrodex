@@ -23,6 +23,8 @@ import { bodySections, buildFigure, buildTargets, renderInline, renderMarkdown, 
 import { reportUrl, SHOW_DRAFTS, url } from '../../lib/url';
 import { reviewMeta } from '../../lib/build-info';
 import ReviewToggle from '../../components/dex/ReviewToggle.astro';
+import { caseFor, REPORT } from '../../lib/review-content';
+import { unlockersOf } from '../../lib/review';
 
 export async function getStaticPaths() {
   const pages = await getCollection('atlas');
@@ -77,6 +79,22 @@ const exercises = d.identify.map((x) => {
     explanation: renderMarkdown(x.explanation, refs),
   };
 });
+// The review EEG that closes the tutorial: a full recording, read and reported on in the station.
+const kase = caseFor(d.id);
+const reviewParts = kase
+  ? REPORT.sections.map((sec) => ({
+      title: sec.title,
+      questions: sec.questions.map((q) => ({
+        prompt: q.prompt,
+        // What the client needs to decide whether the question is open for this learner.
+        lock: JSON.stringify({ id: q.id, type: q.type, unlock: q.unlock, options: q.options.map((o) => ({ id: o.id, unlock: o.unlock, exclusive: o.exclusive })) }),
+        by: unlockersOf(q).map((id) => dexEntry(id)?.name ?? id),
+      })),
+    }))
+  : [];
+const reviewFinds = kase ? REPORT.find.map((r) => ({ pattern: r.pattern, mark: r.mark, name: dexEntry(r.pattern)?.name ?? r.pattern })) : [];
+const caseHref = kase ? `${url('station/')}?case=${kase.id}` : '';
+
 const quiz = d.quiz.map((q) => ({
   q,
   figure: q.tracing ? buildFigure({ ...q.tracing, marks: q.tracing.marks ?? undefined }, d.id) : null,
@@ -85,8 +103,8 @@ const quiz = d.quiz.map((q) => ({
   explanation: renderMarkdown(q.explanation, refs),
 }));
 
-type Part = 'learn' | 'see' | 'compare' | 'find' | 'check';
-const PART_LABEL: Record<Part, string> = { learn: 'Learn', see: 'See it', compare: 'Tell apart', find: 'Find it', check: 'Check' };
+type Part = 'learn' | 'see' | 'compare' | 'find' | 'check' | 'review';
+const PART_LABEL: Record<Part, string> = { learn: 'Learn', see: 'See it', compare: 'Tell apart', find: 'Find it', check: 'Check', review: 'Review EEG' };
 // One step per part; each step scrolls, and the outline links to the sections inside it. Section
 // ids (read-…, example-N, compare-N, find-N) are also the review-note targets, so keep them stable.
 type Sub = { id: string; title: string };
@@ -97,8 +115,9 @@ const allSteps: Array<{ part: Part; title: string; key: string; subs: Sub[] }> =
   { part: 'compare', title: compares.length === 1 ? compares[0].c.title : 'Look-alikes', key: 'compare', subs: compares.length > 1 ? compares.map((e, i) => ({ id: `compare-${i + 1}`, title: e.c.title })) : [] },
   { part: 'find', title: exercises.length === 1 ? findTitle(exercises[0].x, 0) : 'Find it yourself', key: 'find', subs: exercises.length > 1 ? exercises.map((e, i) => ({ id: `find-${i + 1}`, title: findTitle(e.x, i) })) : [] },
   { part: 'check', title: `Quiz (${quiz.length} ${quiz.length === 1 ? 'question' : 'questions'})`, key: 'quiz', subs: [] },
+  { part: 'review', title: 'Read and report a full EEG', key: 'review', subs: [] },
 ];
-const counts: Record<Part, number> = { learn: 1, see: examples.length, compare: compares.length, find: exercises.length, check: quiz.length };
+const counts: Record<Part, number> = { learn: 1, see: examples.length, compare: compares.length, find: exercises.length, check: quiz.length, review: kase ? 1 : 0 };
 const steps = allSteps.filter((s) => counts[s.part] > 0);
 const total = steps.length;
 const stepIndex = (part: Part) => steps.findIndex((s) => s.part === part);
@@ -470,6 +489,11 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                       <span class="badge badge--done">Completed</span> <span data-done-text></span>
                     </p>
                     <div class="quiz__next">
+                      {kase && (
+                        <a class="btn btn--default" href="#review-eeg" data-goto-review>
+                          Next: read a full EEG ▶
+                        </a>
+                      )}
                       {next ? (
                         <a class="btn btn--default" href={url(`dex/${next.id}/`)}>
                           Next tutorial: {entryNumber(next)} {next.name}
@@ -479,6 +503,71 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
                         Back to the Dex
                       </a>
                     </div>
+                  </div>
+                </section>
+              );
+            })()
+          }
+
+          {/* ------------------------------------------------------------ Review EEG */}
+          {
+            kase && (() => {
+              const i = stepIndex('review');
+              return (
+                <section class="step doc" id={`step-${i + 1}`} data-step={i} data-step-key="review" data-part="review" data-case={kase.id} aria-labelledby="t-review" {...rv('review', 'Whole step', 'step')}>
+                  <p class="step__kicker mono">{kicker('review')}</p>
+                  <h2 id="t-review" class="step__title">Read and report a full EEG</h2>
+                  <p class="rev__intro" id="review-eeg">
+                    Put it together on a whole recording, as you would at the reading station: page through a full routine EEG, mark
+                    the {d.title.toLowerCase()} (and the waveforms of the tutorials you have finished), then fill in a multiple-choice
+                    EEG report. The report grows as you complete tutorials, until you are writing a full report.
+                  </p>
+                  <fieldset class="group rev__case" {...rv('review:case', 'Case and history', 'text')}>
+                    <legend>The case</legend>
+                    <h3 class="rev__title">{kase.title}</h3>
+                    {!kase.reviewed && <p class="rev__draft"><strong>Unreviewed draft case.</strong> Open for physician review.</p>}
+                    <p class="rev__history">{kase.history}</p>
+                    <div class="rev__open">
+                      <a class="btn btn--default" href={caseHref} data-case-open>
+                        Open the review EEG in the Reading Station
+                      </a>
+                      <span class="rev__result mono" data-case-result>Not reported yet</span>
+                    </div>
+                  </fieldset>
+                  <div class="rev__plan">
+                    <fieldset class="group" {...rv('review:find', 'Waveforms to find', 'text')}>
+                      <legend>You will be asked to find</legend>
+                      <ul class="rev__list">
+                        {reviewFinds.map((x) => (
+                          <li data-find-pattern={x.pattern} class={x.pattern === d.id ? 'is-open' : undefined}>
+                            <span class="rev__state mono" aria-hidden="true" />
+                            {x.name}
+                            {x.pattern === d.id ? <span class="rev__why"> (this tutorial)</span> : <span class="rev__why" data-why> (after its tutorial)</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      <p class="rev__note">Only waveforms the recording contains are asked for.</p>
+                    </fieldset>
+                    <fieldset class="group" {...rv('review:report', 'Report sections', 'text')}>
+                      <legend>Your report</legend>
+                      <p class="rev__note" data-report-count>Sections open as you complete tutorials.</p>
+                      <ul class="rev__list rev__report">
+                        {reviewParts.map((sec) => (
+                          <li class="rev__sec">
+                            <b>{sec.title}</b>
+                            <ul>
+                              {sec.questions.map((q) => (
+                                <li data-question-lock={q.lock}>
+                                  <span class="rev__state mono" aria-hidden="true" />
+                                  {q.prompt}
+                                  {q.by.length > 0 && <span class="rev__why" data-why> · opens with {q.by.join(' or ')}</span>}
+                                </li>
+                              ))}
+                            </ul>
+                          </li>
+                        ))}
+                      </ul>
+                    </fieldset>
                   </div>
                 </section>
               );
@@ -1115,5 +1204,87 @@ const sourcesFor = (nums: number[]) => nums.filter((k) => k >= 1 && k <= refs.le
     .tut__outline {
       position: static;
     }
+  }
+  /* Review EEG step */
+  .rev__intro {
+    max-width: var(--measure);
+  }
+  .rev__case {
+    margin: var(--space-4) 0;
+  }
+  .rev__title {
+    margin: 0 0 var(--space-2);
+    font: 400 16px / 1.3 var(--font-display);
+  }
+  .rev__draft {
+    margin: var(--space-2) 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--note-bg);
+    border: 1px solid var(--lo2);
+    color: var(--ink);
+  }
+  .rev__history {
+    max-width: var(--measure);
+  }
+  .rev__open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: var(--space-3);
+  }
+  .rev__open .btn {
+    text-decoration: none;
+  }
+  .rev__result {
+    font-size: 12px;
+  }
+  .rev__plan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: var(--space-4);
+  }
+  @media (max-width: 760px) {
+    .rev__plan {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .rev__list,
+  .rev__list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rev__list ul {
+    margin: 2px 0 var(--space-3);
+  }
+  .rev__list li {
+    margin: 2px 0;
+  }
+  .rev__list li[data-question-lock],
+  .rev__list li[data-find-pattern] {
+    color: var(--ink-2);
+  }
+  .rev__list li.is-open {
+    color: var(--ink);
+  }
+  .rev__state::before {
+    content: '[ ]';
+    margin-right: 6px;
+  }
+  .rev__list li.is-open .rev__state::before {
+    content: '[✓]';
+    color: var(--central-l);
+  }
+  .rev__list li.is-open [data-why] {
+    display: none;
+  }
+  .rev__why {
+    font-size: 12px;
+  }
+  .rev__note {
+    margin: 0 0 var(--space-2);
+    font-size: 12px;
+    color: var(--ink-2);
   }
 </style>

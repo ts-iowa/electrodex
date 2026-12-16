@@ -1,11 +1,13 @@
 /**
  * Dex tutorial controller (src/pages/dex/[id].astro).
  *
- * Shows one step at a time (Learn, See it, Tell apart, Find it, Check; each step scrolls, and the
+ * Shows one step at a time (Learn, See it, Tell apart, Find it, Check, Review EEG; each step scrolls, and the
  * outline links to the sections inside it), runs the "find it on the tracing" exercises and the quiz, and keeps
  * the learner's progress in localStorage so the Dex can show it. Nothing leaves the browser.
  */
 import { loadProgress, saveProgress, type TutorialProgress } from '../../lib/dex-progress';
+import { CASE_RESULTS_KEY, loadCaseResult } from '../../lib/case-results';
+import { questionOpen, unlockedFor, type ReportQuestion } from '../../lib/review';
 
 interface Target {
   t0: number;
@@ -97,7 +99,14 @@ export function initTutorial(): void {
       const step = steps[k];
       const nEx = Number(step.dataset.exercises ?? 0);
       const isFind = step.dataset.part === 'find';
-      const done = isFind ? nEx > 0 && [...Array(nEx).keys()].every((x) => p.found[x]) : step.dataset.part === 'check' ? !!p.completed : false;
+      const part = step.dataset.part;
+      const done = isFind
+        ? nEx > 0 && [...Array(nEx).keys()].every((x) => p.found[x])
+        : part === 'check'
+          ? !!p.completed
+          : part === 'review'
+            ? !!loadCaseResult(id).submitted
+            : false;
       a.classList.toggle('is-done', done);
     });
     const doneFrac = p.completed ? 1 : p.seen.length / total;
@@ -166,6 +175,7 @@ export function initTutorial(): void {
 
   root.querySelectorAll<HTMLElement>('[data-exercise]').forEach((step) => initExercise(step, p, save, refreshOutline));
   initQuiz(root, p, save, refreshOutline);
+  initReview(root, id, refreshOutline);
 
   /** Open what the address points at: #step-N, or a section inside a step. */
   function fromHash(fallback: number | null) {
@@ -414,6 +424,58 @@ function initQuiz(root: HTMLElement, p: TutorialProgress, save: () => void, refr
     qs[0]?.querySelector<HTMLButtonElement>('.quiz__choice')?.focus();
   });
   paintAll();
+}
+
+/* ------------------------------------------------------------------ Review EEG */
+
+/**
+ * The review step: which parts of the report and which waveforms this learner will be asked
+ * for (their completed tutorials and this one), and their last result. Kept current when the
+ * station (or another tutorial, in another tab) writes progress.
+ */
+function initReview(root: HTMLElement, id: string, refresh: () => void) {
+  const step = root.querySelector<HTMLElement>('.step[data-part="review"]');
+  if (!step) return;
+  const result = step.querySelector<HTMLElement>('[data-case-result]')!;
+  const count = step.querySelector<HTMLElement>('[data-report-count]');
+  const paint = () => {
+    const done = unlockedFor(
+      id,
+      Object.entries(loadProgress())
+        .filter(([, v]) => !!v?.completed)
+        .map(([k]) => k),
+    );
+    let open = 0;
+    const qs = [...step.querySelectorAll<HTMLElement>('[data-question-lock]')];
+    for (const li of qs) {
+      const q = JSON.parse(li.dataset.questionLock!) as ReportQuestion;
+      const on = questionOpen(q, done);
+      li.classList.toggle('is-open', on);
+      if (on) open++;
+    }
+    step.querySelectorAll<HTMLElement>('[data-find-pattern]').forEach((li) => li.classList.toggle('is-open', done.has(li.dataset.findPattern!)));
+    if (count) count.textContent = `${open} of ${qs.length} questions are on your report. More open as you complete tutorials.`;
+    const r = loadCaseResult(id);
+    result.textContent = r.submitted
+      ? `Last report: ${r.score} of ${r.outOf}${r.best !== undefined && r.best !== r.score ? ` · best ${r.best} of ${r.bestOutOf}` : ''}`
+      : Object.keys(r.answers).length
+        ? 'Report started, not submitted yet'
+        : 'Not reported yet';
+    refresh();
+  };
+  paint();
+  window.addEventListener('storage', (e) => {
+    if (e.key === CASE_RESULTS_KEY || e.key === 'electrodex:dex-progress') paint();
+  });
+  // Coming back from the station (bfcache) shows the new result.
+  window.addEventListener('pageshow', paint);
+  // "Next: read a full EEG" in the quiz's done box.
+  root.querySelectorAll<HTMLAnchorElement>('[data-goto-review]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      location.hash = '#review-eeg';
+    }),
+  );
 }
 
 function escapeHtml(s: string): string {

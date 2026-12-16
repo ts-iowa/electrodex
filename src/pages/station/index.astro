@@ -1,11 +1,28 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ReadingStation from '../../components/station/ReadingStation';
+import type { StationCases } from '../../components/station/CasePanel';
+import { DEX_ENTRIES, entryNumber } from '../../lib/dex';
+import { CASES, REPORT, REPORT_REFERENCES } from '../../lib/review-content';
+import { url } from '../../lib/url';
 import '../../components/station/station.css';
+
+// The review EEGs (station/?case=<tutorial id>), handed to the station as plain data.
+const pages = new Set((await getCollection('atlas')).map((p) => p.data.id));
+const cases: StationCases = {
+  report: REPORT,
+  references: REPORT_REFERENCES,
+  tutorials: Object.fromEntries(DEX_ENTRIES.map((e) => [e.id, { name: e.name, href: pages.has(e.id) ? url(`dex/${e.id}/`) : null }])),
+  cases: CASES.filter((c) => pages.has(c.id)).map((c) => {
+    const e = DEX_ENTRIES.find((x) => x.id === c.id)!;
+    return { ...c, entry: { number: entryNumber(e), code: e.code, name: e.name }, tutorialHref: `${url(`dex/${c.id}/`)}#review-eeg` };
+  }),
+};
 ---
 
 <Base title="Reading Station" description="An EEG review station in your browser: change montage, sensitivity, timebase and filters on a synthetic 19-channel 10-20 recording." wide>
-  <ReadingStation client:load />
+  <ReadingStation client:load cases={cases} />
   <noscript>
     <p class="note">The Reading Station draws the tracing in your browser and needs JavaScript.</p>
   </noscript>

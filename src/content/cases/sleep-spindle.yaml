@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: sleep-spindle
+title: "Daytime sleepiness and spells"
+recording: { scenario: case-sleep-spindle, seed: 7110 }
+history: >
+  A 30-year-old woman works night shifts and has spells of “zoning out” at work. She fell asleep
+  soon after the recording started, so the technologist let the sleep record and did not do
+  hyperventilation or photic stimulation. No medications.
+answers:
+  activation: [none]
+  states: [awake, drowsy, n2]
+  pdr_frequency: '10'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: not-done
+  photic: not-done
+  drowsiness: present
+  sleep_transients: [vertex, spindles, kcomplex, posts]
+  n3: absent
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  sleep_transients: "Spindles of about 13 Hz, a second or so long, frontocentral and symmetric, appear once she reaches N2. Sleep is worth recording: it brings out interictal discharges that wakefulness may not."
+  activation: "No HV and no photic: the report should say so, so the reader knows these were not tested."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

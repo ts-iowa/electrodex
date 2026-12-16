@@ -1,0 +1,34 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: mu-rhythm
+title: "Arm jerks on waking"
+recording: { scenario: case-mu-rhythm, seed: 7103 }
+history: >
+  A 23-year-old student had two mornings of brief jerks of both arms soon after waking, once
+  dropping a cup. No convulsions. No medications. Routine EEG; the technologist asked for hand
+  movements while the eyes were open. Photic stimulation was not done (the stimulator was out of
+  service).
+answers:
+  activation: [hv]
+  states: [awake]
+  pdr_frequency: '10'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: present
+  lambda: absent
+  hv_response: buildup
+  photic: not-done
+  drowsiness: absent
+  sleep_transients: [none]
+  n3: absent
+  impression: normal-awake
+  correlation: normal-not-exclude
+notes:
+  mu: "With the eyes open, an arciform rhythm of about 10 Hz sits over C3 and C4. It blocks on the left (C3) when the right hand moves, and on the right (C4) when the left hand moves: a mu rhythm, a normal finding that is not epileptiform."
+  correlation: "Morning myoclonus in a young adult raises juvenile myoclonic epilepsy. A normal awake study does not exclude it; a sleep-deprived EEG is often the next step."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

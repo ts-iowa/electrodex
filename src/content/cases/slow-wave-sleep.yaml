@@ -1,0 +1,32 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: slow-wave-sleep
+title: "First seizure: sleep-deprived EEG"
+recording: { scenario: case-slow-wave-sleep, seed: 7112 }
+history: >
+  A 20-year-old man had a first generalized tonic-clonic seizure after a night of studying for
+  exams. His routine EEG was normal. This is a sleep-deprived EEG (he slept 3 hours). He takes no
+  medications. Hyperventilation was not done (the study ran short of time).
+answers:
+  activation: [photic]
+  states: [awake, drowsy, n2, n3]
+  pdr_frequency: '10'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: not-done
+  photic: driving
+  drowsiness: present
+  sleep_transients: [vertex, spindles, kcomplex, posts]
+  n3: present
+  impression: normal-sleep
+  correlation: normal-not-exclude
+notes:
+  n3: "In the last minute high-voltage frontal delta fills much more than a fifth of each page: N3. Sleep deprivation makes deep sleep more likely in a short study. This delta is normal sleep, not slowing."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

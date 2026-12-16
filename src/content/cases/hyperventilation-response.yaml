@@ -1,0 +1,33 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+# Review EEG for the end of the tutorial with this id. See posterior-dominant-rhythm.yaml for the format.
+id: hyperventilation-response
+title: "Staring spells"
+recording: { scenario: case-hyperventilation-response, seed: 7106 }
+history: >
+  A 26-year-old man's partner has seen him stare blankly for a few seconds several times a week,
+  not responding when spoken to. Routine EEG to look for absence seizures, with vigorous
+  hyperventilation.
+answers:
+  activation: [hv, photic]
+  states: [awake]
+  pdr_frequency: '10'
+  pdr_reactivity: attenuates
+  pdr_symmetry: symmetric
+  ap_gradient: present
+  beta: normal
+  mu: absent
+  lambda: absent
+  hv_response: buildup
+  photic: driving
+  drowsiness: absent
+  sleep_transients: [none]
+  n3: absent
+  impression: normal-awake
+  correlation: normal-not-exclude
+notes:
+  hv_response: "A minute or so into HV, rhythmic theta and then delta builds up frontally on both sides, in runs, and it is gone within a minute of “HV end”. That is a normal, if prominent, response in a young adult. Absence seizures would show 3 Hz spike-and-wave, usually with a pause in responsiveness; there is none."
+  correlation: "HV is the best provoker of absence seizures, and three minutes without them makes untreated absence epilepsy less likely, but a normal EEG still does not exclude epilepsy."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""

@@ -1,0 +1,293 @@
+# DRAFT: AI-assisted draft. Not reviewed by a physician.
+#
+# The EEG report form for the review EEGs at the end of each Dex tutorial.
+#
+# It follows the order of an adult routine EEG report (ACNS Guideline 7 [1], IFCN report
+# format [2]): what was recorded, the background, the activation procedures, sleep, then the
+# impression and clinical correlation. Each question is multiple choice.
+#
+#   unlock   Dex ids of tutorials: the question (or option) is on the learner's report once ANY
+#            of them is complete. A case always counts its own tutorial as complete. No unlock
+#            means always on the report.
+#   report   The phrase the answer adds to the written report (shown as a live preview and,
+#            after submitting, as the model report). Multiple choice questions give a sentence
+#            with {list}, filled with the chosen options' phrases.
+#   explain  The teaching note shown with the answer.
+#
+# Option ids are what the case files (src/content/cases/*.yaml) give as answers: keep them
+# stable once published.
+
+sections:
+  - id: recording
+    title: Recording
+    heading: description
+    intro: "What was done during the study. The technologist's notes on the tracing (eyes open, HV, photic) say."
+    questions:
+      - id: activation
+        prompt: "Which activation procedures were performed?"
+        type: multi
+        report: "Activation procedures: {list}."
+        options:
+          - { id: hv, text: Hyperventilation, report: hyperventilation }
+          - { id: photic, text: Photic stimulation, report: photic stimulation }
+          - { id: none, text: Neither, exclusive: true, report: "No activation procedures were performed." }
+        explain: "The report names every activation procedure performed, and says when one was not done, so the reader knows what the study did and did not test [1]. Look for the technologist's notes: “HV start” and “Photic 1 Hz”."
+      - id: states
+        prompt: "Which states were recorded?"
+        type: multi
+        report: "The recording includes {list}."
+        options:
+          - { id: awake, text: Wakefulness, report: wakefulness }
+          - { id: drowsy, text: "Drowsiness (N1)", report: drowsiness, unlock: [drowsiness] }
+          - { id: n2, text: "N2 sleep", report: "N2 sleep", unlock: [vertex-wave, sleep-spindle, k-complex, posts] }
+          - { id: n3, text: "N3 sleep", report: "N3 (slow-wave) sleep", unlock: [slow-wave-sleep] }
+        explain: "State matters to everything else in the report: the PDR is described in relaxed wakefulness with the eyes closed, and many normal transients belong to drowsiness and sleep [1]. Stage each part of the study as you page through it."
+
+  - id: background
+    title: Background
+    heading: description
+    intro: "Describe the awake background: the posterior dominant rhythm (PDR) first, then the other rhythms."
+    questions:
+      - id: pdr_frequency
+        prompt: "Frequency of the posterior dominant rhythm (measure it in relaxed wakefulness with the eyes closed)"
+        type: single
+        unlock: [posterior-dominant-rhythm]
+        options:
+          - { id: '7', text: "7 Hz", report: "The background consists of a 7 Hz posterior dominant rhythm." }
+          - { id: '8', text: "8 Hz", report: "The background consists of an 8 Hz posterior dominant rhythm." }
+          - { id: '9', text: "9 Hz", report: "The background consists of a 9 Hz posterior dominant rhythm." }
+          - { id: '10', text: "10 Hz", report: "The background consists of a 10 Hz posterior dominant rhythm." }
+          - { id: '11', text: "11 Hz", report: "The background consists of an 11 Hz posterior dominant rhythm." }
+          - { id: '12', text: "12 Hz", report: "The background consists of a 12 Hz posterior dominant rhythm." }
+        explain: "Count the waves in one second of the best-formed rhythm with the eyes closed (or box a few seconds with the Measure tool), away from eye closure and drowsiness. In adults 8.5 Hz or more is normal [2]."
+      - id: pdr_reactivity
+        prompt: "Reactivity of the PDR"
+        type: single
+        unlock: [posterior-dominant-rhythm]
+        options:
+          - { id: attenuates, text: "Attenuates with eye opening", report: "It attenuates with eye opening." }
+          - { id: none, text: "Does not attenuate with eye opening", report: "It does not attenuate with eye opening." }
+          - { id: untested, text: "Not tested (the eyes were not opened)", report: "Reactivity was not tested." }
+        explain: "Find each “Eyes open” note: a normal PDR attenuates (by at least half) within a fraction of a second of eye opening and returns when the eyes close [2]."
+      - id: pdr_symmetry
+        prompt: "Symmetry of the PDR"
+        type: single
+        unlock: [posterior-dominant-rhythm]
+        options:
+          - { id: symmetric, text: "Symmetric (amplitude difference under 50%, same frequency)", report: "It is symmetric." }
+          - { id: lower-left, text: "Lower on the left by 50% or more", report: "It is lower in amplitude on the left by 50% or more." }
+          - { id: lower-right, text: "Lower on the right by 50% or more", report: "It is lower in amplitude on the right by 50% or more." }
+          - { id: slower-left, text: "Slower on the left by 1 Hz or more", report: "It is slower on the left by 1 Hz or more." }
+        explain: "Compare P3-O1 with P4-O2 (and O1 with O2 in a referential montage). The right is often a little larger; an amplitude difference under 50% with the same frequency on both sides is within normal limits [2]."
+      - id: ap_gradient
+        prompt: "Anterior–posterior gradient"
+        type: single
+        unlock: [posterior-dominant-rhythm]
+        options:
+          - { id: present, text: "Present: the PDR posteriorly, lower-voltage faster activity anteriorly", report: "There is a normal anterior–posterior gradient." }
+          - { id: absent, text: "Absent: the same activity front to back", report: "There is no anterior–posterior gradient." }
+        explain: "In normal wakefulness the alpha is largest at the back of the head, and the frontal channels carry lower-voltage, faster activity: the anterior–posterior gradient [2]."
+      - id: beta
+        prompt: "Beta activity"
+        type: single
+        unlock: [beta-activity]
+        options:
+          - { id: normal, text: "Low-voltage (under 20 µV) frontocentral beta, symmetric", report: "There is a small amount of low-voltage, symmetric frontocentral beta activity." }
+          - { id: excess, text: "Excess diffuse beta, over 25 µV", report: "There is excess diffuse beta activity." }
+          - { id: asymmetric, text: "Beta clearly lower over one hemisphere", report: "Beta activity is asymmetric." }
+        explain: "Most adults have a little low-voltage beta, largest frontocentrally and symmetric. Excess beta (over about 25 µV) usually means medication such as a benzodiazepine; beta clearly lower on one side suggests a lesion or fluid between the cortex and the electrodes on that side [2]."
+      - id: mu
+        prompt: "Mu rhythm"
+        type: single
+        unlock: [mu-rhythm]
+        options:
+          - { id: absent, text: "Not seen", report: "" }
+          - { id: present, text: "Arciform central rhythm that blocks with movement of the opposite hand", report: "An arciform central mu rhythm is present, blocking with movement of the opposite hand." }
+          - { id: unreactive, text: "Central rhythm that does not change with hand movement", report: "A central rhythm is present that does not change with hand movement." }
+        explain: "Look at C3 and C4 with the eyes open, and check the technologist's notes for hand movement: the mu rhythm blocks with movement (or the thought of it) of the opposite hand. Many adults have none, and that is normal [2]."
+      - id: lambda
+        prompt: "Lambda waves"
+        type: single
+        unlock: [lambda-waves]
+        options:
+          - { id: absent, text: "Not seen", report: "" }
+          - { id: present, text: "Sharp, positive occipital transients while the eyes scan a picture", report: "Lambda waves are seen over the occipital regions during visual scanning." }
+        explain: "Lambda waves appear only with the eyes open and scanning: triangular, surface-positive occipital waves after each saccade. They are normal; they are often absent [2]."
+
+  - id: activation-procedures
+    title: Activation procedures
+    heading: description
+    questions:
+      - id: hv_response
+        prompt: "Response to hyperventilation"
+        type: single
+        unlock: [hyperventilation-response]
+        options:
+          - { id: not-done, text: "Not performed", report: "Hyperventilation was not performed." }
+          - { id: no-change, text: "No significant change", report: "Hyperventilation produced no significant change." }
+          - { id: buildup, text: "Diffuse, frontally predominant rhythmic slowing that built up and resolved within a minute of stopping", report: "Hyperventilation produced diffuse, frontally predominant rhythmic slowing that resolved within a minute of its end, a normal response." }
+          - { id: focal, text: "Focal or asymmetric slowing", report: "Hyperventilation brought out focal slowing." }
+          - { id: epileptiform, text: "Epileptiform discharges", report: "Hyperventilation provoked epileptiform discharges." }
+        explain: "Bilateral, frontally predominant slowing that builds up during HV and settles within about a minute is a normal response, and so is no change at all. Focal or asymmetric slowing, slowing that persists, and epileptiform discharges are not [2]."
+      - id: photic
+        prompt: "Response to photic stimulation"
+        type: single
+        unlock: [photic-driving]
+        options:
+          - { id: not-done, text: "Not performed", report: "Photic stimulation was not performed." }
+          - { id: none, text: "No driving response", report: "Photic stimulation produced no driving response." }
+          - { id: driving, text: "Symmetric driving at flash rates near the PDR frequency", report: "Photic stimulation produced a symmetric driving response at flash rates near the PDR frequency." }
+          - { id: asymmetric, text: "Driving clearly lower on one side at several rates", report: "Photic stimulation produced an asymmetric driving response." }
+          - { id: ppr, text: "Photoparoxysmal response", report: "Photic stimulation produced a photoparoxysmal response." }
+        explain: "Page through each train with the Photic channel: driving is occipital activity at the flash rate (or a harmonic), usually best near the PDR frequency. Driving at only a few rates, or none, is normal; a photoparoxysmal response is spike-and-wave provoked by the flashes [2]."
+
+  - id: sleep
+    title: Drowsiness and sleep
+    heading: description
+    questions:
+      - id: drowsiness
+        prompt: "Drowsiness"
+        type: single
+        unlock: [drowsiness]
+        options:
+          - { id: absent, text: "Not recorded", report: "" }
+          - { id: present, text: "Recorded: the PDR fades, slow roving eye movements, more theta", report: "Drowsiness is marked by fading of the posterior dominant rhythm, slow roving eye movements and increased theta activity." }
+        explain: "Drowsiness (N1) shows as the PDR dropping out (often slowing first), slow lateral eye movements in F7 and F8, and more diffuse theta [2]."
+      - id: sleep_transients
+        prompt: "Which sleep transients were seen?"
+        type: multi
+        report: "Sleep is marked by {list}."
+        options:
+          - { id: vertex, text: "Vertex waves", report: "vertex waves", unlock: [vertex-wave] }
+          - { id: spindles, text: "Sleep spindles", report: "sleep spindles", unlock: [sleep-spindle] }
+          - { id: kcomplex, text: "K-complexes", report: "K-complexes", unlock: [k-complex] }
+          - { id: posts, text: "POSTS", report: "positive occipital sharp transients of sleep (POSTS)", unlock: [posts] }
+          - { id: none, text: "None of these", exclusive: true, report: "" }
+        explain: "Name each normal sleep transient seen: they show the depth of sleep reached and that its architecture is normal, and naming them keeps a sharp vertex wave or POSTS from being over-read as epileptiform [1, 2]."
+      - id: n3
+        prompt: "Slow-wave sleep (N3)"
+        type: single
+        unlock: [slow-wave-sleep]
+        options:
+          - { id: absent, text: "Not recorded", report: "" }
+          - { id: present, text: "Recorded: high-voltage delta in 20% or more of an epoch", report: "N3 sleep is reached, with high-voltage frontally predominant delta activity." }
+        explain: "N3 is scored when delta of 75 µV or more (peak to peak, frontally) fills at least 20% of a 30 s epoch. It is uncommon in a routine study unless the patient is sleep deprived [2]."
+
+  - id: impression
+    title: Impression
+    heading: impression
+    questions:
+      - id: impression
+        prompt: "Impression"
+        type: single
+        unlock: [posterior-dominant-rhythm]
+        options:
+          - { id: normal-awake, text: "Normal EEG in wakefulness", report: "Normal EEG in wakefulness." }
+          - { id: normal-drowsy, text: "Normal EEG in wakefulness and drowsiness", report: "Normal EEG in wakefulness and drowsiness." }
+          - { id: normal-sleep, text: "Normal EEG in wakefulness and sleep", report: "Normal EEG in wakefulness and sleep." }
+          - { id: abnormal, text: "Abnormal EEG", report: "Abnormal EEG." }
+        explain: "The impression is a one-line verdict, normal or abnormal, naming the states recorded; when abnormal, it lists the abnormalities in order of importance [1]. Normal variants and normal sleep transients do not make a study abnormal."
+  - id: correlation
+    title: Clinical correlation
+    heading: correlation
+    questions:
+      - id: correlation
+        prompt: "Clinical correlation"
+        type: single
+        unlock: [posterior-dominant-rhythm]
+        options:
+          - { id: normal-not-exclude, text: "A normal EEG does not exclude epilepsy; correlate clinically", report: "A normal EEG does not exclude a diagnosis of epilepsy; clinical correlation is recommended." }
+          - { id: excludes, text: "This normal EEG excludes epilepsy", report: "This EEG excludes epilepsy." }
+          - { id: supports, text: "The findings support a diagnosis of epilepsy", report: "The findings support a diagnosis of epilepsy." }
+        explain: "The clinical correlation answers the referring question in plain terms. A single routine EEG often misses interictal discharges in people with epilepsy, so a normal study never excludes it [1]."
+
+# Find the waveforms: what the learner marks in the review EEG. A task is set for this case's
+# tutorial and for every completed tutorial whose waveform is in the recording. Marks count when
+# they have the name below (or an alias) and fall on the engine's ground truth (± tolerance s).
+find:
+  - pattern: posterior-dominant-rhythm
+    mark: PDR
+    aliases: [posterior dominant rhythm, alpha, alpha rhythm]
+    count: 2
+    tolerance: 3
+    prompt: "Mark {n} places where the PDR is well formed (relaxed, eyes closed)."
+    prompt_one: "Mark a place where the PDR is well formed (relaxed, eyes closed)."
+  - pattern: mu-rhythm
+    mark: Mu rhythm
+    aliases: [mu]
+    count: 2
+    tolerance: 1
+    prompt: "Mark {n} trains of mu rhythm."
+    prompt_one: "Mark a train of mu rhythm."
+  - pattern: lambda-waves
+    mark: Lambda waves
+    aliases: [lambda, lambda wave]
+    count: 2
+    tolerance: 0.5
+    prompt: "Mark {n} places with lambda waves."
+    prompt_one: "Mark a place with lambda waves."
+  - pattern: photic-driving
+    mark: Photic driving
+    aliases: [driving, photic response]
+    count: 2
+    tolerance: 0.3
+    prompt: "Mark {n} flash trains that drive the occipital rhythm (not every train does)."
+    prompt_one: "Mark a flash train that drives the occipital rhythm (not every train does)."
+  - pattern: hyperventilation-response
+    mark: HV slowing
+    aliases: [hv response, hv build up, hv buildup, build up, buildup, hyperventilation response]
+    count: 1
+    tolerance: 2
+    prompt: "Mark the slowing brought out by hyperventilation."
+  - pattern: drowsiness
+    mark: Drowsy
+    aliases: [drowsiness, n1, drowsiness onset]
+    state: drowsy
+    window: [-6, 30]
+    count: 1
+    tolerance: 0
+    prompt: "Mark where drowsiness begins."
+  - pattern: vertex-wave
+    mark: Vertex wave
+    aliases: [vertex, v wave, vertex sharp wave]
+    count: 3
+    tolerance: 0.3
+    prompt: "Mark {n} vertex waves."
+    prompt_one: "Mark a vertex wave."
+  - pattern: posts
+    mark: POSTS
+    aliases: [positive occipital sharp transient, positive occipital sharp transients of sleep]
+    count: 2
+    tolerance: 0.3
+    prompt: "Mark {n} POSTS."
+    prompt_one: "Mark a POSTS."
+  - pattern: sleep-spindle
+    mark: Spindle
+    aliases: [sleep spindle, sigma]
+    count: 3
+    tolerance: 0.3
+    prompt: "Mark {n} sleep spindles."
+    prompt_one: "Mark a sleep spindle."
+  - pattern: k-complex
+    mark: K-complex
+    aliases: [k complex, kc]
+    count: 2
+    tolerance: 0.3
+    prompt: "Mark {n} K-complexes."
+    prompt_one: "Mark a K-complex."
+  - pattern: slow-wave-sleep
+    mark: N3
+    aliases: [slow wave sleep, sws, slow-wave sleep]
+    state: n3
+    window: [-10, 30]
+    count: 1
+    tolerance: 0
+    prompt: "Mark where slow-wave sleep (N3) begins."
+
+references:
+  - "Tatum WO, Selioutski O, Ochoa JG, et al. American Clinical Neurophysiology Society Guideline 7: Guidelines for EEG Reporting. J Clin Neurophysiol. 2016;33(4):328-332. doi:10.1097/WNP.0000000000000319. PMID: 27482790."
+  - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
+author: Electrodex drafting team (AI-assisted draft)
+reviewer: ""
+reviewed: false
+review_date: ""
