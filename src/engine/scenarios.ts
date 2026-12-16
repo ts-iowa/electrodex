@@ -119,6 +119,16 @@ export const SCENARIOS: Scenario[] = [
     segments: seq(['awake-ec', 300]),
     generators: [...all(NORMAL_BACKGROUND), { id: 'hyperventilation-response', params: { start: 30, duration: 180 } }],
   },
+  {
+    id: 'left-temporal-spikes',
+    label: 'Left temporal spikes (abnormal)',
+    description:
+      'Abnormal: sporadic left anterior temporal spikes and sharp waves (phase reversal at F7 or T7), few awake and more in drowsiness and N2 sleep. Temporal lobe epilepsy.',
+    duration: 300,
+    startClock: '14:05:10',
+    segments: seq(['awake-ec', 40], ['awake-eo', 8], ['awake-ec', 52], ['drowsy', 60], ['n2', 140]),
+    generators: [...all([...NORMAL_BACKGROUND, ...NORMAL_SLEEP]), { id: 'temporal-spikes' }],
+  },
 ];
 
 /** A scenario by id: one of the station's recordings, or a review case (case-scenarios.ts). */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../../src/engine/scenarios';
-import { SPIKE_THRESHOLDS, describeDetection, detectSpikes } from '../../src/engine/spike-detect';
+import { NORMAL_BACKGROUND } from '../../src/engine/generators';
+import { SPIKE_THRESHOLDS, describeDetection, detectSpikes, type SpikeDetection } from '../../src/engine/spike-detect';
 import { synthesize } from '../../src/engine/synth';
 import type { Recording } from '../../src/engine/types';
 
@@ -55,12 +56,60 @@ describe('spike detector', { timeout: 60_000 }, () => {
     }
   });
 
-  it('detects sharp normal transients too, as clinical detectors do', () => {
-    const rec = synthesize(getScenario('case-posts'), 7110);
-    const found = detectSpikes(rec, SPIKE_THRESHOLDS.high);
-    const on = (p: string) =>
-      found.filter((d) => rec.annotations.some((a) => a.pattern === p && d.t >= a.start - 0.2 && d.t <= a.end + 0.2));
-    expect(on('posts').length + on('vertex-wave').length).toBeGreaterThan(0);
+  // One generator in N2 over the normal background, to test what the detector does with it.
+  const only = (id: string, params: Record<string, unknown> = {}, seed = 1): Recording =>
+    synthesize(
+      {
+        id: `${id}-only`,
+        label: id,
+        description: 'test',
+        duration: 300,
+        segments: [{ start: 0, end: 300, state: 'n2' }],
+        generators: [...NORMAL_BACKGROUND.map((g) => ({ id: g })), { id, params }],
+      },
+      seed,
+    );
+  const onPattern = (rec: Recording, found: SpikeDetection[], p: string) =>
+    found.filter((d) => rec.annotations.some((a) => a.pattern === p && d.t >= a.start - 0.2 && d.t <= a.end + 0.2));
+
+  it('does not take POSTS or lambda waves for spikes: they are surface-positive', () => {
+    for (const seed of [1, 2, 3]) {
+      const rec = only('posts', { rates: { n2: 12 } }, seed);
+      expect(rec.annotations.filter((a) => a.pattern === 'posts').length).toBeGreaterThan(25);
+      expect(onPattern(rec, detectSpikes(rec, SPIKE_THRESHOLDS.high), 'posts')).toEqual([]);
+    }
+    const scan = synthesize(getScenario('visual-scanning'), 7);
+    expect(onPattern(scan, detectSpikes(scan, SPIKE_THRESHOLDS.high), 'lambda-waves')).toEqual([]);
+  });
+
+  it('sets most vertex waves aside: midline, with a field on both sides', () => {
+    let waves = 0, found = 0;
+    for (const seed of [1, 2, 3]) {
+      const rec = only('vertex-wave', {}, seed);
+      waves += rec.annotations.filter((a) => a.pattern === 'vertex-wave').length;
+      found += onPattern(rec, detectSpikes(rec, SPIKE_THRESHOLDS.medium), 'vertex-wave').length;
+    }
+    expect(waves).toBeGreaterThan(50);
+    expect(found / waves).toBeLessThan(0.15);
+  });
+
+  it('finds most temporal spikes and sharp waves in the abnormal recording, at F7 / T7', () => {
+    let total = 0, hits = 0, falseHits = 0, minutes = 0;
+    for (const seed of [1, 2, 3]) {
+      const rec = synthesize(getScenario('left-temporal-spikes'), seed);
+      const ann = rec.annotations.filter((a) => a.pattern === 'temporal-spikes');
+      const found = detectSpikes(rec, SPIKE_THRESHOLDS.medium);
+      const tp = found.filter((d) => ann.some((a) => d.t >= a.start - 0.05 && d.t <= a.end));
+      total += ann.length;
+      hits += ann.filter((a) => tp.some((d) => d.t >= a.start - 0.05 && d.t <= a.end)).length;
+      falseHits += found.length - tp.length;
+      minutes += rec.n / rec.fs / 60;
+      for (const d of tp) expect(['F7', 'T7', 'Fp1', 'P7', 'A1'], d.maximum).toContain(d.maximum);
+      // Where there is a reversal, it is at the left temporal electrodes.
+      for (const d of tp) if (d.reversal) expect(d.reversal.electrode).toMatch(/^(F7|T7|F7–T7)$/);
+    }
+    expect(hits / total).toBeGreaterThan(0.65);
+    expect(falseHits / minutes).toBeLessThan(1);
   });
 
   it('is deterministic and sorted, with one detection per event', () => {

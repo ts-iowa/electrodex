@@ -1,15 +1,24 @@
 import { applyFilters } from './filters';
-import { applyMontage, getMontage, montageChannels } from './montage';
+import { SCALP } from './electrodes';
+import { applyMontage, averageReference, getMontage, montageChannels } from './montage';
 import type { Recording } from './types';
 
 /**
  * Automatic spike detection, in the manner of the half-wave detectors used by clinical review
  * software (Gotman & Gloor 1976; Gotman 1982): a candidate is a peak whose two half-waves are each
  * steep, brief and several times larger than the channel's background, with a pointed (not
- * rounded) peak; candidates seen at the same moment in at least two channels of the longitudinal
- * bipolar montage make one detection. Like every detector it is sensitive rather than specific:
- * sharp normal transients (vertex waves, POSTS, the sharp start of a K-complex, lambda waves) are
- * detected too, so every detection has to be read.
+ * rounded) peak, standing alone rather than as one wave of a rhythm; candidates seen at the same
+ * moment in two channels of the longitudinal bipolar montage (or one, with the reversal in the
+ * chain) make one detection.
+ *
+ * Then the sharp normal transients are set aside by what they look like, as a reader does:
+ * - Epileptiform discharges are surface-negative at their maximum in nearly every case, so a
+ *   detection whose largest deflection (average reference) is positive is dropped: POSTS and
+ *   lambda waves (positive occipital "check marks"), positive halves of rhythms, blinks.
+ * - The small negative dip after a larger positive wave (the trough after a POSTS) is part of it.
+ * - A vertex wave is largest at the midline with a field on both sides.
+ * It remains sensitive rather than specific (some vertex waves, K-complex onsets and sharply
+ * contoured background waves are still found), so every detection has to be read.
  *
  * Runs once per recording (in the signal worker) and keeps every candidate down to the most
  * sensitive setting, with its score, so changing the sensitivity in the station is instant.
@@ -26,8 +35,13 @@ export interface SpikeDetection {
   score: number;
   /** Channels it was found in (longitudinal bipolar labels), largest first. */
   channels: string[];
-  /** Electrode where adjacent channels reverse phase, if they do, and the polarity there. */
+  /**
+   * Electrode where adjacent channels reverse phase, if they do, and the polarity there; "F7–T7"
+   * when they reverse across a flat channel (the maximum between the two).
+   */
   reversal?: { electrode: string; polarity: 'negative' | 'positive' };
+  /** Electrode where the deflection is largest (average reference): always surface-negative. */
+  maximum: string;
   /** Under 70 ms: a spike; 70–200 ms: a sharp wave. */
   kind: 'spike' | 'sharp';
 }
@@ -40,11 +54,16 @@ export const SPIKE_THRESHOLDS: Record<SpikeSensitivity, number> = { low: 7, medi
 const MONTAGE = 'longitudinal-bipolar';
 /** Half-wave limits (s): each side of the peak. */
 const HALF_MIN = 0.01;
-const HALF_MAX = 0.1;
+const HALF_MAX = 0.13;
 /** A peak must be the largest point within this distance (s). */
 const PEAK_WINDOW = 0.04;
-/** Peak "pointedness": drop over ±10 ms, as a fraction of the half-wave amplitude. */
+/**
+ * Peak "pointedness": the drop either side of the apex, a quarter of the shorter half-wave away
+ * (10 ms at least), summed over both sides, as a fraction of the half-wave amplitude.
+ */
 const MIN_POINT = 0.35;
+/** Longest sharp wave (ms); spikes are under 70 ms. */
+const MAX_DURATION = 200;
 /** Absolute floor for a half-wave (µV, bipolar). */
 const MIN_UV = 15;
 /** Channel candidates this close (s) belong to one event. */
@@ -133,12 +152,34 @@ function channelCandidates(x: Float32Array, fs: number, ch: number, minScore: nu
     const f0 = Math.round(FLANK[0] * fs), f1 = Math.round(FLANK[1] * fs);
     const flank = Math.min(range(i - f1, i - f0), range(i + f0, i + f1));
     if (amp < MIN_CONTRAST * flank) continue;
+    // Part of a rhythm (a spindle, alpha, mu): a wave of much the same size one wavelength
+    // before or after, in the same direction. A discharge stands alone; its slow wave comes later
+    // and is broader.
+    const P = right - left;
+    /**
+     * Height above the foot of a wave like this one inside [a, b]: a peak (not a slope running to
+     * an end) that falls back by half the spike's amplitude within half a wavelength after it, as
+     * the next wave of a rhythm does and a broad after-going slow wave does not.
+     */
+    const peakIn = (a: number, b: number, foot: number) => {
+      a = Math.max(0, a);
+      b = Math.min(x.length - 1, b);
+      let m = a;
+      for (let k = a; k <= b; k++) if (v(k) > v(m)) m = k;
+      if (m === a || m === b) return 0;
+      let low = v(m);
+      for (let k = m; k <= Math.min(x.length - 1, m + Math.round(0.5 * P)); k++) low = Math.min(low, v(k));
+      return v(m) - low >= 0.5 * amp ? v(m) - v(foot) : 0;
+    };
+    if (peakIn(i + Math.round(0.7 * P), i + Math.round(1.3 * P), right) >= 0.6 * amp || peakIn(i - Math.round(1.3 * P), i - Math.round(0.7 * P), left) >= 0.6 * amp) continue;
     const bg = sd[Math.min(sd.length - 1, Math.floor(i / fs))];
     const score = amp / bg;
     if (score < minScore) continue;
-    // Pointed: the wave falls away quickly on both sides of the peak.
-    const point = Math.min(vi - v(i - h10), vi - v(i + h10)) / amp;
-    if (point < MIN_POINT / 2 || (vi - v(i - h10) + vi - v(i + h10)) / amp < MIN_POINT) continue;
+    // Pointed: the wave falls away quickly on both sides of the peak, within a quarter of its
+    // shorter half-wave (10 ms at least), so a sharp wave is judged at its own scale.
+    const hp = Math.max(h10, Math.round(0.25 * Math.min(i - left, right - i)));
+    const point = Math.min(vi - v(i - hp), vi - v(i + hp)) / amp;
+    if (point < MIN_POINT / 2 || (vi - v(i - hp) + vi - v(i + hp)) / amp < MIN_POINT) continue;
     // Duration: twice the width at half height (the base of a triangular wave), each side against
     // its own half-wave. The feet themselves are poor timing marks when a slow wave follows.
     let l = i, r = i;
@@ -148,7 +189,10 @@ function channelCandidates(x: Float32Array, fs: number, ch: number, minScore: nu
     // Interpolate the crossings between samples.
     const lx = l + (hl - v(l)) / (v(l + 1) - v(l) || 1);
     const rx = r - (hr - v(r)) / (v(r - 1) - v(r) || 1);
-    out.push({ i, ch, sign, amp, height: Math.max(a1, a2), dur: ((rx - lx) / fs) * 2000, score });
+    const dur = ((rx - lx) / fs) * 2000;
+    // Over 200 ms is a slow wave, not a sharp wave (IFCN).
+    if (dur > MAX_DURATION) continue;
+    out.push({ i, ch, sign, amp, height: Math.max(a1, a2), dur, score });
   }
   return out;
 }
@@ -167,11 +211,66 @@ export function detectSpikes(rec: Recording, minScore = SPIKE_THRESHOLDS.high): 
     filtered[k] = x;
     cands.push(...channelCandidates(x, fs, k, minScore));
   });
-  /** Deflection of a channel at sample i, from the level 40–60 ms before. */
-  const deflection = (k: number, i: number) => {
+  // Average reference, for the polarity and place of each detection's maximum.
+  const avg = averageReference(rec);
+  const scalpIndex = SCALP.map((e) => rec.channels.indexOf(e));
+  const b0 = Math.round(0.15 * fs), b1 = Math.round(0.09 * fs), w = Math.round(0.015 * fs);
+  /** Largest average-reference deflection within ±15 ms of i, from the level 90–150 ms before. */
+  const maximumAt = (i: number) => {
+    const bases = SCALP.map((_, k) => {
+      let base = 0;
+      for (let j = i - b0; j < i - b1; j++) base += avg[k][Math.max(0, j)] / (b0 - b1);
+      return base;
+    });
+    let best = { electrode: '', value: 0, at: i };
+    SCALP.forEach((e, k) => {
+      if (scalpIndex[k] < 0) return;
+      const x = avg[k];
+      for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) {
+        const v = x[j] - bases[k];
+        if (Math.abs(v) > Math.abs(best.value)) best = { electrode: e, value: v, at: j };
+      }
+    });
+    /** Every electrode's deflection at the moment of the maximum. */
+    const at = (e: string) => {
+      const k = SCALP.indexOf(e);
+      return k < 0 || scalpIndex[k] < 0 ? 0 : avg[k][best.at] - bases[k];
+    };
+    return { ...best, at, at0: best.at };
+  };
+  /**
+   * The negative dip that follows a larger positive wave (the trough after a POSTS or lambda
+   * wave, or after a positive rhythm wave) is part of that wave, not a discharge of its own: at
+   * the maximum electrode, a positive peak in the 200 ms before it, over the level 200–400 ms
+   * before, at least 80 % of the dip's depth.
+   */
+  const trailsPositive = (m: ReturnType<typeof maximumAt>) => {
+    const k = SCALP.indexOf(m.electrode);
+    const x = avg[k];
+    const i0 = Math.max(0, m.at0 - Math.round(0.4 * fs)), i1 = Math.max(1, m.at0 - Math.round(0.2 * fs));
+    const base = [...x.subarray(i0, i1)].sort((a, b) => a - b)[Math.floor((i1 - i0) / 2)] ?? 0;
+    let pos = -Infinity;
+    for (let j = i1; j < m.at0; j++) pos = Math.max(pos, x[j]);
+    return pos - base >= 0.8 * (base - x[m.at0]);
+  };
+  /**
+   * A vertex wave (or the vertex sharp onset of a K-complex): largest at a midline electrode,
+   * with the two sides' parasagittal electrodes (F3, C3, P3 against F4, C4, P4) both carrying it
+   * and within a factor of 2.5 of each other (the background adds its own asymmetry). Normal in
+   * drowsiness and sleep, and the commonest sharp transient a detector would otherwise report. A
+   * midline spike looks the same: rare, and a reader finds it.
+   */
+  const isVertex = (m: ReturnType<typeof maximumAt>) => {
+    if (!/z$/.test(m.electrode)) return false;
+    const left = -(m.at('F3') + m.at('C3') + m.at('P3'));
+    const right = -(m.at('F4') + m.at('C4') + m.at('P4'));
+    return left > 0 && right > 0 && Math.min(left, right) / Math.max(left, right) >= 0.4;
+  };
+  /** Deflection of a channel at sample i, from its level `from`–`to` s before. */
+  const deflection = (k: number, i: number, from = 0.06, to = 0.04) => {
     const x = filtered[k];
     if (!x) return 0;
-    const b0 = Math.max(0, i - Math.round(0.06 * fs)), b1 = Math.max(1, i - Math.round(0.04 * fs));
+    const b0 = Math.max(0, i - Math.round(from * fs)), b1 = Math.max(1, i - Math.round(to * fs));
     let base = 0;
     for (let j = b0; j < b1; j++) base += x[j] / (b1 - b0);
     return x[i] - base;
@@ -192,10 +291,37 @@ export function detectSpikes(rec: Recording, minScore = SPIKE_THRESHOLDS.high): 
     // Best candidate per channel.
     const byCh = new Map<number, Candidate>();
     for (const c of g) if (!byCh.has(c.ch) || byCh.get(c.ch)!.score < c.score) byCh.set(c.ch, c);
-    if (byCh.size < 2) continue;
+    if (byCh.size === 1) {
+      // One channel only: still a detection when a channel one or two further along the same
+      // chain swings the other way by at least 70 % as much: a phase reversal at their shared
+      // electrode, or across a flat channel between them when the maximum lies between two
+      // electrodes (F7 and T7 equally negative leave F7-T7 flat).
+      const [c] = byCh.values();
+      const linked = (a: number, b: number) => {
+        for (let k = Math.min(a, b); k < Math.max(a, b); k++) {
+          const p = chans[k], q = chans[k + 1];
+          if (!p || !q || p.input2.length !== 1 || q.input1.length !== 1 || p.input2[0] !== q.input1[0]) return false;
+        }
+        return true;
+      };
+      const pair = [c.ch - 1, c.ch + 1, c.ch - 2, c.ch + 2].find((k) => {
+        if (k < 0 || k >= chans.length || !linked(k, c.ch)) return false;
+        const d = deflection(k, c.i, 0.14, 0.1);
+        return Math.sign(d) === -c.sign && Math.abs(d) >= 0.7 * c.height;
+      });
+      if (pair === undefined) continue;
+      // Less certain than a wave found in two channels: it needs to stand further out.
+      c.score *= 0.85;
+      byCh.set(pair, { ...c, ch: pair, amp: Math.abs(deflection(pair, c.i, 0.14, 0.1)), sign: c.sign === 1 ? -1 : 1 });
+    }
     const list = [...byCh.values()].sort((a, b) => b.amp - a.amp);
     const top = list[0];
+    const max = maximumAt(top.i);
+    if (max.value >= 0) continue; // surface-positive: not epileptiform
+    if (isVertex(max)) continue; // a vertex wave
+    if (trailsPositive(max)) continue; // the trough after a POSTS or lambda wave
     const det: SpikeDetection = {
+      maximum: max.electrode,
       t: top.i / fs,
       amplitude: Math.round(top.height),
       duration: Math.round(top.dur),
@@ -220,6 +346,19 @@ export function detectSpikes(rec: Recording, minScore = SPIKE_THRESHOLDS.high): 
         det.reversal = { electrode: ca.input2[0], polarity: a > 0 ? 'negative' : 'positive' };
       }
     }
+    // No reversal between neighbours: across a flat channel (X-Y up, Y-Z flat, Z-W down), the
+    // maximum lies between Y and Z.
+    if (!det.reversal) {
+      for (let k = 0; k + 2 < chans.length; k++) {
+        const ca = chans[k], cm = chans[k + 1], cb = chans[k + 2];
+        if (!found.has(k) && !found.has(k + 2)) continue;
+        if (ca.input2[0] !== cm.input1[0] || cm.input2[0] !== cb.input1[0] || ca.input2.length !== 1 || cb.input1.length !== 1) continue;
+        const a = deflection(k, top.i), mid = deflection(k + 1, top.i), b = deflection(k + 2, top.i);
+        if (Math.sign(a) === Math.sign(b) || Math.min(Math.abs(a), Math.abs(b)) < 0.3 * top.amp || Math.abs(mid) > 0.5 * Math.min(Math.abs(a), Math.abs(b))) continue;
+        det.reversal = { electrode: `${cm.input1[0]}–${cm.input2[0]}`, polarity: a > 0 ? 'negative' : 'positive' };
+        break;
+      }
+    }
     const last = events[events.length - 1];
     if (last && det.t - last.t < REFRACTORY) {
       if (det.score > last.score) events[events.length - 1] = det;
@@ -232,6 +371,6 @@ export function detectSpikes(rec: Recording, minScore = SPIKE_THRESHOLDS.high): 
 
 /** One line describing a detection, for the marks list and tooltips. */
 export function describeDetection(d: SpikeDetection): string {
-  const where = d.reversal ? `phase reversal at ${d.reversal.electrode} (${d.reversal.polarity})` : d.channels.slice(0, 2).join(', ');
+  const where = d.reversal ? `phase reversal at ${d.reversal.electrode} (${d.reversal.polarity})` : `maximum ${d.maximum} (negative) · ${d.channels.slice(0, 2).join(', ')}`;
   return `${where} · ${d.amplitude} µV · ${d.duration} ms`;
 }

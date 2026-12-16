@@ -10,6 +10,7 @@ import { ekg, eyeBlinks, slowEyeMovements } from './physiologic';
 import { hyperventilationResponse, photicDriving } from './activation';
 import { lambdaWaves, muRhythm } from './awake';
 import { kComplex, posts, sleepSpindle, slowWaves, vertexWave } from './sleep';
+import { temporalSpikes } from './epileptiform';
 
 /**
  * Every generator the engine knows, by id. Phase 1 normal-variant generators (wicket spikes,
@@ -36,6 +37,7 @@ export const GENERATORS: Record<string, PatternGenerator<any>> = Object.fromEntr
     lambdaWaves,
     photicDriving,
     hyperventilationResponse,
+    temporalSpikes,
   ].map((g) => [g.id, g]),
 );
 

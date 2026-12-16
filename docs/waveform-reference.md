@@ -217,6 +217,39 @@ chains are a little low, and the real examples have more beta (partly muscle).
   P3-O1, P4-O2 and the temporal chains as in F3-C3. The engine's posterior chains were about half
   the frontal ones and were brought up to about two thirds.
 
+## Temporal spikes and sharp waves (abnormal)
+
+The first abnormal pattern: interictal epileptiform discharges of temporal lobe epilepsy.
+
+- **Definition (IFCN criteria):** a pointed wave, di- or triphasic; duration different from the
+  background; asymmetric, with a steeper rise than fall; often an after-going slow wave; it
+  disrupts the background; and a field that makes sense for a brain source. Five or more of the
+  six gave over 95 % specificity against expert-confirmed epilepsy (Kural 2020).
+- **Duration:** spikes 20–70 ms, sharp waves 70–200 ms. Both pointed.
+- **Polarity:** surface-negative at the maximum. In the double banana, a negative phase reversal
+  (the two channels either side point toward each other) at the maximum electrode.
+- **Field:** anterior temporal: F7 / T7 (or F8 / T8), often maximal between them, where T1 / T2
+  sit, with spread to Fp1, P7, C3 and the ear electrode on that side. When the maximum lies between
+  F7 and T7 the F7-T7 channel is nearly flat and the reversal shows across it (Fp1-F7 against
+  T7-P7).
+- **Amplitude:** often modest: in the real examples, two to three times the background.
+- **Occurrence:** sporadic; more in drowsiness and NREM sleep than awake.
+- **Mimics:** POSTS and lambda waves (surface-positive, occipital, bilateral); vertex waves
+  (midline, symmetric); wicket spikes (arch-shaped, in trains, no slow wave); small sharp spikes
+  (BETS: tiny, brief, no slow wave, no disruption of the background).
+- **Engine:** `temporal-spikes` (centre polar 100°, azimuth ±70°, between F7 and T7 and a little
+  below; width 24°, moved a few degrees each time; 55–120 µV referential; rise about half the fall;
+  55 % spikes, the rest sharp waves; a small positive phase before and a positive swing after;
+  after-going slow wave in 75 %, 150–300 ms, 0.4–0.85 of the spike; 1–1.5 a minute awake, 4–6 in
+  drowsiness and N2). Recording `left-temporal-spikes`.
+- **Compared with real tracings:** learningeeg.com epileptiform chapter, "spike criteria 1:
+  morphology" (a right temporal spike, four temporal channels) and the quiz page "more right
+  temporal spike" (full double banana with T1/T2 chains): a brief pointed wave, sharp phase about
+  60–90 ms, standing two to three times above the background in the channels either side of the
+  maximum (about 30 µV bipolar at 7 µV/mm), with a negative phase reversal at F8 / T2 and a modest
+  slow wave after. One on a 15 s page. The engine matches the shape, size and field; its slow wave
+  was made larger after this comparison. Literature for the rest.
+
 ---
 
 ## Sources
@@ -234,8 +267,14 @@ chains are a little low, and the real examples have more beta (partly muscle).
   2014;23(2):129-134. PMID 24252807.
 - Silber MH, et al. The visual scoring of sleep in adults. J Clin Sleep Med. 2007;3(2):121-131.
   PMID 17557422.
+- Kural MA, et al. Criteria for defining interictal epileptiform discharges in EEG: a clinical
+  validation study. Neurology. 2020;94(20):e2139-e2147. doi:10.1212/WNL.0000000000009439.
+  PMID 32321764.
+- Gotman J, Gloor P. Automatic recognition and quantification of interictal epileptic activity in
+  the human scalp EEG. Electroencephalogr Clin Neurophysiol. 1976;41(5):513-529.
 - Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography. 7th ed. 2017.
 - Real tracings: learningeeg.com atlas (normal awake, normal asleep, normal variants), images
   measured Dec 2026: normal-awake/clean/{pdr-10hz, pdr-9hz, awake-background, drowsy-pdr-frag,
   photic-driving, hv-slowing}; normal-asleep/clean/{stage 2 sleep, K complex and vertex wave,
-  Slow Wave Sleep I}; normal-variants/{very-nice-Mu, lambda-waves-at-10uV-2}.
+  Slow Wave Sleep I}; normal-variants/{very-nice-Mu, lambda-waves-at-10uV-2}; epileptiform/
+  {spike-criteria-1-morphology, more-right-temporal-spike} (looked at, not digitised).

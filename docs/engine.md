@@ -176,29 +176,50 @@ frequency is given for stretches under 0.25 s.
 ## Spike detection
 
 `spike-detect.ts` is a half-wave spike detector in the manner of clinical review software (after
-Gotman & Gloor 1976 and Gotman 1982). It reads the longitudinal bipolar montage, filtered 1–70 Hz with
-a 60 Hz notch, whatever the display shows. A channel candidate is a peak of either sign that:
+Gotman & Gloor 1976 and Gotman 1982), with the IFCN criteria for what it lets through. It reads the
+longitudinal bipolar montage, filtered 1–70 Hz with a 60 Hz notch, whatever the display shows.
 
-- is the largest point within 40 ms, with both half-waves 10–100 ms long and at least 15 µV;
-- is pointed (it falls away within 10 ms on both sides);
+A channel candidate is a peak of either sign that:
+
+- is the largest point within 40 ms, with both half-waves 10–130 ms long and at least 15 µV, and
+  lasts no more than 200 ms (twice its width at half height);
+- is pointed: summed over both sides, it falls by 35 % of its height a quarter of its shorter
+  half-wave away from the apex (10 ms at least), so a sharp wave is judged at its own scale;
 - stands out from the activity around it: its smaller half-wave is at least 1.5 times the
-  peak-to-peak range of the quieter flank (150–500 ms before or after), so rhythms such as alpha and
-  mu (about 1) are not candidates;
+  peak-to-peak range of the quieter flank (150–500 ms before or after);
+- is not one wave of a rhythm: no wave of 60 % of its size one wavelength before or after (a
+  broad after-going slow wave does not count, since it does not fall back within half a
+  wavelength);
 - scores, as smaller half-wave over the channel's background SD (median of 1 s blocks over ±2 s), at
   least the most sensitive threshold.
 
-Candidates within 40 ms in two or more channels make one detection (events closer than 150 ms are
-one). Duration is twice the width at half height (under 70 ms a spike, 70–200 ms a sharp wave);
-amplitude is the larger half-wave in the largest channel. A phase reversal is read from adjacent
-channels of a chain at the moment of the peak (X-Y down and Y-Z up: Y negative). The worker runs it
-once per recording and returns every candidate with its score; the station filters by sensitivity
+Candidates within 40 ms in two or more channels make one detection; so does a single channel when
+a channel one or two further along its chain swings the other way by 70 % as much (a reversal, or
+one across a flat channel when the maximum lies between two electrodes), at 0.85 of its score.
+Events closer than 150 ms are one. Then the normal sharp transients are set aside by their
+morphology, as a reader would:
+
+- **surface-positive** at the electrode where the average-reference deflection is largest:
+  dropped (POSTS, lambda waves, positive rhythm waves, blinks). Epileptiform discharges are
+  surface-negative;
+- **the trough after a positive wave** (a positive peak in the 200 ms before, at least 80 % of the
+  dip's depth): dropped (the after-going dip of a POSTS);
+- **a vertex wave**: largest at Fz, Cz or Pz with F3+C3+P3 and F4+C4+P4 both negative and within a
+  factor of 2.5 of each other: dropped. A midline spike would be too; a reader finds those.
+
+Duration under 70 ms is a spike, 70–200 ms a sharp wave; amplitude is the larger half-wave in the
+largest channel. A phase reversal is read from adjacent channels of a chain at the moment of the
+peak (X-Y down and Y-Z up: Y negative), or across a flat channel ("F7–T7"). The worker runs it once
+per recording and returns every candidate with its score; the station filters by sensitivity
 (`SPIKE_THRESHOLDS`: low 7, medium 5, high 4), so changing it is instant.
 
-Like real detectors it finds sharp normal transients too (vertex waves, POSTS, the start of a
-K-complex), which is the point of reading every detection. On the normal scenarios it gives under one
-detection a minute at medium; a 150 µV surface-negative temporal or frontal spike (50 ms) is found
-and placed at its phase reversal (`tests/unit/spike-detect.test.ts`). In a review EEG the detections
-stay hidden until the report is submitted, like Reveal.
+Measured on `left-temporal-spikes`, seeds 1–5 (110 discharges in 25 minutes): it finds 79 % at
+medium, 80 % at high and 64 % at low, each at F7 / T7, with one false detection every 3–4 minutes
+at medium (7 in 25 minutes; `tests/unit/spike-detect.test.ts` checks seeds 1–3). Elsewhere: no POSTS (over 100 in POSTS-only N2 recordings) and no lambda waves
+are detected; fewer than 15 % of vertex waves are. Across the normal recordings it gives zero to a
+few detections each at medium, mostly vertex waves or K-complex onsets that are not symmetric
+enough, and the odd sharply contoured background wave. In a review EEG the detections stay hidden
+until the report is submitted, like Reveal.
 
 ## Versioning
 

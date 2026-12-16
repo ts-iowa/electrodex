@@ -8,7 +8,8 @@
     "mu-rhythm",
     "visual-scanning",
     "photic-stimulation",
-    "hyperventilation"
+    "hyperventilation",
+    "left-temporal-spikes"
   ],
   "caseScenarios": [
     "case-posterior-dominant-rhythm",
@@ -50,6 +51,7 @@
     "mu-rhythm",
     "lambda-waves",
     "photic-driving",
-    "hyperventilation-response"
+    "hyperventilation-response",
+    "temporal-spikes"
   ]
 }

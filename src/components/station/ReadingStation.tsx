@@ -1575,7 +1575,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
                             r.kind === 'mark'
                               ? 'Go to this mark (its chip on the event strip edits it)'
                               : r.kind === 'spike'
-                                ? 'Spike detector: go there and read it. Detectors also find sharp normal transients.'
+                                ? 'Spike detector: go there and read it. It sets most normal sharp transients aside, not all.'
                                 : "Technologist's note: go there"
                           }
                           onClick={(e) => (e.stopPropagation(), go())}
@@ -1597,7 +1597,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         {markRows.length > 0 && (
           <p class="readout__hint">
             Click a row to go there. To edit, recolour or delete a mark, click its chip on the event strip.
-            {spikes.length > 0 && ' Detections are candidates: read each one; sharp normal transients (vertex waves, POSTS) are found too.'}
+            {spikes.length > 0 && ' Detections are candidates: read each one. The detector sets aside positive transients such as POSTS and most vertex waves, but not every sharp normal wave.'}
           </p>
         )}
       </>

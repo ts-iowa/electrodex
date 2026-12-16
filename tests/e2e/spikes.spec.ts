@@ -14,8 +14,8 @@ test.describe('Spike detector', () => {
   });
 
   test('lists detections, goes to them, and hides them', async ({ page }) => {
-    // The default recording: at high sensitivity its vertex waves and POSTS are found.
-    await open(page, 'station/?scenario=routine-adult&seed=1020');
+    // The abnormal recording: left temporal spikes and sharp waves.
+    await open(page, 'station/?scenario=left-temporal-spikes&seed=1020');
     const panel = page.locator('[data-panel="events"]');
     await panel.getByLabel('Spike detector sensitivity').selectOption('high');
     const rows = page.getByTestId('spike-row');
@@ -25,6 +25,7 @@ test.describe('Spike detector', () => {
     await expect(page.getByTestId('spike-count')).toHaveText(`${n} found`);
     await expect(rows.first()).toContainText(/Sharp wave|Spike/);
     await expect(rows.first()).toContainText(/µV · \d+ ms/);
+    await expect(rows.first()).toContainText(/F7|T7/);
 
     // A row goes to the page holding it.
     await rows.last().click();

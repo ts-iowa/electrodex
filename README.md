@@ -25,13 +25,15 @@ timebase, and page through, as you would at a real EEG reading station.
   (global, or hemispheric left and right), and a measure box (Measure tool or Shift+drag) that reads
   µV peak-to-peak and the dominant frequency per channel. Reveal marks the ground truth, including the
   PDR's frequency and symmetry and the sleep stage. A spike detector marks candidate spikes and sharp
-  waves on the tracing, the jump bar and the Marks panel (sensitivity low, medium or high; one button,
-  or K, hides them). Panels can be moved, closed and reopened by dragging,
+  waves on the tracing, the jump bar and the Marks panel, setting aside POSTS, lambda waves and most
+  vertex waves by their morphology (sensitivity low, medium or high; one button, or K, hides them). Panels can be moved, closed and reopened by dragging,
   title-bar buttons or the View menu, with built-in layouts and a saved "My layout". Pages can be
   shared by URL.
 - **Synthetic signal engine**: seeded and deterministic; normal awake adult background (PDR with
   reactivity, anterior-posterior gradient, beta, 1/f noise) and sleep (vertex waves, spindles,
-  K-complexes, POSTS), with a pattern-generator interface ready for the Phase 1 variants.
+  K-complexes, POSTS), the first abnormal pattern (left or right anterior temporal spikes and sharp
+  waves, in the "Left temporal spikes" recording), and a pattern-generator interface ready for the
+  Phase 1 variants.
   See [docs/engine.md](docs/engine.md).
 - **Design system**: a mid-90s acquisition-workstation look: bevelled windows, menu bars and status
   bars on a dithered desktop, pixel fonts (Departure Mono, Pixelify Sans) and pixel icons. Two chrome
