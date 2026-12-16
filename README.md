@@ -24,7 +24,9 @@ timebase, and page through, as you would at a real EEG reading station.
   cursor, a reveal overlay, the page date and time, an FFT spectrogram of the whole recording
   (global, or hemispheric left and right), and a measure box (Measure tool or Shift+drag) that reads
   µV peak-to-peak and the dominant frequency per channel. Reveal marks the ground truth, including the
-  PDR's frequency and symmetry and the sleep stage. Panels can be moved, closed and reopened by dragging,
+  PDR's frequency and symmetry and the sleep stage. A spike detector marks candidate spikes and sharp
+  waves on the tracing, the jump bar and the Marks panel (sensitivity low, medium or high; one button,
+  or K, hides them). Panels can be moved, closed and reopened by dragging,
   title-bar buttons or the View menu, with built-in layouts and a saved "My layout". Pages can be
   shared by URL.
 - **Synthetic signal engine**: seeded and deterministic; normal awake adult background (PDR with

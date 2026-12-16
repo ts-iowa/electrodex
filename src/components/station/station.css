@@ -1482,6 +1482,26 @@
   pointer-events: none;
 }
 
+/* Spike detections: a small triangle on the bottom edge, under the marks and notes. */
+.jump__spike {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  margin-left: -3px;
+  border-right: 3px solid transparent;
+  border-bottom: 6px solid var(--spike);
+  border-left: 3px solid transparent;
+  pointer-events: none;
+}
+
+.jump__spike.is-hover {
+  margin-left: -4px;
+  border-right-width: 4px;
+  border-bottom-width: 9px;
+  border-left-width: 4px;
+}
+
 /* Technologist's notes: a thin tick, labelled where there is room (the readout names any on hover). */
 .jump__note {
   position: absolute;
@@ -1649,6 +1669,56 @@
   border: 1px solid var(--ink-2);
   color: var(--ink-2);
   font: 700 8px / 1 var(--font-ui);
+}
+
+/* A spike detection: a small down-pointing triangle in the detector's colour. */
+.events__spike-glyph {
+  display: block;
+  width: 0;
+  height: 0;
+  margin: auto;
+  border-top: 8px solid var(--spike);
+  border-right: 5px solid transparent;
+  border-left: 5px solid transparent;
+}
+
+.events__row--spike .events__name button {
+  color: var(--spike);
+}
+
+.events__row--spike.is-here td {
+  background: var(--spike-soft);
+}
+
+/* Spike detector controls: hide or show its findings, and its sensitivity. */
+.events__spikes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+.events__spike-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.events__spike-toggle .events__spike-glyph {
+  margin: 0;
+}
+
+.events__spike-sens {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+}
+
+.events__spike-count {
+  margin-left: auto;
+  color: var(--ink-2);
 }
 
 .events__name button {

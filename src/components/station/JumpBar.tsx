@@ -4,8 +4,9 @@ import { clockAt, fmtClock } from '../../lib/clock';
 
 /**
  * Jump bar: the whole recording as one strip. The current page is the window; the reader's marks
- * are coloured ticks; the technologist's notes are thin ticks, labelled where there is room. Click or drag anywhere to go there (a tick within a few pixels is snapped
- * to). It lines up with the FFT spectrogram's time axis when that sits below it.
+ * are coloured ticks; the technologist's notes are thin ticks, labelled where there is room; the
+ * spike detector's findings are small triangles along the bottom edge. Click or drag anywhere to go
+ * there (a tick within a few pixels is snapped to). It lines up with the FFT spectrogram's time axis when that sits below it.
  */
 
 export interface JumpEvent {
@@ -18,6 +19,13 @@ export interface JumpEvent {
   color?: MarkColor;
 }
 
+export interface JumpSpike {
+  id: string;
+  t: number;
+  label: string;
+  note: string;
+}
+
 interface Props {
   duration: number;
   /** Current page start and length (s). */
@@ -26,6 +34,8 @@ interface Props {
   events: JumpEvent[];
   /** The technologist's notes ("HV start", "Photic 9 Hz"). */
   notes?: Array<{ t: number; text: string }>;
+  /** Spike detections ("Spike", "Sharp wave", with a one-line description). */
+  spikes?: JumpSpike[];
   clockStart: number;
   onSeek: (t: number) => void;
   /** The selected mark, and a click on a mark's tick (which also goes there). */
@@ -39,8 +49,8 @@ const SNAP = 5;
 /** Width of a note label per character (9 px monospace), for fitting labels. */
 const CHAR_PX = 5.6;
 
-export default function JumpBar({ duration, t0, seconds, events, notes = [], clockStart, onSeek, selected, onPick }: Props) {
-  const [hover, setHover] = useState<{ t: number; ev: JumpEvent | null; note?: { t: number; text: string } | null } | null>(null);
+export default function JumpBar({ duration, t0, seconds, events, notes = [], spikes = [], clockStart, onSeek, selected, onPick }: Props) {
+  const [hover, setHover] = useState<{ t: number; ev: JumpEvent | null; note?: { t: number; text: string } | null; spike?: JumpSpike | null } | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const [trackW, setTrackW] = useState(0);
   useEffect(() => {
@@ -76,7 +86,7 @@ export default function JumpBar({ duration, t0, seconds, events, notes = [], clo
       const d = Math.abs((v.t / duration) * r.width - x);
       if (d <= best) (best = d), (ev = v);
     }
-    // Marks win; otherwise snap to a technologist's note.
+    // Marks win; then a technologist's note; then a spike detection.
     let note: { t: number; text: string } | null = null;
     if (!ev) {
       best = SNAP;
@@ -85,7 +95,15 @@ export default function JumpBar({ duration, t0, seconds, events, notes = [], clo
         if (d <= best) (best = d), (note = n);
       }
     }
-    return { t: ev ? ev.t : note ? note.t : t, ev, note };
+    let spike: JumpSpike | null = null;
+    if (!ev && !note) {
+      best = SNAP;
+      for (const k of spikes) {
+        const d = Math.abs((k.t / duration) * r.width - x);
+        if (d <= best) (best = d), (spike = k);
+      }
+    }
+    return { t: ev ? ev.t : note ? note.t : spike ? spike.t : t, ev, note, spike };
   };
 
   const clock = (t: number) => fmtClock(clockAt(clockStart, t));
@@ -107,7 +125,7 @@ export default function JumpBar({ duration, t0, seconds, events, notes = [], clo
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(t0)}
-          aria-valuetext={`${clock(t0)} to ${clock(pageEnd)}${events.length ? `, ${events.length} mark${events.length > 1 ? 's' : ''}` : ''}`}
+          aria-valuetext={`${clock(t0)} to ${clock(pageEnd)}${events.length ? `, ${events.length} mark${events.length > 1 ? 's' : ''}` : ''}${spikes.length ? `, ${spikes.length} spike detection${spikes.length > 1 ? 's' : ''}` : ''}`}
           onPointerDown={(e) => {
             if (e.button !== 0 || !duration) return;
             (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -138,6 +156,9 @@ export default function JumpBar({ duration, t0, seconds, events, notes = [], clo
               {labelled.has(i) && <span class="jump__note-label">{n.text}</span>}
             </span>
           ))}
+          {spikes.map((k) => (
+            <span class={`jump__spike${hover?.spike?.id === k.id ? ' is-hover' : ''}`} style={{ left: pct(k.t) }} aria-hidden="true" data-testid="jump-spike" />
+          ))}
           {events.map((v) => (
             <span class={`jump__event${hover?.ev?.id === v.id ? ' is-hover' : ''}${selected === v.id ? ' is-selected' : ''}`} style={{ left: pct(v.t), ...markColorStyle(v.color) }} aria-hidden="true" data-testid="jump-event" />
           ))}
@@ -149,7 +170,9 @@ export default function JumpBar({ duration, t0, seconds, events, notes = [], clo
             ? `${clock(hover.t)} · ${hover.ev.label}${hover.ev.note ? ` — ${hover.ev.note}` : ''}`
             : hover.note
               ? `${clock(hover.t)} · ${hover.note.text}`
-              : `Go to ${clock(hover.t)}`
+              : hover.spike
+                ? `${clock(hover.t)} · ${hover.spike.label} (detector) — ${hover.spike.note}`
+                : `Go to ${clock(hover.t)}`
           : `Page ${clock(t0)}${events.length ? ` · ${events.length} mark${events.length > 1 ? 's' : ''}` : ''}`}
       </output>
     </div>

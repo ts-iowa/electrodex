@@ -197,6 +197,9 @@
   --tc-green: #137a32;
   --tc-purple: #6a1fb0;
   --tc-orange: #b35400;
+  /* The spike detector's findings. */
+  --spike: #b4009e;
+  --spike-soft: rgba(180, 0, 158, 0.1);
   --tc-grey: #6b7079;
 }
 
@@ -262,5 +265,7 @@
   --tc-green: #6ff29a;
   --tc-purple: #d29bff;
   --tc-orange: #ffb35a;
+  --spike: #ff7ae8;
+  --spike-soft: rgba(255, 122, 232, 0.14);
   --tc-grey: #a9b1bd;
 }

@@ -173,6 +173,33 @@ the power under the pointer).
 Hann-windowed, zero-padded FFT with parabolic interpolation, limited to the display filter band. No
 frequency is given for stretches under 0.25 s.
 
+## Spike detection
+
+`spike-detect.ts` is a half-wave spike detector in the manner of clinical review software (after
+Gotman & Gloor 1976 and Gotman 1982). It reads the longitudinal bipolar montage, filtered 1–70 Hz with
+a 60 Hz notch, whatever the display shows. A channel candidate is a peak of either sign that:
+
+- is the largest point within 40 ms, with both half-waves 10–100 ms long and at least 15 µV;
+- is pointed (it falls away within 10 ms on both sides);
+- stands out from the activity around it: its smaller half-wave is at least 1.5 times the
+  peak-to-peak range of the quieter flank (150–500 ms before or after), so rhythms such as alpha and
+  mu (about 1) are not candidates;
+- scores, as smaller half-wave over the channel's background SD (median of 1 s blocks over ±2 s), at
+  least the most sensitive threshold.
+
+Candidates within 40 ms in two or more channels make one detection (events closer than 150 ms are
+one). Duration is twice the width at half height (under 70 ms a spike, 70–200 ms a sharp wave);
+amplitude is the larger half-wave in the largest channel. A phase reversal is read from adjacent
+channels of a chain at the moment of the peak (X-Y down and Y-Z up: Y negative). The worker runs it
+once per recording and returns every candidate with its score; the station filters by sensitivity
+(`SPIKE_THRESHOLDS`: low 7, medium 5, high 4), so changing it is instant.
+
+Like real detectors it finds sharp normal transients too (vertex waves, POSTS, the start of a
+K-complex), which is the point of reading every detection. On the normal scenarios it gives under one
+detection a minute at medium; a 150 µV surface-negative temporal or frontal spike (50 ms) is found
+and placed at its phase reversal (`tests/unit/spike-detect.test.ts`). In a review EEG the detections
+stay hidden until the report is submitted, like Reveal.
+
 ## Versioning
 
 `ENGINE_VERSION` in `synth.ts` (and `registry.json`) must be bumped whenever a change alters the

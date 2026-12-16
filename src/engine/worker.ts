@@ -7,6 +7,7 @@ import type { FilterSettings } from './filters';
 import type { Montage } from './montage';
 import { derive } from './pipeline';
 import { computeSpectrogram } from './spectrogram';
+import { detectSpikes } from './spike-detect';
 import { synthesize } from './synth';
 import type { Recording } from './types';
 
@@ -23,8 +24,9 @@ self.onmessage = (ev: MessageEvent<Msg>) => {
       current = synthesize(msg.scenario, msg.seed);
       const { data: _data, ...meta } = current;
       const spectrogram = computeSpectrogram(current);
+      const spikes = detectSpikes(current);
       self.postMessage(
-        { type: 'generated', id: msg.id, recording: { ...meta, spectrogram } },
+        { type: 'generated', id: msg.id, recording: { ...meta, spectrogram, spikes } },
         { transfer: [spectrogram.left.buffer, spectrogram.right.buffer, spectrogram.both.buffer] },
       );
     } else if (msg.type === 'derive') {

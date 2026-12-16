@@ -70,6 +70,11 @@ export interface DrawState {
   hoverEvent?: string | null;
   /** The technologist's notes (always shown): a dotted line and a tag in the event strip. */
   notes?: Array<{ t: number; text: string }>;
+  /**
+   * The spike detector's findings: a fine line, a tag in the event strip and a small triangle on
+   * each channel it was found in (channels named as in the longitudinal bipolar montage).
+   */
+  spikes?: Array<{ t: number; label: string; channels: string[] }>;
 }
 
 function setupCanvas(canvas: HTMLCanvasElement, w: number, h: number): CanvasRenderingContext2D {
@@ -183,6 +188,8 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
   if (s.annotations) drawReveal(ctx, L, s, pxPerSec);
   if (s.stages) drawStages(ctx, L, s, pxPerSec);
   drawNotes(ctx, L, s, pxPerSec);
+  const pageSpikes = (s.spikes ?? []).filter((e) => e.t >= s.t0 - 1e-6 && e.t < s.t0 + s.seconds);
+  if (pageSpikes.length) drawSpikeLines(ctx, L, s, pageSpikes, pxPerSec);
   const pageEvents = (s.events ?? []).filter((e) => e.t >= s.t0 - 1e-6 && e.t < s.t0 + s.seconds);
   if (pageEvents.length) drawEventLines(ctx, L, s, pageEvents, pxPerSec);
 
@@ -230,7 +237,74 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
     ctx.stroke();
     ctx.globalAlpha = 1;
   });
+  if (pageSpikes.length) drawSpikeTriangles(ctx, L, s, pageSpikes, pxPerSec);
+}
 
+/** Short names for the event strip, where there is little room. */
+const SPIKE_TAG: Record<string, string> = { Spike: 'Spike', 'Sharp wave': 'Sharp' };
+
+/**
+ * Spike detections, under the traces: a fine solid line in the detector's colour and a tag in the
+ * event strip (kept clear of the mark chips, like the technologist's notes).
+ */
+function drawSpikeLines(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, page: NonNullable<DrawState['spikes']>, pxPerSec: number) {
+  const y0 = L.height - EVENTS_H;
+  const color = cssVar('--spike');
+  ctx.save();
+  ctx.font = `700 10px ${cssVar('--font-mono') || 'monospace'}`;
+  ctx.textBaseline = 'middle';
+  const chips = chipSpans(ctx, L, s, pxPerSec);
+  let lastRight = -Infinity;
+  for (const d of page) {
+    const x = Math.round((d.t - s.t0) * pxPerSec) + 0.5;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, RULER_H);
+    ctx.lineTo(x, y0);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Tag: a small triangle and the kind, centred on the line where there is room.
+    const text = SPIKE_TAG[d.label] ?? d.label;
+    const tw = ctx.measureText(text).width + 9;
+    let tx = Math.max(x - tw / 2, lastRight + 3);
+    for (const [a, b] of chips) if (tx < b + 2 && tx + tw > a - 2) tx = b + 3;
+    if (tx + tw > L.width - 2 || tx - x > 40) continue;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(tx, y0 + 5);
+    ctx.lineTo(tx + 7, y0 + 5);
+    ctx.lineTo(tx + 3.5, y0 + 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillText(text, tx + 9, y0 + EVENTS_H / 2 + 1);
+    lastRight = tx + tw;
+  }
+  ctx.restore();
+}
+
+/** Over the traces: a small downward triangle above the deflection on each channel it was found in. */
+function drawSpikeTriangles(ctx: CanvasRenderingContext2D, L: Layout, s: DrawState, page: NonNullable<DrawState['spikes']>, pxPerSec: number) {
+  const rowOf = new Map(s.channels.map((c, i) => [c.label, i]));
+  ctx.save();
+  ctx.fillStyle = cssVar('--spike');
+  const size = Math.max(4, Math.min(6, L.rowH * 0.18));
+  for (const d of page) {
+    const x = (d.t - s.t0) * pxPerSec;
+    for (const name of d.channels) {
+      const ci = rowOf.get(name);
+      if (ci === undefined) continue;
+      const y = L.rows[ci] - L.rowH * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(x - size, y - size);
+      ctx.lineTo(x + size, y - size);
+      ctx.lineTo(x, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 /** Where the mark chips sit in the event strip (CSS px), as EventBar.tsx lays them out. */

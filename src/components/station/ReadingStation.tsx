@@ -48,11 +48,12 @@ import {
 import { AUX_GAIN, EVENTS_H, PX_PER_MM, RULER_H, STAMP_H, drawCursor, drawTraces, layoutRows, type Layout } from './render';
 import { clockAt, fmtClock, fmtDate, isoLocal, recordingStart } from '../../lib/clock';
 import { MARK_COLORS, isMarkColor, markColorName, markColorStyle, type MarkColor } from './markColors';
+import { SPIKE_THRESHOLDS, describeDetection, type SpikeSensitivity } from '../../engine/spike-detect';
 
 type MarkSortKey = 'color' | 'name' | 'comment' | 'time';
 const MARK_COLUMNS: Array<[MarkSortKey, string]> = [['color', 'Colour'], ['name', 'Name'], ['comment', 'Comment'], ['time', 'Time']];
 interface MarkRow {
-  kind: 'mark' | 'note';
+  kind: 'mark' | 'note' | 'spike';
   id: string;
   t: number;
   name: string;
@@ -85,7 +86,17 @@ interface Settings {
   ampGrid: boolean;
   /** Draw the montage's derivations and references on the head map. */
   mapMontage: boolean;
+  /** Show the spike detector's findings (tracing, event strip, jump bar and marks list). */
+  spikes: boolean;
+  spikeSensitivity: SpikeSensitivity;
 }
+
+const SPIKE_SENSITIVITIES: Array<{ id: SpikeSensitivity; label: string }> = [
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+];
+const isSpikeSensitivity = (v: unknown): v is SpikeSensitivity => SPIKE_SENSITIVITIES.some((x) => x.id === v);
 
 const DEFAULTS: Settings = {
   scenario: 'routine-adult',
@@ -102,6 +113,8 @@ const DEFAULTS: Settings = {
   fineGrid: false,
   ampGrid: false,
   mapMontage: true,
+  spikes: true,
+  spikeSensitivity: 'medium',
 };
 
 const STORE = 'electrodex:station';
@@ -114,7 +127,7 @@ function loadSettings(customs: CustomMontage[]): { s: Settings; t: number } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
     // Version 1 saved the old 10 s timebase default; keep the rest of those preferences.
-    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid', 'paperMode', 'speed', 'mapMontage'];
+    const keys: (keyof Settings)[] = ['montage', 'sensitivity', 'labels', 'reveal', 'field', 'fineGrid', 'ampGrid', 'paperMode', 'speed', 'mapMontage', 'spikes', 'spikeSensitivity'];
     if (saved.v === STORE_VERSION) keys.push('timebase');
     s = { ...s, ...pick(saved, keys) };
     if (saved.filters) s.filters = { ...s.filters, ...saved.filters };
@@ -123,6 +136,8 @@ function loadSettings(customs: CustomMontage[]): { s: Settings; t: number } {
   if (!SENSITIVITIES.includes(s.sensitivity)) s.sensitivity = DEFAULTS.sensitivity;
   if (!TIMEBASES.includes(s.timebase)) s.timebase = DEFAULTS.timebase;
   if (!SPEEDS.includes(s.speed)) s.speed = DEFAULTS.speed;
+  if (!isSpikeSensitivity(s.spikeSensitivity)) s.spikeSensitivity = DEFAULTS.spikeSensitivity;
+  if (typeof s.spikes !== 'boolean') s.spikes = DEFAULTS.spikes;
   // A custom montage deleted (or made in another browser) falls back to the default.
   if (!known(s.montage)) s.montage = DEFAULTS.montage;
   // Deep links (for teaching conferences) override saved preferences.
@@ -271,6 +286,29 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     if (!revealAllowed) return setAnnounce('Reveal opens once you have submitted your report');
     update({ reveal: !revealOn }, revealOn ? 'Reveal off' : 'Reveal on');
   };
+  // Spike detections: in a review case they would point at the transients to be found, so they
+  // too wait for the report.
+  const spikesAllowed = revealAllowed;
+  const spikesOn = s.spikes && spikesAllowed;
+  const toggleSpikes = () => {
+    if (!spikesAllowed) return setAnnounce('Spike detections show once you have submitted your report');
+    update({ spikes: !spikesOn }, spikesOn ? 'Spike detections hidden' : 'Spike detections shown');
+  };
+  const allSpikes = useMemo(
+    () =>
+      (info?.spikes ?? []).map((d, i) => ({
+        ...d,
+        id: `spike-${i}`,
+        label: d.kind === 'spike' ? 'Spike' : 'Sharp wave',
+        note: describeDetection(d),
+      })),
+    [info],
+  );
+  const spikes = useMemo(
+    () => (spikesOn ? allSpikes.filter((d) => d.score >= SPIKE_THRESHOLDS[s.spikeSensitivity]) : []),
+    [allSpikes, spikesOn, s.spikeSensitivity],
+  );
+  const spikeCount = useMemo(() => allSpikes.filter((d) => d.score >= SPIKE_THRESHOLDS[s.spikeSensitivity]).length, [allSpikes, s.spikeSensitivity]);
 
   /* ---------- lifecycle ---------- */
   useEffect(() => {
@@ -555,10 +593,11 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         events,
         hoverEvent: markHit?.id ?? selMark,
         notes: info.notes,
+        spikes,
       }),
     );
     return () => cancelAnimationFrame(id);
-  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, revealOn, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, selMark, themeTick]);
+  }, [derived, info, layout, t0, secs, s.sensitivity, highlightRows, revealOn, revealAnnotations, annotationRows, pageStages, s.fineGrid, s.ampGrid, clockStart, events, markHit?.id, selMark, themeTick, spikes]);
 
   useEffect(() => {
     const cv = overlayCanvas.current;
@@ -867,6 +906,10 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         case 'r':
         case 'R':
           toggleReveal();
+          break;
+        case 'k':
+        case 'K':
+          toggleSpikes();
           break;
         case 'f':
         case 'F':
@@ -1190,6 +1233,13 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         {
           items: [
             { kind: 'check', label: revealAllowed ? 'Reveal ground truth' : 'Reveal ground truth (after you submit the report)', shortcut: 'R', checked: revealOn, onSelect: toggleReveal },
+            {
+              kind: 'check',
+              label: spikesAllowed ? 'Spike detections' : 'Spike detections (after you submit the report)',
+              shortcut: 'K',
+              checked: spikesOn,
+              onSelect: toggleSpikes,
+            },
             { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
             { kind: 'check', label: 'Montage on head map', checked: s.mapMontage, onSelect: () => update({ mapMontage: !s.mapMontage }) },
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
@@ -1318,8 +1368,9 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     const rows: MarkRow[] = [
       ...events.map((x) => ({ kind: 'mark' as const, id: x.id, t: x.t, name: x.label || 'Mark', comment: x.note ?? '', color: x.color })),
       ...notes.map((n, i) => ({ kind: 'note' as const, id: `note-${i}`, t: n.t, name: n.text, comment: '', color: undefined })),
+      ...spikes.map((d) => ({ kind: 'spike' as const, id: d.id, t: d.t, name: d.label, comment: d.note, color: undefined })),
     ];
-    const colorRank = (r: MarkRow) => (r.kind === 'note' ? MARK_COLORS.length : MARK_COLORS.findIndex((c) => c.id === (r.color ?? 'violet')));
+    const colorRank = (r: MarkRow) => (r.kind === 'note' ? MARK_COLORS.length : r.kind === 'spike' ? MARK_COLORS.length + 1 : MARK_COLORS.findIndex((c) => c.id === (r.color ?? 'violet')));
     const text = (a: string, b: string) => (a && !b ? -1 : b && !a ? 1 : a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
     const cmp: Record<MarkSortKey, (a: MarkRow, b: MarkRow) => number> = {
       time: (a, b) => a.t - b.t,
@@ -1332,7 +1383,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
       if (markSort.key === 'comment' && !a.comment !== !b.comment) return a.comment ? -1 : 1;
       return markSort.dir * cmp[markSort.key](a, b) || a.t - b.t;
     });
-  }, [events, notes, markSort]);
+  }, [events, notes, spikes, markSort]);
 
   const panelBody = (id: PanelId) =>
     id === 'headmap' ? (
@@ -1408,7 +1459,13 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
             + Add mark
           </button>
           <span class="events__count mono">
-            {[events.length && `${events.length} mark${events.length > 1 ? 's' : ''}`, notes.length && `${notes.length} note${notes.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}
+            {[
+              events.length && `${events.length} mark${events.length > 1 ? 's' : ''}`,
+              notes.length && `${notes.length} note${notes.length > 1 ? 's' : ''}`,
+              spikes.length && `${spikes.length} detection${spikes.length > 1 ? 's' : ''}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           <span class="events__nav">
             <button type="button" class="btn tb" onClick={() => stepEvent(-1)} disabled={!events.some((x) => x.t < t0 - 1e-6)} aria-label="Previous mark" title="Previous mark ([)">
@@ -1417,6 +1474,41 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
             <button type="button" class="btn tb" onClick={() => stepEvent(1)} disabled={!events.some((x) => x.t >= t0 + secs - 1e-6)} aria-label="Next mark" title="Next mark (])">
               ▶
             </button>
+          </span>
+        </div>
+        <div class="events__spikes" data-testid="spike-controls">
+          <button
+            type="button"
+            class="btn tb events__spike-toggle"
+            aria-pressed={spikesAllowed && !s.spikes}
+            disabled={!spikesAllowed}
+            onClick={toggleSpikes}
+            data-testid="hide-spikes"
+            title={
+              spikesAllowed
+                ? `${spikesOn ? 'Hide' : 'Show'} the spike detector's findings on the tracing, the jump bar and this list (K)`
+                : 'Spike detections show once you have submitted your report'
+            }
+          >
+            <span class="events__spike-glyph" aria-hidden="true" />
+            Hide spikes
+          </button>
+          <label class="events__spike-sens">
+            <span>Detector</span>
+            <select
+              value={s.spikeSensitivity}
+              disabled={!spikesOn}
+              onChange={(e) => update({ spikeSensitivity: (e.currentTarget as HTMLSelectElement).value as SpikeSensitivity })}
+              aria-label="Spike detector sensitivity"
+              title="Higher sensitivity finds smaller sharp waves, and more that are not epileptiform"
+            >
+              {SPIKE_SENSITIVITIES.map((x) => (
+                <option value={x.id}>{x.label}</option>
+              ))}
+            </select>
+          </label>
+          <span class="events__spike-count mono" data-testid="spike-count">
+            {spikesAllowed ? `${spikeCount} found${spikesOn ? '' : ', hidden'}` : 'after the report'}
           </span>
         </div>
         {markRows.length === 0 ? (
@@ -1461,12 +1553,14 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
                       key={r.id}
                       class={`events__row events__row--${r.kind}${here ? ' is-here' : ''}${sel ? ' is-selected' : ''}`}
                       style={r.kind === 'mark' ? markColorStyle(r.color) : undefined}
-                      data-testid={r.kind === 'mark' ? 'mark-row' : 'note-row'}
+                      data-testid={`${r.kind === 'spike' ? 'spike' : r.kind === 'mark' ? 'mark' : 'note'}-row`}
                       onClick={go}
                     >
                       <td class="events__swatch-cell">
                         {r.kind === 'mark' ? (
                           <span class="events__swatch" title={markColorName(r.color)} />
+                        ) : r.kind === 'spike' ? (
+                          <span class="events__spike-glyph" title="Found by the spike detector" />
                         ) : (
                           <span class="events__tech" title="Technologist's note">
                             T
@@ -1476,8 +1570,14 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
                       <td class="events__name">
                         <button
                           type="button"
-                          aria-label={`Go to ${r.name}, ${clockOf(r.t)}${r.kind === 'note' ? " (technologist's note)" : `, ${markColorName(r.color).toLowerCase()}`}${r.comment ? `: ${r.comment}` : ''}`}
-                          title={r.kind === 'mark' ? 'Go to this mark (its chip on the event strip edits it)' : "Technologist's note: go there"}
+                          aria-label={`Go to ${r.name}, ${clockOf(r.t)}${r.kind === 'note' ? " (technologist's note)" : r.kind === 'spike' ? ' (spike detector)' : `, ${markColorName(r.color).toLowerCase()}`}${r.comment ? `: ${r.comment}` : ''}`}
+                          title={
+                            r.kind === 'mark'
+                              ? 'Go to this mark (its chip on the event strip edits it)'
+                              : r.kind === 'spike'
+                                ? 'Spike detector: go there and read it. Detectors also find sharp normal transients.'
+                                : "Technologist's note: go there"
+                          }
                           onClick={(e) => (e.stopPropagation(), go())}
                         >
                           {r.name}
@@ -1495,7 +1595,10 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
           </div>
         )}
         {markRows.length > 0 && (
-          <p class="readout__hint">Click a row to go there. To edit, recolour or delete a mark, click its chip on the event strip.</p>
+          <p class="readout__hint">
+            Click a row to go there. To edit, recolour or delete a mark, click its chip on the event strip.
+            {spikes.length > 0 && ' Detections are candidates: read each one; sharp normal transients (vertex waves, POSTS) are found too.'}
+          </p>
         )}
       </>
     ) : (
@@ -1953,7 +2056,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
       </div>
 
       {info && (
-        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} notes={info.notes} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
+        <JumpBar duration={duration} t0={t0} seconds={secs} events={events} notes={info.notes} spikes={spikes} clockStart={clockStart} onSeek={(t) => goTime(t)} selected={selMark} onPick={(id) => selectEvent(id)} />
       )}
 
       {renderDock('bottom')}
@@ -2049,6 +2152,7 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo a change to the marks'],
     ['[ / ]', 'Previous / next mark'],
     ['R', 'Reveal: mark the ground truth and the stage'],
+    ['K', 'Spike detections: show or hide them'],
     ['F', 'Field map at the cursor'],
     ['L', 'ACNS (T7/P7) or classic (T3/T5) names'],
     ['Esc', 'Close / clear pinned channel'],

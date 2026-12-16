@@ -15,7 +15,6 @@ import {
   unlockersOf,
   visibleOptions,
   writeReport,
-  type Answers,
   type Mark,
   type ReportQuestion,
   type ReportTemplate,

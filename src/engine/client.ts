@@ -2,10 +2,14 @@ import type { FilterSettings } from './filters';
 import type { Montage } from './montage';
 import type { Derived } from './pipeline';
 import type { Spectrogram } from './spectrogram';
+import type { SpikeDetection } from './spike-detect';
 import type { Recording } from './types';
 
-/** Recording without its sample arrays (those stay in the worker), plus its spectrogram. */
-export type RecordingInfo = Omit<Recording, 'data'> & { spectrogram: Spectrogram };
+/**
+ * Recording without its sample arrays (those stay in the worker), plus its spectrogram and the
+ * spike detector's findings (every candidate down to the most sensitive setting).
+ */
+export type RecordingInfo = Omit<Recording, 'data'> & { spectrogram: Spectrogram; spikes: SpikeDetection[] };
 
 /**
  * Main-thread handle on the signal worker. Falls back to running the engine on the main
@@ -49,9 +53,10 @@ export class SignalClient {
     if (this.worker) return this.call<RecordingInfo>({ type: 'generate', scenario, seed });
     const { synthesize } = await import('./synth');
     const { computeSpectrogram } = await import('./spectrogram');
+    const { detectSpikes } = await import('./spike-detect');
     this.local = synthesize(scenario, seed);
     const { data: _d, ...info } = this.local;
-    return { ...info, spectrogram: computeSpectrogram(this.local) };
+    return { ...info, spectrogram: computeSpectrogram(this.local), spikes: detectSpikes(this.local) };
   }
 
   async derive(montage: string | Montage, filters: FilterSettings): Promise<Derived> {
