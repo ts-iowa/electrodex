@@ -199,6 +199,10 @@
   height: 22px;
 }
 
+.tb-montage select {
+  max-width: 300px;
+}
+
 .tb-help {
   margin-left: auto;
 }

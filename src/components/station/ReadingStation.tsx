@@ -121,6 +121,9 @@ const STORE = 'electrodex:station';
 /** Bump when a default changes, so saved copies of the old default are not kept. */
 const STORE_VERSION = 2;
 
+/** A montage's name for the toolbar picker: without a trailing note such as the line colours. */
+const pickerName = (label: string) => (/double banana/.test(label) ? label : label.replace(/ \([^)]*\)$/, ''));
+
 function loadSettings(customs: CustomMontage[]): { s: Settings; t: number } {
   const known = (id: string | null) => !!id && (MONTAGES.some((m) => m.id === id) || customs.some((m) => m.id === id));
   let s = { ...DEFAULTS, filters: { ...DEFAULTS.filters } };
@@ -1731,21 +1734,34 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
 
       {L.toolbar && (
       <div class="station__toolbar" role="toolbar" aria-label="Display settings">
-        <div class="tb-group" role="radiogroup" aria-label="Montage">
-          {allMontages.map((m) => (
-            <button
-              type="button"
-              class="btn tb"
-              role="radio"
-              aria-checked={m.id === s.montage}
-              title={m.label}
-              onClick={() => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`))}
-            >
-              {m.short}
-              <span class="visually-hidden"> {m.label}</span>
-            </button>
-          ))}
-        </div>
+        <label class="tb-select tb-montage" title="Montage (M / Shift+M steps through them)">
+          <span>Montage</span>
+          <select
+            data-testid="montage"
+            aria-label="Montage"
+            title={montage.label}
+            value={montage.id}
+            onChange={(e) => {
+              const m = allMontages.find((x) => x.id === chose(e));
+              if (m) (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`));
+            }}
+          >
+            <optgroup label="Standard">
+              {MONTAGES.map((m) => (
+                <option value={m.id} title={m.label}>{pickerName(m.label)}</option>
+              ))}
+            </optgroup>
+            {customs.length > 0 && (
+              <optgroup label="Your montages">
+                {allMontages
+                  .filter((m) => m.custom)
+                  .map((m) => (
+                    <option value={m.id} title={m.label}>{pickerName(m.label)}</option>
+                  ))}
+              </optgroup>
+            )}
+          </select>
+        </label>
         <button
           type="button"
           class="btn tb"

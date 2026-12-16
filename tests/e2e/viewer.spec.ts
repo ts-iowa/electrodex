@@ -27,10 +27,10 @@ test.describe('Reading Station smoke test', () => {
     await expect(page.getByRole('button', { name: /^Cz-Pz/ })).toBeVisible();
 
     // Montage via the console, then via the M shortcut.
-    await page.getByRole('radio', { name: /Transverse bipolar/ }).click();
+    await page.getByTestId('montage').selectOption('transverse-bipolar');
     await expect(page.getByRole('button', { name: /^Fp1-Fp2/ })).toBeVisible();
     await page.locator('body').press('m');
-    await expect(page.getByRole('radio', { name: /ipsilateral ear/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('montage')).toHaveValue('referential-ear');
     await expect(page.getByRole('button', { name: /^O1-A1/ })).toBeVisible();
 
     // Sensitivity and paging shortcuts.
@@ -77,7 +77,7 @@ test.describe('Reading Station smoke test', () => {
     await expect(montageMenu.getByRole('menuitemradio').nth(1)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(page.getByRole('radio', { name: /by side/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('montage')).toHaveValue('longitudinal-paired');
 
     // Arrow keys inside an open menu move between menus, not between pages.
     await page.getByRole('menuitem', { name: 'View' }).click();

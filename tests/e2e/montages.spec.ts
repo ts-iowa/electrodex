@@ -11,7 +11,7 @@ const labelColor = (page: Page, label: string) =>
 test.describe('Montages', () => {
   test('the by-side montage runs whole chains and colours them by side', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
-    await page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /by side/ }).click();
+    await page.getByTestId('montage').selectOption('longitudinal-paired');
     // The double banana also starts with Fp1-F7, so wait for the whole order.
     await expect.poll(async () => (await labels(page)).slice(0, 12)).toEqual(['Fp1-F7', 'F7-T7', 'T7-P7', 'P7-O1', 'Fp2-F8', 'F8-T8', 'T8-P8', 'P8-O2', 'Fz-Cz', 'Cz-Pz', 'Fp1-F3', 'F3-C3']);
     expect(await labelColor(page, 'Fp1-F3')).toBe('rgb(21, 70, 200)');
@@ -57,9 +57,9 @@ test.describe('Montages', () => {
     await expect(page.locator('.chlabel').first()).toHaveText('F7-T7');
     expect(await labels(page)).toEqual(['F7-T7', 'F8-Avg', 'EKG']);
     expect(await labelColor(page, 'F8-Avg')).toBe('rgb(19, 122, 50)');
-    const btn = page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /Temporal pairs/ });
-    await expect(btn).toHaveAttribute('aria-checked', 'true');
-    await expect(btn).toContainText('TP');
+    const picker = page.getByTestId('montage');
+    await expect(picker.locator('option:checked')).toHaveText('Temporal pairs');
+    await expect(picker.locator('optgroup[label="Your montages"] option')).toHaveText(['Temporal pairs']);
 
     // It survives a reload, and M cycles through it.
     await page.reload();
@@ -78,7 +78,7 @@ test.describe('Montages', () => {
     await dlg.getByRole('button', { name: 'Delete' }).click();
     await dlg.getByRole('button', { name: 'Close' }).click();
     await expect(page.locator('.chlabel').first()).toHaveText('Fp1-F7');
-    await expect(page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /Temporal pairs/ })).toHaveCount(0);
+    await expect(page.getByTestId('montage').locator('option', { hasText: 'Temporal pairs' })).toHaveCount(0);
 
     // Import it back.
     await page.getByRole('button', { name: 'New custom montage' }).click();
@@ -86,7 +86,7 @@ test.describe('Montages', () => {
     await expect(dlg.getByText('Imported 1 montage.')).toBeVisible();
     await expect(dlg.locator('.mx__item', { hasText: 'Temporal pairs' })).toBeVisible();
     await dlg.getByRole('button', { name: 'Close' }).click();
-    await expect(page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /Temporal pairs/ })).toHaveCount(1);
+    await expect(page.getByTestId('montage').locator('option', { hasText: 'Temporal pairs' })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 
