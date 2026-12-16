@@ -154,7 +154,11 @@ Reveal shows these labels; it also shows the stage of sleep or wakefulness on th
 montage, which the main thread builds from the user's stored `CustomMontage` with `buildMontage`)
 and display filters (`filters.ts`: RBJ biquads, applied
 causally like clinical review software) to a recording. A montage channel may carry a line colour
-(`TRACE_COLORS`; tokens `--tc-*` in `tokens.css`, one set per tracing display). The worker (`worker.ts`) keeps the recording
+(`TRACE_COLORS`; tokens `--tc-*` in `tokens.css`, one set per tracing display). A custom channel's
+input 2 is an electrode or a computed reference (`REFERENCES`): `ipsi` and `contra` resolve to A1
+or A2 by the side of input 1 (linked ears for a midline electrode), `ears` is (A1 + A2) / 2, `avg`
+the 19-electrode average and `lap` the nearest-neighbour Laplacian. `buildReferential` makes the
+channels of a referential montage from a set of electrodes, a reference and an order. The worker (`worker.ts`) keeps the recording
 and returns filtered channel data as transferable arrays (`client.ts` is the main-thread wrapper).
 
 `spectrogram.ts` computes the review spectrogram (compressed spectral array) shown under the tracing:

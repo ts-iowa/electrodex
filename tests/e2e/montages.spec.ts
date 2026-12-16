@@ -89,4 +89,44 @@ test.describe('Montages', () => {
     await expect(page.locator('.tb-group[aria-label="Montage"]').getByRole('radio', { name: /Temporal pairs/ })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
+
+  test('build a referential montage, re-refer it and show it', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
+    await page.evaluate(() => localStorage.removeItem('electrodex:montages'));
+    await page.getByRole('button', { name: 'New custom montage' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Custom montages' });
+    await dlg.getByRole('button', { name: 'New referential montage' }).click();
+    await expect(dlg.getByTestId('mx-kind')).toHaveText('Referential to ipsilateral ear');
+
+    // Refer it to Cz instead: Cz itself is left out.
+    await dlg.getByLabel('Builder reference').selectOption('Cz');
+    await dlg.getByRole('button', { name: /^Rebuild/ }).click();
+    await expect(dlg.getByRole('status')).toContainText('Cz left out');
+    await expect(dlg.getByLabel('Name', { exact: true })).toHaveValue('Referential: Cz');
+    await expect(dlg.locator('.mx__shows').first()).toHaveText('Fp1-Cz');
+
+    // Only the temporal electrodes, in left/right pairs.
+    await dlg.getByRole('button', { name: 'None', exact: true }).click();
+    for (const e of ['F7', 'F8', 'T7', 'T8']) await dlg.getByRole('button', { name: e, exact: true }).click();
+    await dlg.getByLabel('Builder order').selectOption('pairs');
+    await dlg.getByRole('button', { name: /^Rebuild/ }).click();
+    await expect(dlg.locator('.mx__shows')).toHaveText(['F7-Cz', 'F8-Cz', 'T7-Cz', 'T8-Cz']);
+
+    // Re-refer the whole montage to the contralateral ear, then undo and use the average.
+    await dlg.getByLabel('Reference of every channel', { exact: true }).selectOption('contra');
+    await expect(dlg.locator('.mx__shows')).toHaveText(['F7-A2', 'F8-A1', 'T7-A2', 'T8-A1']);
+    await expect(dlg.getByLabel('Name', { exact: true })).toHaveValue('Referential: contralateral ear');
+    await dlg.getByRole('button', { name: 'Undo' }).click();
+    await expect(dlg.locator('.mx__shows').first()).toHaveText('F7-Cz');
+    await dlg.getByLabel('Reference of every channel in chain 1').selectOption('avg');
+    await expect(dlg.getByTestId('mx-kind')).toHaveText('Referential to average');
+
+    await dlg.getByRole('button', { name: 'Save and show' }).click();
+    await expect(dlg).toBeHidden();
+    await expect.poll(() => labels(page)).toEqual(['F7-Avg', 'F8-Avg', 'T7-Avg', 'T8-Avg', 'EKG']);
+    expect(await labelColor(page, 'F7-Avg')).toBe('rgb(21, 70, 200)');
+    expect(errors).toEqual([]);
+  });
 });

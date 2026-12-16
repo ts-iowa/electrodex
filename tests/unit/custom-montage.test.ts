@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMontage,
+  buildReferential,
   colourBySide,
+  customChannel,
+  describeCustom,
+  mirrorChain,
   getMontage,
   montageChannels,
   sanitizeCustom,
@@ -9,6 +13,7 @@ import {
   validChannel,
   type CustomMontage,
 } from '../../src/engine/montage';
+import { SCALP } from '../../src/engine/electrodes';
 import { derive } from '../../src/engine/pipeline';
 import { synthesize } from '../../src/engine/synth';
 import { exportText, mergeMontages, parseMontageFile, readCustomMontages } from '../../src/components/station/custom-montages';
@@ -132,5 +137,61 @@ describe('custom montages', () => {
     expect(mergeMontages([spec], [renamed])).toEqual([renamed]);
     expect(readCustomMontages(JSON.stringify({ v: 1, montages: [spec, spec] }))).toEqual([spec]);
     expect(readCustomMontages('garbage')).toEqual([]);
+  });
+});
+
+describe('custom referential montages', () => {
+  const sig = (m: ReturnType<typeof buildMontage>, label: string) => {
+    const d = derive(rec, m, FILTERS, false);
+    return Array.from(d.data[d.channels.findIndex((c) => c.label === label)]!);
+  };
+
+  it('the ipsilateral ear reference matches the built-in ear montage, channel for channel', () => {
+    const { groups } = buildReferential(SCALP, 'ipsi', 'left-right-mid', 'none');
+    const mine = buildMontage({ id: 'custom-ipsi', label: 'Ipsi', short: 'I', aux: false, groups });
+    const builtIn = derive(rec, 'referential-ear', FILTERS, false);
+    expect(montageChannels(mine).map((c) => c.label)).toEqual(builtIn.channels.filter((c) => !c.aux).map((c) => c.label));
+    for (const label of ['Fp1-A1', 'O2-A2', 'Cz-A1A2']) {
+      expect(sig(mine, label)).toEqual(Array.from(builtIn.data[builtIn.channels.findIndex((c) => c.label === label)]!));
+    }
+  });
+
+  it('the contralateral ear goes across the head, and the midline to linked ears', () => {
+    const chs = [{ a: 'F3', b: 'contra' }, { a: 'T8', b: 'contra' }, { a: 'Pz', b: 'contra' }].map(customChannel);
+    expect(chs.map((c) => c.label)).toEqual(['F3-A2', 'T8-A1', 'Pz-A1A2']);
+    expect(validChannel('A1', 'ipsi')).toBe(false);
+    expect(validChannel('A1', 'A2')).toBe(true);
+  });
+
+  it('a copy of the ear montage reads back as the ipsilateral ear', () => {
+    const c = toCustom(getMontage('referential-ear'), 'custom-e', 'E');
+    expect(new Set(c.groups.flat().map((x) => x.b))).toEqual(new Set(['ipsi']));
+    expect(describeCustom(c)).toBe('Referential to ipsilateral ear');
+  });
+
+  it('builds a referential montage to any electrode, leaving out the reference itself', () => {
+    const { groups, skipped } = buildReferential(SCALP, 'Cz', 'left-right-mid', 'side');
+    expect(skipped).toEqual(['Cz']);
+    expect(groups.map((g) => g.length)).toEqual([8, 8, 2]);
+    expect(groups[2].map((c) => c.a)).toEqual(['Fz', 'Pz']);
+    expect(groups[0][0]).toEqual({ a: 'Fp1', b: 'Cz', color: 'blue' });
+    expect(describeCustom({ id: 'custom-c', label: 'C', short: 'C', aux: true, groups })).toBe('Referential to Cz');
+  });
+
+  it('arranges the chosen electrodes in pairs, front to back, or by side', () => {
+    const pick = ['Fp1', 'Fp2', 'T7', 'T8', 'O1', 'Cz', 'A1'];
+    const labels = (a: Parameters<typeof buildReferential>[2]) => buildReferential(pick, 'avg', a, 'none').groups.map((g) => g.map((c) => c.a));
+    expect(labels('pairs')).toEqual([['Fp1', 'Fp2', 'T7', 'T8', 'O1', 'A1'], ['Cz']]);
+    expect(labels('left-mid-right')).toEqual([['Fp1', 'T7', 'O1', 'A1'], ['Cz'], ['Fp2', 'T8']]);
+    expect(labels('front-back')[0].slice(0, 2)).toEqual(['Fp1', 'Fp2']);
+    expect(labels('front-back')[0].at(-1)).toBe('O1');
+  });
+
+  it('mirrors a chain onto the other side', () => {
+    expect(mirrorChain([{ a: 'Fp1', b: 'F7', color: 'blue' }, { a: 'T7', b: 'ipsi' }, { a: 'Cz', b: 'A1', color: 'black' }])).toEqual([
+      { a: 'Fp2', b: 'F8', color: 'red' },
+      { a: 'T8', b: 'ipsi' },
+      { a: 'Cz', b: 'A2', color: 'black' },
+    ]);
   });
 });

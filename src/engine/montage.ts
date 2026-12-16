@@ -187,11 +187,16 @@ export const MONTAGES: Montage[] = [
 
 /* ------------------------------------------------------------------ custom montages */
 
-/** Computed references a custom channel's input 2 can be, besides a single electrode. */
+/**
+ * Computed references a custom channel's input 2 can be, besides a single electrode (A1, A2, Cz,
+ * any other). The ear references follow the side of input 1; a midline electrode goes to linked ears.
+ */
 export const REFERENCES = [
-  { id: 'avg', name: 'Average (Avg)', short: 'Avg' },
-  { id: 'ears', name: 'Linked ears (A1A2)', short: 'A1A2' },
-  { id: 'lap', name: 'Laplacian (Lap)', short: 'Lap' },
+  { id: 'ipsi', name: 'Ipsilateral ear (A1 left, A2 right)', menu: 'Ipsilateral ear', short: 'Ear' },
+  { id: 'contra', name: 'Contralateral ear (A2 left, A1 right)', menu: 'Contralateral ear', short: 'cEar' },
+  { id: 'ears', name: 'Linked ears (A1A2)', menu: 'Linked ears', short: 'A1A2' },
+  { id: 'avg', name: 'Average (Avg)', menu: 'Average', short: 'Avg' },
+  { id: 'lap', name: 'Laplacian (Lap)', menu: 'Laplacian', short: 'Lap' },
 ] as const;
 
 export type ReferenceId = (typeof REFERENCES)[number]['id'];
@@ -216,22 +221,38 @@ export interface CustomMontage {
 /** The electrodes a channel can use: the 19 scalp electrodes and the ears. */
 export const INPUTS = RECORDED;
 
-const isRef = (b: string): b is ReferenceId => REFERENCES.some((r) => r.id === b);
+export const isRef = (b: string): b is ReferenceId => REFERENCES.some((r) => r.id === b);
 
-/** Can this pair be derived? (Input 1 must differ from input 2, and the Laplacian needs a scalp electrode.) */
+/** What a reference is called in a menu: a computed reference's name, or the electrode itself. */
+export const referenceName = (b: string): string => REFERENCES.find((r) => r.id === b)?.name ?? b;
+
+/** Can this pair be derived? (Input 1 must differ from input 2; the Laplacian and the side-following ear references need a scalp electrode.) */
 export function validChannel(a: string, b: string): boolean {
   if (!INPUTS.includes(a)) return false;
-  if (b === 'lap') return SCALP.includes(a);
+  if (b === 'lap' || b === 'ipsi' || b === 'contra') return SCALP.includes(a);
   return isRef(b) || (INPUTS.includes(b) && b !== a);
 }
+
+/** The ear an ear reference resolves to for input 1, or null for linked ears (a midline electrode). */
+function earFor(a: string, b: 'ipsi' | 'contra'): 'A1' | 'A2' | null {
+  const side = electrode(a).side;
+  if (side === 'midline') return null;
+  return (side === 'left') === (b === 'ipsi') ? 'A1' : 'A2';
+}
+
+const LINKED_EARS: Array<[string, number]> = [['A1', 0.5], ['A2', 0.5]];
 
 export function customChannel(c: CustomChannel): MontageChannel {
   let ref: Array<[string, number]>;
   let refLabel: string;
   if (c.b === 'avg') (ref = avgTerms), (refLabel = 'Avg');
-  else if (c.b === 'ears') (ref = [['A1', 0.5], ['A2', 0.5]]), (refLabel = 'A1A2');
+  else if (c.b === 'ears') (ref = LINKED_EARS), (refLabel = 'A1A2');
   else if (c.b === 'lap') (ref = NEIGHBOURS[c.a].map((x) => [x, 1 / NEIGHBOURS[c.a].length] as [string, number])), (refLabel = 'Lap');
-  else (ref = [[c.b, 1]]), (refLabel = c.b);
+  else if (c.b === 'ipsi' || c.b === 'contra') {
+    const ear = earFor(c.a, c.b);
+    ref = ear ? [[ear, 1]] : LINKED_EARS;
+    refLabel = ear ?? 'A1A2';
+  } else (ref = [[c.b, 1]]), (refLabel = c.b);
   // Input 1 can appear in its own reference (the average); merge it into one term.
   const w = new Map<string, number>([[c.a, 1]]);
   for (const [e, x] of ref) w.set(e, (w.get(e) ?? 0) - x);
@@ -268,6 +289,16 @@ export function toCustom(m: Montage, id: string, label: string, short = shortNam
     }
     if (out.length) groups.push(out);
   }
+  // A montage referred to the ears by side (the built-in ear montage) reads back as that reference,
+  // so its copy can be re-referred in one step.
+  const flat = groups.flat();
+  for (const side of ['ipsi', 'contra'] as const) {
+    const fits = flat.every((c) => SCALP.includes(c.a) && (c.b === 'ears' ? electrode(c.a).side === 'midline' : c.b === earFor(c.a, side)));
+    if (flat.length && fits && flat.some((c) => c.b !== 'ears')) {
+      for (const g of groups) for (const c of g) c.b = side;
+      break;
+    }
+  }
   return { id, label, short: short.slice(0, 5), aux, groups };
 }
 
@@ -303,13 +334,101 @@ export function sanitizeCustom(x: unknown): CustomMontage | null {
   return { id: o.id, label, short, aux: o.aux !== false, groups };
 }
 
+/** The side colour of an electrode: left blue, right red, midline black. */
+export const sideColour = (a: string): TraceColor => {
+  const side = electrode(a).side;
+  return side === 'left' ? 'blue' : side === 'right' ? 'red' : 'black';
+};
+
 /** Colour every channel by the side of its input 1: left blue, right red, midline black. */
 export function colourBySide(c: CustomMontage): CustomMontage {
-  const color = (a: string): TraceColor => {
-    const side = electrode(a).side;
-    return side === 'left' ? 'blue' : side === 'right' ? 'red' : 'black';
+  return { ...c, groups: c.groups.map((g) => g.map((ch) => ({ ...ch, color: sideColour(ch.a) }))) };
+}
+
+/** The homologous electrode on the other side (Fp1 ↔ Fp2, T7 ↔ T8, A1 ↔ A2); midline stays put. */
+export function mirrorElectrode(e: string): string {
+  const m = /^(.*?)(\d+)$/.exec(e);
+  if (!m) return e;
+  const n = Number(m[2]);
+  return `${m[1]}${n % 2 === 1 ? n + 1 : n - 1}`;
+}
+
+/** The same chain on the other side: electrodes mirrored, blue and red swapped. Computed references stay as they are. */
+export function mirrorChain(g: CustomChannel[]): CustomChannel[] {
+  const swap: Partial<Record<TraceColor, TraceColor>> = { blue: 'red', red: 'blue' };
+  return g.map((c) => {
+    const color = c.color ? (swap[c.color] ?? c.color) : undefined;
+    return { a: mirrorElectrode(c.a), b: isRef(c.b) ? c.b : mirrorElectrode(c.b), ...(color ? { color } : {}) };
+  });
+}
+
+/** Front to back on each side, as the built-in referential montages list them. */
+export const SIDE_ORDER = { left: [...LEFT, 'A1'], right: [...RIGHT, 'A2'], midline: MID } as const;
+
+export type Arrangement = 'left-right-mid' | 'left-mid-right' | 'pairs' | 'front-back';
+
+export const ARRANGEMENTS: Array<{ id: Arrangement; name: string }> = [
+  { id: 'left-right-mid', name: 'Left, right, then midline (3 chains)' },
+  { id: 'left-mid-right', name: 'Left, midline, then right (3 chains)' },
+  { id: 'pairs', name: 'Left over right in pairs, then midline' },
+  { id: 'front-back', name: 'Front to back (1 chain)' },
+];
+
+export type BuildColour = 'side' | 'none' | TraceColor;
+
+/**
+ * Channels for a referential montage: each chosen electrode minus `ref` (an electrode or a computed
+ * reference). Electrodes that cannot use the reference (the reference electrode itself, an ear with
+ * an ear reference) are left out and listed in `skipped`.
+ */
+export function buildReferential(
+  electrodes: string[],
+  ref: string,
+  arrange: Arrangement,
+  colour: BuildColour,
+): { groups: CustomChannel[][]; skipped: string[] } {
+  const chosen = new Set(electrodes);
+  const skipped = electrodes.filter((e) => !validChannel(e, ref));
+  const pick = (names: readonly string[]) => names.filter((e) => chosen.has(e) && validChannel(e, ref));
+  const ch = (a: string): CustomChannel => {
+    const color = colour === 'side' ? sideColour(a) : colour === 'none' ? undefined : colour;
+    return { a, b: ref, ...(color ? { color } : {}) };
   };
-  return { ...c, groups: c.groups.map((g) => g.map((ch) => ({ ...ch, color: color(ch.a) }))) };
+  const left = pick(SIDE_ORDER.left);
+  const right = pick(SIDE_ORDER.right);
+  const mid = pick(SIDE_ORDER.midline);
+  let groups: string[][];
+  if (arrange === 'left-mid-right') groups = [left, mid, right];
+  else if (arrange === 'pairs') {
+    const paired: string[] = [];
+    const rightSet = new Set(right);
+    for (const l of left) {
+      paired.push(l);
+      if (rightSet.delete(mirrorElectrode(l))) paired.push(mirrorElectrode(l));
+    }
+    // A right electrode whose left homologue was not chosen still goes in, after the pairs.
+    paired.push(...right.filter((r) => rightSet.has(r)));
+    groups = [paired, mid];
+  } else if (arrange === 'front-back') {
+    const all = [...left, ...right, ...mid];
+    const y = (e: string) => electrode(e).pos[1];
+    const x = (e: string) => electrode(e).pos[0];
+    groups = [all.sort((p, q) => y(q) - y(p) || x(p) - x(q))];
+  } else groups = [left, right, mid];
+  return { groups: groups.filter((g) => g.length).map((g) => g.map(ch)), skipped };
+}
+
+/** What kind of montage a custom definition is, for a one-line summary. */
+export function describeCustom(c: CustomMontage): string {
+  const chs = c.groups.flat();
+  if (!chs.length) return 'No channels';
+  const refs = new Set(chs.map((x) => x.b));
+  if (refs.size === 1) {
+    const [b] = refs;
+    return `Referential to ${isRef(b) ? referenceName(b).replace(/ \(.*\)$/, '').toLowerCase() : b}`;
+  }
+  const chainLike = chs.every((x) => !isRef(x.b));
+  return chainLike ? 'Bipolar' : 'Mixed references';
 }
 
 export function getMontage(id: string): Montage {

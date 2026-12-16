@@ -16,8 +16,10 @@ timebase, and page through, as you would at a real EEG reading station.
 
 - **Reading Station**: canvas viewer for 19-channel 10-20 data with seven montages (double banana,
   a colour-coded double banana with each left channel above its right homologue, transverse,
-  ipsilateral ear, Cz, average, Laplacian) and custom montages with your own channels, chains and line
-  colours (kept in the browser, exportable as JSON), sensitivity, 10/15/20/30 s pages, LFF/HFF/notch
+  ipsilateral ear, Cz, average, Laplacian) and custom montages: bipolar or referential, with your own
+  channels, chains, references (ipsilateral, contralateral or linked ears, A1, A2, Cz or any electrode,
+  average, Laplacian) and line colours, a builder for referential montages and one-step re-referencing
+  (kept in the browser, exportable as JSON), sensitivity, 10/15/20/30 s pages, LFF/HFF/notch
   filters in a Web Worker, keyboard shortcuts, a synchronized 10-20 head map with a voltage field at the
   cursor, a reveal overlay, the page date and time, an FFT spectrogram of the whole recording
   (global, or hemispheric left and right), and a measure box (Measure tool or Shift+drag) that reads
