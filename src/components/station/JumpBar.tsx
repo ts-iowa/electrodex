@@ -34,7 +34,7 @@ interface Props {
   events: JumpEvent[];
   /** The technologist's notes ("HV start", "Photic 9 Hz"). */
   notes?: Array<{ t: number; text: string }>;
-  /** Spike detections ("Spike", "Sharp wave", with a one-line description). */
+  /** Spike detections ("Spike", with a one-line description). */
   spikes?: JumpSpike[];
   clockStart: number;
   onSeek: (t: number) => void;

@@ -7,26 +7,61 @@ history: >
   A 19-year-old woman felt dizzy and “strange” for a minute while strobe lights flashed at a
   party. She did not lose awareness or convulse. She has sickle cell disease, so
   hyperventilation was not done. Routine EEG with photic stimulation.
+summary: >
+  19-year-old woman with a single minute-long spell of dizziness and a strange feeling under
+  strobe lights, without loss of awareness. Sickle cell disease.
+technical_note: "Hyperventilation was not performed because of sickle cell disease."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [photic]
-  states: [awake]
   pdr_frequency: '9'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: not-done
-  photic: driving
+  states: [awake]
   drowsiness: absent
   sleep_transients: [none]
+  sleep_symmetry: no-sleep
   n3: absent
+  hv_response: not-done
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-awake
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
-  photic: "Only the trains near the PDR frequency (about 9–11 Hz) drive the occipital rhythm, symmetrically; the others barely change it. Driving at a few rates is normal, and there is no spike-and-wave: no photoparoxysmal response."
-  hv_response: "Hyperventilation is avoided in sickle cell disease (and after a recent stroke or with significant heart or lung disease). The report should say it was not done, and why."
+  purpose: "One spell provoked by flashing light: the study is asked whether she is photosensitive."
+  activation: "Photic only. HV is avoided in sickle cell disease, and also after a recent stroke or with significant heart or lung disease."
+  photic: "Only the trains near the PDR frequency (about 9–13 Hz) drive the occipital rhythm, symmetrically; the others barely change it. Driving at a few rates is normal, and there is no spike-and-wave: no photoparoxysmal response."
+  hv_response: "Not performed, and the report says why."
+  ied: "No discharges, during or between the flash trains. A photoparoxysmal response is generalized spike-and-wave or polyspike-and-wave triggered by the flashes, often outlasting the train. Driving is a rhythm at the flash rate, confined to the back of the head."
+  correlation: "Say what was tested and found: photic stimulation produced no photoparoxysmal response, and there is no epileptiform or focal abnormality."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "The PDR"
+    text: "About 9 Hz, symmetric and reactive. The PDR frequency predicts which flash rates will drive."
+  - at: { t: 132 }
+    title: "Photic at 1 Hz"
+    text: "The Photic channel marks each flash. At 1 Hz there is little to see: perhaps a small occipital response to each flash."
+  - at: { pattern: photic-driving, n: 1 }
+    title: "9 Hz: driving"
+    text: "The occipital rhythm locks to the flashes at 9 Hz in O1 and O2, the same on both sides, and lets go when the train stops."
+  - at: { pattern: photic-driving, n: 3 }
+    title: "13 Hz"
+    text: "Driving again near the PDR frequency. At higher rates it fades: that is normal."
+  - at: { t: 300 }
+    title: "The fast trains"
+    text: "No driving at the fastest rates and no spike-and-wave at any rate: no photoparoxysmal response."
+pitfalls:
+  - "Calling driving a photoparoxysmal response. Driving is occipital and time-locked to the flashes; a photoparoxysmal response is spike-and-wave, usually generalized."
+  - "Expecting driving at every rate. Driving at a few rates, or none, is normal."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

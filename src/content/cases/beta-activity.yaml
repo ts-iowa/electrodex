@@ -7,26 +7,66 @@ history: >
   A 47-year-old man has had brief spells of déjà vu for six months, each lasting seconds, with no
   loss of awareness. MRI brain is normal. He takes no medications and drinks little alcohol.
   Routine EEG.
+summary: >
+  47-year-old man with six months of brief spells of déjà vu without loss of awareness. MRI brain
+  is normal. No medications.
+technical_note: ""
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [hv, photic]
-  states: [awake, drowsy, n2]
   pdr_frequency: '9'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: buildup
-  photic: driving
+  states: [awake, drowsy, n2]
   drowsiness: present
   sleep_transients: [vertex, spindles, kcomplex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: buildup
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "Stereotyped spells of déjà vu raise focal aware seizures of temporal lobe origin. The study is asked whether these spells are epileptic."
   beta: "The beta here is a few microvolts, frontocentral and the same on both sides: normal. With no sedative medication there is no reason to expect excess beta, and none is seen. Raise the gain (2–3 µV/mm) on an awake page to see it in Fp1-F3 and Fp2-F4."
   pdr_frequency: "The PDR is 9 Hz: slower than in many adults, but well within normal limits (8.5 Hz or more)."
+  slowing: "Look hard at the temporal chains (Fp1-F7 to P7-O1, Fp2-F8 to P8-O2) for focal theta or delta: with this history they are where a lesion would show. They carry the same low-voltage mixed activity on both sides."
+  ied: "Read the temporal chains through drowsiness and N2, where temporal discharges are most often seen. The sharp waves there are vertex waves and K-complexes at the midline, and POSTS at the back: no spikes or sharp waves in the temporal regions."
+  impression: "Wakefulness, drowsiness and N2 sleep are all normal. Sleep was reached, so the impression says “in wakefulness and sleep”."
+  correlation: "No epileptiform abnormality and no focal abnormality, in the temporal regions or elsewhere. If the spells continue, a sleep-deprived or prolonged recording can be suggested here."
+tour:
+  - at: { t: 20 }
+    title: "Beta, at a higher gain"
+    text: "Set the sensitivity to 3 µV/mm. A little 18–25 Hz activity rides on the frontal and central channels, the same on both sides. Return to 7 µV/mm for the rest."
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "A 9 Hz PDR"
+    text: "Nine waves a second in P3-O1 and P4-O2: slower than average for an adult, but normal (8.5 Hz or more)."
+  - at: { t: 200 }
+    title: "The temporal chains"
+    text: "With déjà vu, look at Fp1-F7, F7-T7 and T7-P7 against their right-sided partners. There is no focal slowing and nothing sharp."
+  - at: { pattern: hyperventilation-response, n: 2 }
+    title: "Hyperventilation"
+    text: "Bilateral frontal rhythmic slowing builds up and settles after HV: normal."
+  - at: { state: drowsy }
+    title: "Drowsiness"
+    text: "The PDR drops out and vertex waves begin. Temporal discharges are often clearest from here on, so keep the temporal chains in view."
+  - at: { pattern: sleep-spindle, n: 1 }
+    title: "N2"
+    text: "Spindles of 13–14 Hz over the central regions, symmetric, and a K-complex a little later: normal light sleep, with no temporal discharges."
+pitfalls:
+  - "Mistaking the little frontal beta for excess beta. It is under 20 µV and symmetric; excess beta is over about 25 µV and diffuse."
+  - "Calling a 9 Hz PDR slow. The lower limit of normal in adults is 8.5 Hz."
+  - "Stopping before sleep. With a temporal-lobe question, drowsiness and N2 are the most useful part of the study."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

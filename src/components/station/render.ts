@@ -241,7 +241,7 @@ export function drawTraces(canvas: HTMLCanvasElement, L: Layout, s: DrawState): 
 }
 
 /** Short names for the event strip, where there is little room. */
-const SPIKE_TAG: Record<string, string> = { Spike: 'Spike', 'Sharp wave': 'Sharp' };
+const SPIKE_TAG: Record<string, string> = { Spike: 'Spike' };
 
 /**
  * Spike detections, under the traces: a fine solid line in the detector's colour and a tag in the

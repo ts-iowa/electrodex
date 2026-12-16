@@ -1,9 +1,17 @@
 # DRAFT: AI-assisted draft. Not reviewed by a physician.
 #
 # Review EEG for the end of the tutorial with this id (see docs/authoring-guide.md, "Review EEGs").
-# answers: question id (src/content/report.yaml) → the correct option id(s). Give every question,
-# locked or not: the learner sees the ones their completed tutorials unlock.
-# tests/unit/review-cases.test.ts checks the key against the recording.
+#   history         The referral, as the reader sees it at the top of the panel.
+#   summary         The report's History section (ACNS Guideline 7): one or two sentences.
+#   technical_note  Added to the technical description: procedures left out, and why.
+#   prior           The comparison with a previous EEG, for the clinical correlation ("" if none).
+#   answers         question id (src/content/report.yaml) → the correct option id(s). Give every
+#                   question, locked or not: the learner sees the ones their tutorials unlock.
+#   notes           question id → what this recording shows, shown with the answer.
+#   tour            The guided read, shown after submitting: at (t seconds, pattern + n, or
+#                   state), title, text.
+#   pitfalls        Mistakes readers commonly make with this study.
+# tests/unit/review-cases.test.ts checks the key and the tour against the recording.
 id: posterior-dominant-rhythm
 title: "Fainting at a concert"
 recording: { scenario: case-posterior-dominant-rhythm, seed: 7101 }
@@ -11,27 +19,68 @@ history: >
   A 34-year-old woman fainted at a crowded concert after standing for an hour. She felt hot and
   light-headed first, was pale, and was back to normal within a minute; no tongue biting or
   confusion afterwards. No medications. Routine EEG: is there anything to suggest epilepsy?
+summary: >
+  34-year-old woman with a single episode of loss of consciousness after prolonged standing,
+  preceded by warmth and light-headedness, with rapid recovery. No medications.
+technical_note: ""
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [hv, photic]
-  states: [awake, drowsy]
   pdr_frequency: '10'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: buildup
-  photic: driving
+  states: [awake, drowsy]
   drowsiness: present
   sleep_transients: [vertex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: buildup
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-drowsy
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "One spell, and the question is whether it was a seizure: an event of uncertain nature. Nothing in the history says she has had a seizure."
   pdr_frequency: "The PDR is 10 Hz. Count it in P3-O1 and P4-O2 in any eyes-closed page of the first two minutes: ten waves between two 1-second lines."
+  pdr_amplitude: "In the ear montage the best-formed waves in O1 and O2 measure about 40–60 µV peak to peak: medium amplitude. In the double banana, P3-O1 and P4-O2 show them at less than half that, because P3 and O1 share much of the rhythm."
   pdr_reactivity: "At each “Eyes open” note the rhythm in the occipital channels falls away within half a second, and it returns when the eyes close."
-  impression: "Everything here is normal for an adult, including the drowsiness at the end. The history is typical of vasovagal syncope; the EEG neither shows nor rules out epilepsy."
+  hv_response: "From about a minute into HV, rhythmic theta and some delta builds up frontally on both sides, then settles within a minute of “HV end”: a normal response."
+  photic: "Driving follows the flash rate at 7–15 Hz, and at 5 Hz the occipital rhythm runs at 10 Hz, twice the flash rate (a harmonic). It is symmetric. There is no spike-and-wave."
+  ecg: "The ECG runs at about 58 a minute and is regular. In a fainting story it is worth a look: a pause or an arrhythmia during the study would matter more than anything in the EEG."
+  impression: "Everything here is normal for an adult, including the drowsiness at the end and its vertex waves and POSTS. The impression names the states recorded: wakefulness and drowsiness."
+  correlation: "The history is typical of vasovagal syncope. Say what the study found against the question asked: no epileptiform abnormality, no focal or lateralizing abnormality. Do not suggest treatment."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "The PDR, eyes closed"
+    text: "A 10 Hz rhythm, largest in P3-O1 and P4-O2, waxing and waning. Count ten waves between two 1-second lines. Switch to the ear montage (Ear) to measure it: about 40–60 µV."
+  - at: { t: 30 }
+    title: "Eyes open"
+    text: "The occipital rhythm falls away within half a second and returns when the eyes close at the next note: normal reactivity. Compare the two sides as you go: the same frequency and much the same size."
+  - at: { t: 20 }
+    title: "Front to back"
+    text: "The frontal channels carry lower-voltage, faster activity than the occipital ones: the normal anterior–posterior gradient. Raise the gain to see the little beta frontally."
+  - at: { pattern: hyperventilation-response, n: 3 }
+    title: "Hyperventilation"
+    text: "Rhythmic frontal theta and delta has built up on both sides. Note when it goes: within a minute of “HV end”, a normal response."
+  - at: { pattern: photic-driving, n: 1 }
+    title: "Photic driving at 5 Hz"
+    text: "The occipital rhythm runs at 10 Hz, twice the flash rate. Page on through 7–15 Hz: driving at the flash rate, the same on both sides."
+  - at: { state: drowsy }
+    title: "Drowsiness"
+    text: "The PDR fades and slows, the eyes roll slowly (F7 and F8) and theta increases. A vertex wave and POSTS follow: normal drowsiness, not discharges."
+pitfalls:
+  - "Calling the HV slowing abnormal. Bilateral, frontal, rhythmic slowing that settles within a minute is a normal response, and in young adults it is often large."
+  - "Reading the sharp vertex waves of drowsiness as spikes. They phase-reverse at Cz, are symmetric and belong to drowsiness."
+  - "Forgetting the ECG in a fainting story. The EEG rarely explains syncope; the ECG channel sometimes does."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

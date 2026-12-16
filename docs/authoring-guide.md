@@ -22,7 +22,7 @@ need to install anything or know how to code: everything can be done on github.c
 | Atlas pages | `src/content/atlas/<pattern-id>.md` | Markdown with a header block |
 | Quiz questions | `src/content/questions/<question-id>.yaml` | one small YAML file per question |
 | The EEG report form (review EEGs) | `src/content/report.yaml` | sections of multiple-choice questions |
-| Review EEG cases | `src/content/cases/<pattern-id>.yaml` | one per tutorial: history and answer key |
+| Review EEG cases | `src/content/cases/<pattern-id>.yaml` | one per tutorial: history, answer key, guided read |
 | Blank templates | `docs/question-template.yaml`, `docs/atlas-template.md` | copy these |
 
 Every atlas page and question points at a Dex entry by its **id** (for example
@@ -269,6 +269,15 @@ the waveforms of tutorials already completed), then fills in a multiple-choice E
 stays locked until the report is submitted; then each answer is marked, with its teaching note, and
 the model report is written out beside the learner's own.
 
+**The report follows ACNS Guideline 7** (Tatum 2016, still the current ACNS reporting guideline):
+History, Technical description, EEG description (background, state changes and sleep, activation
+procedures, epileptiform discharges, the ECG), Impression and Clinical correlation. Wording follows
+it too: the impression opens with normal or abnormal; the clinical correlation states what was and
+was not found ("no epileptiform abnormality", "no focal or lateralizing abnormality"), compares with
+previous EEGs, and gives no treatment advice and no "clinical correlation is advised". Do not write
+"a normal EEG does not exclude epilepsy" in a case or a note. Definitions follow the IFCN glossary
+(Kane 2017); discharge incidence uses the ACNS 2021 terms (rare, occasional, frequent, abundant).
+
 **The report grows with the learner.** Each question in `src/content/report.yaml` (or one of its
 options) has an `unlock:` list of tutorials: it appears on the report once any of them is complete.
 The case's own tutorial always counts as complete. So a learner who has only done the vertex wave
@@ -279,17 +288,30 @@ questions appear too, until every section is open.
 **A case file** (`src/content/cases/<pattern-id>.yaml`) gives:
 
 - `title` and `history`: the clinical vignette, written as a referral would be;
+- `summary`: the report's History section, one or two sentences (age, sex, the problem, the
+  medications);
+- `technical_note`: added to the technical description, which the recording itself starts (length,
+  electrodes, ECG): every procedure left out and why ("Hyperventilation was not performed because
+  …"), and anything else the reader needs to know about how it was recorded;
+- `prior`: the comparison with a previous EEG, when the history mentions one (empty otherwise);
 - `recording`: one of the review-case recordings (`case-<pattern-id>`, defined in
   `src/engine/case-scenarios.ts`) and a seed;
 - `answers`: for **every** question of the report form, the correct option id (or a list, for "choose
   all that apply"), even for questions that are locked for some learners;
-- `notes` (optional): what to notice in this recording, shown with the answer to a question;
+- `notes`: what to notice in this recording, shown with the answer to a question: write one for
+  every question where this study teaches something;
+- `tour`: the guided read, shown after submitting: four to seven steps, each `at` a place
+  (`{ t: seconds }`, `{ pattern: vertex-wave, n: 2 }` for the second example of a waveform, or
+  `{ state: n2 }`), with a `title` and a `text` saying what is there and why it matters;
+- `pitfalls`: two or three mistakes readers commonly make with this study;
 - `find` (optional): how many of a waveform to ask for, instead of the form's default.
 
 The answer key must describe the recording. `tests/unit/review-cases.test.ts` works out what each
 recording contains from the signal engine's own ground truth (PDR frequency, procedures done, states
 reached, which sleep transients occur, whether HV and photic produced a response) and fails if a key
-disagrees, so a changed recording or seed cannot leave a wrong answer behind. Reviewers should still
+disagrees, so a changed recording or seed cannot leave a wrong answer behind. It also checks that
+every tour step lands in the recording, that sleep deprivation in the history is in the key, and that
+every procedure left out has its reason in `technical_note`. Reviewers should still
 page through the case in the station before signing it off.
 
 ## Choosing a tracing

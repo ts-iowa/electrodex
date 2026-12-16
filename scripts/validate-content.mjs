@@ -541,7 +541,7 @@ const findPatterns = new Set();
 if (existsSync(reportFile)) {
   const { fc, data } = parseYaml(reportFile, readFileSync(reportFile, 'utf8'));
   if (data) {
-    const HEADINGS = ['description', 'impression', 'correlation'];
+    const HEADINGS = ['history', 'technical', 'description', 'impression', 'correlation'];
     const checkUnlock = (u, path, what) => {
       if (u === undefined) return;
       if (!Array.isArray(u)) return fc.error(path, `“unlock” for ${what} should be a list of Dex ids, like [vertex-wave].`);
@@ -598,12 +598,27 @@ for (const name of existsSync(caseDir) ? readdirSync(caseDir) : []) {
   }
   const { fc, data } = parseYaml(file, readFileSync(file, 'utf8'));
   if (!data) continue;
-  checkUnknownFields(fc, data, ['id', 'title', 'recording', 'history', 'answers', 'notes', 'find', 'references', 'author', 'reviewer', 'reviewed', 'review_date']);
+  checkUnknownFields(fc, data, ['id', 'title', 'recording', 'history', 'summary', 'technical_note', 'prior', 'answers', 'notes', 'tour', 'pitfalls', 'find', 'references', 'author', 'reviewer', 'reviewed', 'review_date']);
   if (!dexIds.has(data.id)) fc.error(['id'], `The case id “${data.id}” must be the Dex id of the tutorial it closes.${suggest(String(data.id), [...dexIds])}`);
   else if (name.replace(/\.ya?ml$/, '') !== data.id) fc.error(['id'], `The file is called “${name}” but its id is “${data.id}”. Rename the file to “${data.id}.yaml”.`);
   caseIds.add(data.id);
   requireText(fc, data, 'title', 'The case title');
   requireText(fc, data, 'history', 'The clinical history');
+  requireText(fc, data, 'summary', 'The report history (summary: one or two sentences for the written report)');
+  const STATES = ['awake-ec', 'awake-eo', 'drowsy', 'n2', 'n3'];
+  if (data.tour !== undefined && !Array.isArray(data.tour)) fc.error(['tour'], 'The guided read (tour) should be a list of steps, each with “at”, “title” and “text”.');
+  (Array.isArray(data.tour) ? data.tour : []).forEach((st, k) => {
+    const p = ['tour', k];
+    requireText(fc, st, 'title', `Tour step ${k + 1}'s title`, p);
+    requireText(fc, st, 'text', `Tour step ${k + 1}'s text`, p);
+    const at = st.at ?? {};
+    const kinds = ['t', 'pattern', 'state'].filter((x) => at[x] !== undefined);
+    if (kinds.length !== 1) fc.error([...p, 'at'], `Tour step ${k + 1} needs “at:” with exactly one of t (seconds), pattern (with n) or state.`);
+    if (at.t !== undefined && !(typeof at.t === 'number' && at.t >= 0)) fc.error([...p, 'at', 't'], `Tour step ${k + 1}: “t” is a time in seconds from the start.`);
+    if (at.state !== undefined && !STATES.includes(at.state)) fc.error([...p, 'at', 'state'], `Tour step ${k + 1}: the state “${at.state}” should be one of ${list(STATES)}.`);
+    if (at.n !== undefined && !(Number.isInteger(at.n) && at.n >= 1)) fc.error([...p, 'at', 'n'], `Tour step ${k + 1}: “n” counts examples from 1.`);
+  });
+  if (data.pitfalls !== undefined && !Array.isArray(data.pitfalls)) fc.error(['pitfalls'], 'The pitfalls should be a list of sentences.');
   const rec = data.recording ?? {};
   if (!registry.caseScenarios.includes(rec.scenario)) fc.error(['recording', 'scenario'], `The recording “${rec.scenario}” is not a review-case recording. Choose one of ${list(registry.caseScenarios)}.${suggest(String(rec.scenario), registry.caseScenarios)}`);
   if (!Number.isInteger(rec.seed)) fc.error(['recording', 'seed'], 'The recording needs a whole-number “seed”.');

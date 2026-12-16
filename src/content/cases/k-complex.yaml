@@ -7,26 +7,64 @@ history: >
   A 55-year-old woman wakes several times a month with a choking sensation and a pounding heart.
   Her husband says she snores. Question of nocturnal seizures. Routine EEG. Photic stimulation was
   not done (she fell asleep after hyperventilation).
+summary: >
+  55-year-old woman with recurrent nocturnal awakenings with choking and palpitations; she
+  snores. Question of nocturnal seizures. No medications.
+technical_note: "Photic stimulation was not performed because the patient fell asleep after hyperventilation."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [hv]
-  states: [awake, drowsy, n2]
   pdr_frequency: '9'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: buildup
-  photic: not-done
+  states: [awake, drowsy, n2]
   drowsiness: present
   sleep_transients: [vertex, spindles, kcomplex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: buildup
+  photic: not-done
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "Nocturnal spells of uncertain nature: nocturnal frontal lobe seizures are one possibility, obstructive sleep apnea and panic attacks others."
   sleep_transients: "The K-complexes in N2 are large, broad, frontally maximal biphasic waves over half a second long, some with a spindle after them. They are normal sleep, not discharges."
-  correlation: "The history also suggests obstructive sleep apnea, which a polysomnogram, not an EEG, would test."
+  sleep_symmetry: "Spindles, vertex waves and K-complexes appear on both sides equally. One wave may be a little lopsided, but there is no consistent difference."
+  ied: "No spikes or sharp waves. A K-complex starts with a sharp negative wave at the vertex, but it is broad (over 500 ms in all), symmetric and part of N2. Check frontal channels especially, given the question of frontal lobe seizures."
+  ecg: "Regular at about 60 a minute. With nocturnal palpitations it is worth checking, but a short daytime study rarely catches the problem."
+  correlation: "Report what the study found: no epileptiform and no focal abnormality. The snoring and choking suggest obstructive sleep apnea. Guideline 7 allows suggesting referral to a sleep laboratory, since a polysomnogram, not an EEG, tests for it."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "Awake background"
+    text: "A 9 Hz PDR, symmetric and reactive."
+  - at: { pattern: hyperventilation-response, n: 2 }
+    title: "Hyperventilation"
+    text: "Symmetric frontal slowing that settles within a minute of the end: normal."
+  - at: { state: drowsy }
+    title: "Drowsiness"
+    text: "The PDR drops out and POSTS appear at the back. She falls asleep after HV, which is why photic was not done."
+  - at: { pattern: sleep-spindle, n: 1 }
+    title: "N2: spindles"
+    text: "Central 12–14 Hz spindles, symmetric."
+  - at: { pattern: k-complex, n: 1 }
+    title: "A K-complex"
+    text: "A sharp negative wave at Fz and Cz, then a broad positive one, over half a second in all, largest frontally, often with a spindle after it. Normal N2."
+  - at: { pattern: k-complex, n: 3 }
+    title: "Another, with no arousal"
+    text: "K-complexes here come without a change in the background after them. A run of K-complexes with arousals would be worth describing in a patient with suspected apnea."
+pitfalls:
+  - "Calling the sharp onset of a K-complex a spike. Read the whole wave: broad, biphasic, frontocentral, symmetric, in N2."
+  - "Expecting an EEG to answer a sleep apnea question. Say what the EEG shows and suggest the right test."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

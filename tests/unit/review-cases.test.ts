@@ -17,6 +17,8 @@ import {
   scoreReport,
   scoreTask,
   taskPrompt,
+  technicalText,
+  tourTime,
   unlockedFor,
   writeReport,
   type ReviewCase,
@@ -46,6 +48,7 @@ function truth(rec: Recording, scenarioId: string): Record<string, string[]> {
     .filter(([p]) => has(p))
     .map(([, o]) => o);
   const activation = [uses('hyperventilation-response') && 'hv', uses('photic-driving') && 'photic'].filter(Boolean) as string[];
+  const sleepElements = ['vertex-wave', 'sleep-spindle', 'k-complex'].some(has);
   return {
     activation: activation.length ? activation : ['none'],
     states: [
@@ -56,7 +59,14 @@ function truth(rec: Recording, scenarioId: string): Record<string, string[]> {
     ].filter(Boolean) as string[],
     pdr_frequency: [String(Math.round(hz))],
     pdr_reactivity: [states.has('awake-eo') ? 'attenuates' : 'untested'],
-    pdr_symmetry: [Math.max(...asym) < 50 ? 'symmetric' : '?'],
+    pdr_symmetry: [Math.max(...asym) <= 50 ? 'symmetric' : '?'],
+    // The PDR generator's default amplitude gives 40–60 µV in O1/O2 to the ear.
+    pdr_amplitude: [sc.generators.some((g) => g.id === 'posterior-dominant-rhythm' && (g.params as any)?.amplitude) ? '?' : 'medium'],
+    // No generator makes slowing or discharges in the review recordings yet.
+    slowing: [sc.generators.some((g) => g.id === 'temporal-spikes') ? '?' : 'none'],
+    ied: [sc.generators.some((g) => g.id === 'temporal-spikes') ? 'focal' : 'none'],
+    ecg: ['regular'],
+    sleep_symmetry: [sleepElements ? 'symmetric' : 'no-sleep'],
     mu: [uses('mu-rhythm') && has('mu-rhythm') ? 'present' : 'absent'],
     lambda: [uses('lambda-waves') && has('lambda-waves') ? 'present' : 'absent'],
     hv_response: [!uses('hyperventilation-response') ? 'not-done' : has('hyperventilation-response') ? 'buildup' : 'no-change'],
@@ -104,6 +114,23 @@ describe('review cases', () => {
       const rec = recordingOf(c);
       const t = truth(rec, c.scenario);
       for (const [q, want] of Object.entries(t)) expect([...c.answers[q]].sort(), `${c.id}: ${q}`).toEqual([...want].sort());
+      // A normal study's correlation: the two G7 statements, and the comparison when there is a prior EEG.
+      if (c.answers.impression[0] !== 'abnormal')
+        expect([...c.answers.correlation].sort(), `${c.id}: correlation`).toEqual(['no-focal', 'no-ied', ...(c.prior ? ['prior'] : [])].sort());
+      // Sleep deprivation is recorded when the history says so.
+      expect(c.answers.conditions.includes('sleep-deprived'), `${c.id}: conditions`).toBe(/sleep-deprived/i.test(c.history));
+      // Every step of the guided read lands in the recording.
+      expect(c.tour.length, `${c.id}: a guided read`).toBeGreaterThanOrEqual(4);
+      for (const step of c.tour) {
+        const t0 = tourTime(step.at, rec.annotations, rec.segments);
+        expect(t0, `${c.id}: tour step “${step.title}”`).not.toBeNull();
+        expect(t0!, `${c.id}: tour step “${step.title}”`).toBeLessThan(rec.n / rec.fs);
+      }
+      expect(c.pitfalls.length, `${c.id}: pitfalls`).toBeGreaterThanOrEqual(2);
+      expect(c.summary.length, `${c.id}: summary`).toBeGreaterThan(20);
+      // An omitted procedure is explained in the technical description.
+      if (c.answers.hv_response[0] === 'not-done') expect(c.technicalNote, `${c.id}: why no HV`).toMatch(/Hyperventilation[^.]*not performed because/);
+      if (c.answers.photic[0] === 'not-done') expect(c.technicalNote, `${c.id}: why no photic`).toMatch(/[Pp]hotic stimulation[^.]*not performed because/);
       // The case's own waveform can be found, as many times as the task asks.
       const tasks = findTasks(c, REPORT, unlockedFor(c.id, []), rec.annotations, rec.segments);
       const rule = REPORT.find.find((r) => r.pattern === c.id);
@@ -181,10 +208,39 @@ describe('report logic', () => {
     expect(scoreReport(REPORT, c, done, key).every((r) => r.correct)).toBe(true);
     const wrong = scoreReport(REPORT, c, done, { ...key, pdr_frequency: ['9'] });
     expect(wrong.filter((r) => !r.correct).map((r) => r.question.id)).toEqual(['pdr_frequency']);
-    const text = writeReport(REPORT, done, key);
-    expect(text.map((h) => h.heading)).toEqual(['description', 'impression', 'correlation']);
-    expect(text[0].text).toContain('10 Hz posterior dominant rhythm');
-    expect(text[0].text).toContain('Activation procedures: hyperventilation and photic stimulation.');
-    expect(text[1].text).toBe('Normal EEG in wakefulness and drowsiness.');
+    const text = writeReport(REPORT, done, key, { history: c.summary, technical: technicalText(668, c.technicalNote), vars: { prior: c.prior } });
+    // The five sections of ACNS Guideline 7, in order.
+    expect(text.map((h) => h.heading)).toEqual(['history', 'technical', 'description', 'impression', 'correlation']);
+    const by = Object.fromEntries(text.map((h) => [h.heading, h.text]));
+    expect(by.history).toContain('34-year-old woman');
+    expect(by.history).toContain('evaluate paroxysmal spells');
+    expect(by.technical).toContain('11 minutes with 21 electrodes');
+    expect(by.technical).toContain('Activation procedures: hyperventilation and photic stimulation.');
+    expect(by.technical).toContain('There was no sleep deprivation or premedication.');
+    expect(by.description).toContain('10 Hz posterior dominant rhythm');
+    expect(by.description).toContain('There are no epileptiform discharges.');
+    expect(by.impression).toBe('Normal EEG in wakefulness and drowsiness.');
+    expect(by.correlation).toBe('No epileptiform abnormality was seen. No focal or lateralizing abnormality was seen.');
+  });
+
+  it('writes the comparison with a previous EEG from the case', () => {
+    const c = CASES.find((x) => x.id === 'vertex-wave')!;
+    const done = unlockedFor(c.id, ['posterior-dominant-rhythm']);
+    const text = writeReport(REPORT, done, modelAnswers(REPORT, c, done), { vars: { prior: c.prior } });
+    expect(text.find((h) => h.heading === 'correlation')!.text).toContain('vertex waves of drowsiness and sleep');
+    // Chosen where there is none: says so, rather than leaving a gap.
+    const none = writeReport(REPORT, done, { correlation: ['prior'] }, { vars: { prior: '' } });
+    expect(none.find((h) => h.heading === 'correlation')!.text).toBe('No previous EEG was available for comparison.');
+  });
+
+  it('never tells the reader a normal EEG “does not exclude” epilepsy, or to correlate clinically', () => {
+    // ACNS Guideline 7 discourages vague advice; the user asked for the “does not exclude” line to go.
+    const all = JSON.stringify({ REPORT, CASES });
+    expect(all).not.toMatch(/does not exclude|not exclude epilepsy|neither shows nor rules out/i);
+    for (const c of CASES) {
+      const done = new Set(ALL_DONE);
+      const text = writeReport(REPORT, done, modelAnswers(REPORT, c, done), { vars: { prior: c.prior } });
+      expect(text.map((h) => h.text).join(' '), c.id).not.toMatch(/clinical correlation is|recommended\.|antiseizure/i);
+    }
   });
 });

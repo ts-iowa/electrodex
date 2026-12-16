@@ -5,29 +5,69 @@ title: "Transient confusion"
 recording: { scenario: case-drowsiness, seed: 7107 }
 history: >
   A 61-year-old man had an hour of repeated questioning and confusion last week, then recovered
-  fully. He slept poorly the night before the EEG. He takes amlodipine; no sedatives. Routine
-  EEG. Photic stimulation was not done (he dozed off after hyperventilation).
+  fully. He takes amlodipine; no sedatives. Routine EEG. Photic stimulation was not done (he dozed
+  off after hyperventilation).
+summary: >
+  61-year-old man with a single hour-long episode of confusion and repetitive questioning last
+  week, now fully recovered. Medications: amlodipine.
+technical_note: "Photic stimulation was not performed because the patient fell asleep after hyperventilation."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [hv]
-  states: [awake, drowsy, n2]
   pdr_frequency: '9'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: no-change
-  photic: not-done
+  states: [awake, drowsy, n2]
   drowsiness: present
   sleep_transients: [vertex, spindles, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: no-change
+  photic: not-done
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "He is back to normal, so this is not a search for ongoing nonconvulsive seizures. It asks whether the episode could have been epileptic."
+  conditions: "Amlodipine is not a neuroactive drug, and nothing was given for the study."
   drowsiness: "After HV the PDR fades and slows, slow roving eye movements appear in F7 and F8, and diffuse theta increases: drowsiness. In an older adult this mixed theta is normal and must not be called slowing."
+  slowing: "The theta in this study comes with drowsiness, not with alert wakefulness. Describe it under drowsiness; in wakefulness there is no focal or generalized slowing."
   hv_response: "HV produced no clear change. Little or no response is common in older adults and is normal."
-  correlation: "The story suggests transient global amnesia. The EEG is normal, as it usually is in that condition."
+  photic: "Not performed, and the technical description says why: he fell asleep."
+  ied: "No spikes or sharp waves. In an older adult with transient confusion, look carefully at the temporal regions in drowsiness: the sharp waves there are vertex waves and POSTS, both normal."
+  correlation: "The story suggests transient global amnesia, in which the EEG is usually normal, as here. State what the study shows: no epileptiform and no focal abnormality."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "The PDR"
+    text: "About 9 Hz and symmetric, attenuating at each “Eyes open” note: a normal awake background for his age."
+  - at: { t: 260 }
+    title: "Hyperventilation"
+    text: "Three minutes of HV and very little change: normal in an older adult, who rarely builds up much slowing."
+  - at: { state: drowsy }
+    title: "Into drowsiness"
+    text: "The alpha fades, slow lateral eye movements roll through F7 and F8, and diffuse theta takes over. This is the commonest thing in an EEG to be misread as slowing."
+  - at: { pattern: posts, n: 1 }
+    title: "POSTS"
+    text: "Surface-positive occipital transients, on both sides, only in drowsiness and sleep. They point down in P3-O1 and P4-O2."
+  - at: { pattern: vertex-wave, n: 1 }
+    title: "A vertex wave"
+    text: "A sharp surface-negative wave phase-reversing at Cz, symmetric: normal drowsiness."
+  - at: { state: n2 }
+    title: "N2"
+    text: "Spindles appear over the central regions, symmetric: he has reached light sleep, so the impression says “in wakefulness and sleep”."
+pitfalls:
+  - "Calling drowsy theta “generalized slowing”. Check the state first: slowing is judged in the alert, eyes-closed record."
+  - "Expecting a big HV response in a 61-year-old. Little or no change is usual."
+  - "Leaving out why photic was not done. The report states omitted procedures and the reason."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

@@ -7,26 +7,63 @@ history: >
   A 44-year-old man had a single generalized convulsion in his sleep. His first EEG was reported
   as “occipital sharp waves in sleep, of uncertain significance”. Repeat routine EEG. Photic
   stimulation was not done (he fell asleep after hyperventilation).
+summary: >
+  44-year-old man after a single generalized convulsion from sleep. A previous EEG was reported
+  as showing occipital sharp waves in sleep of uncertain significance. No medications.
+technical_note: "Photic stimulation was not performed because the patient fell asleep after hyperventilation."
+prior: "Compared with the previous EEG, the occipital sharp waves in sleep described there are seen again: they are positive occipital sharp transients of sleep (POSTS), a normal finding."
 answers:
+  purpose: seizures
+  conditions: [none]
   activation: [hv]
-  states: [awake, drowsy, n2]
   pdr_frequency: '11'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: no-change
-  photic: not-done
+  states: [awake, drowsy, n2]
   drowsiness: present
   sleep_transients: [vertex, spindles, kcomplex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: no-change
+  photic: not-done
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal, prior]
 notes:
+  purpose: "After a first seizure the study looks for epileptiform discharges, which raise the chance of another seizure and point to an epilepsy type."
   sleep_transients: "The occipital sharp waves are surface positive (they point down in P3-O1 and P4-O2, phase-reversing at O1 and O2), come only in sleep, often in runs, and are on both sides: POSTS, a normal finding."
-  correlation: "After a first unprovoked seizure a normal EEG does not lower the chance of epilepsy to zero. A sleep-deprived study, if not yet done, raises the yield."
+  hv_response: "Little or no change with HV: normal, especially in an adult."
+  ied: "None. The occipital sharp waves of sleep are POSTS: surface-positive, bilateral, sleep only. An occipital spike would be surface-negative and stand out from the background, usually with an after-going slow wave."
+  correlation: "Answer the referral, which asks about the earlier report: compare with the previous EEG and say what the occipital waves are. Then state no epileptiform and no focal abnormality. A sleep-deprived EEG can be suggested if one has not been done."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "Awake background"
+    text: "An 11 Hz PDR, symmetric and reactive."
+  - at: { t: 260 }
+    title: "Hyperventilation"
+    text: "Three minutes of HV with almost no change: normal."
+  - at: { pattern: posts, n: 1 }
+    title: "The occipital sharp waves"
+    text: "A run of POSTS as drowsiness begins: triangular waves at O1 and O2, pointing down in P3-O1 and P4-O2. Down in the last channel of a chain means O1 and O2 are positive."
+  - at: { pattern: posts, n: 3 }
+    title: "Check the polarity"
+    text: "Switch to the ear montage: O1 and O2 deflect down (positive), on both sides together. Surface-positive and bilateral: POSTS."
+  - at: { pattern: vertex-wave, n: 1 }
+    title: "Vertex waves"
+    text: "Sharp, negative, phase-reversing at Cz, symmetric: normal drowsiness and N2."
+  - at: { pattern: k-complex, n: 1 }
+    title: "N2"
+    text: "A K-complex, with spindles nearby: he has reached N2, where the POSTS go on."
+pitfalls:
+  - "Calling POSTS occipital spikes. Check polarity: POSTS are positive, and epileptiform discharges are nearly always negative."
+  - "Ignoring the referral question. When the request is about an earlier report, the clinical correlation should answer it."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

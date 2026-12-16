@@ -7,26 +7,66 @@ history: >
   A 26-year-old man's partner has seen him stare blankly for a few seconds several times a week,
   not responding when spoken to. Routine EEG to look for absence seizures, with vigorous
   hyperventilation.
+summary: >
+  26-year-old man with brief staring spells several times a week, unresponsive during them. No
+  medications.
+technical_note: "Hyperventilation was performed for 3 minutes with good effort."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [hv, photic]
-  states: [awake]
   pdr_frequency: '10'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: buildup
-  photic: driving
+  states: [awake]
   drowsiness: absent
   sleep_transients: [none]
+  sleep_symmetry: no-sleep
   n3: absent
+  hv_response: buildup
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-awake
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "Staring spells could be absence seizures, focal impaired-awareness seizures or daydreaming. The study is asked whether they are epileptic."
+  activation: "Both were done. For an absence question HV matters most: three minutes of good effort provokes absence seizures in most people with untreated childhood or juvenile absence epilepsy."
   hv_response: "A minute or so into HV, rhythmic theta and then delta builds up frontally on both sides, in runs, and it is gone within a minute of “HV end”. That is a normal, if prominent, response in a young adult. Absence seizures would show 3 Hz spike-and-wave, usually with a pause in responsiveness; there is none."
-  correlation: "HV is the best provoker of absence seizures, and three minutes without them makes untreated absence epilepsy less likely, but a normal EEG still does not exclude epilepsy."
+  slowing: "The large slowing in this study comes only with HV, and HV slowing is described under activation. Before HV and after it settles, the awake background has no slowing."
+  ied: "No spike-and-wave at any point, including the peak of the HV slowing. The large rhythmic delta of HV is smooth and has no spikes in it."
+  photic: "Driving is clearest near the PDR frequency (9–13 Hz) and symmetric. There is no photoparoxysmal response."
+  correlation: "Three minutes of good-effort HV without spike-and-wave is useful to the referring clinician. Say what was found: no epileptiform abnormality, and no focal abnormality."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "The awake background"
+    text: "A 10 Hz PDR, symmetric and reactive: the baseline to compare the HV changes against."
+  - at: { t: 156 }
+    title: "HV start"
+    text: "The first minute of HV changes little. Watch the frontal channels as you page on."
+  - at: { pattern: hyperventilation-response, n: 1 }
+    title: "The build-up"
+    text: "Rhythmic 4 Hz theta in runs, frontal and on both sides, growing over the next pages."
+  - at: { pattern: hyperventilation-response, n: 3 }
+    title: "The peak"
+    text: "High-voltage rhythmic delta, frontally predominant and symmetric. Look closely inside the runs: smooth waves, no spikes. This is a normal response, not 3 Hz spike-and-wave."
+  - at: { t: 360 }
+    title: "Recovery"
+    text: "Within a minute of “HV end” the slowing has gone and the PDR is back: a normal response settles quickly."
+  - at: { pattern: photic-driving, n: 1 }
+    title: "Photic"
+    text: "Driving at 9 Hz, and again at 11 and 13 Hz, symmetric, with no spike-and-wave."
+pitfalls:
+  - "Calling a big HV build-up abnormal. Size alone is not abnormal in a young adult; asymmetry, persistence beyond about a minute, or spikes are."
+  - "Calling the HV delta “generalized slowing” in the background section. Describe it under activation, where it belongs."
+  - "Missing a short absence: page through the whole of HV at 10–15 s a page, and look for 3 Hz spike-and-wave with the patient's response."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

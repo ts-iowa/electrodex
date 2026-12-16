@@ -34,7 +34,7 @@ describe('spike detector', { timeout: 60_000 }, () => {
     const found = detectSpikes(rec, SPIKE_THRESHOLDS.medium);
     const hits = times.map((t) => found.find((d) => Math.abs(d.t - t) < 0.03));
     expect(hits.filter(Boolean).length).toBeGreaterThanOrEqual(11);
-    for (const h of hits.filter((h) => h !== undefined)) expect(h!.kind).toBe('spike');
+    for (const h of hits.filter((h) => h !== undefined)) expect(h!.duration).toBeLessThan(70);
     // The temporal and frontal spikes phase-reverse (negative) at their maximum.
     const reversals = hits.map((h) => h?.reversal?.electrode);
     expect(reversals.filter((e, k) => k % 3 === 0 && e === 'T7').length).toBeGreaterThanOrEqual(3);
@@ -93,22 +93,30 @@ describe('spike detector', { timeout: 60_000 }, () => {
     expect(found / waves).toBeLessThan(0.15);
   });
 
-  it('finds most temporal spikes and sharp waves in the abnormal recording, at F7 / T7', () => {
-    let total = 0, hits = 0, falseHits = 0, minutes = 0;
+  it('finds most temporal spikes in the abnormal recording, at F7 / T7, and leaves the sharp waves', () => {
+    let total = 0, hits = 0, falseHits = 0, minutes = 0, sharp = 0, sharpFound = 0;
     for (const seed of [1, 2, 3]) {
       const rec = synthesize(getScenario('left-temporal-spikes'), seed);
-      const ann = rec.annotations.filter((a) => a.pattern === 'temporal-spikes');
+      const all = rec.annotations.filter((a) => a.pattern === 'temporal-spikes');
+      const ann = all.filter((a) => / spike$/.test(a.label));
+      const sw = all.filter((a) => /sharp wave$/.test(a.label));
       const found = detectSpikes(rec, SPIKE_THRESHOLDS.medium);
-      const tp = found.filter((d) => ann.some((a) => d.t >= a.start - 0.05 && d.t <= a.end));
+      const on = (d: SpikeDetection, list: typeof all) => list.some((a) => d.t >= a.start - 0.05 && d.t <= a.end);
+      const tp = found.filter((d) => on(d, ann));
       total += ann.length;
       hits += ann.filter((a) => tp.some((d) => d.t >= a.start - 0.05 && d.t <= a.end)).length;
-      falseHits += found.length - tp.length;
+      sharp += sw.length;
+      sharpFound += found.filter((d) => on(d, sw)).length;
+      falseHits += found.filter((d) => !on(d, all)).length;
+      for (const d of found) expect(d.duration).toBeLessThan(70);
       minutes += rec.n / rec.fs / 60;
       for (const d of tp) expect(['F7', 'T7', 'Fp1', 'P7', 'A1'], d.maximum).toContain(d.maximum);
       // Where there is a reversal, it is at the left temporal electrodes.
       for (const d of tp) if (d.reversal) expect(d.reversal.electrode).toMatch(/^(F7|T7|F7–T7)$/);
     }
     expect(hits / total).toBeGreaterThan(0.65);
+    expect(sharp).toBeGreaterThan(20);
+    expect(sharpFound / sharp).toBeLessThan(0.2);
     expect(falseHits / minutes).toBeLessThan(1);
   });
 

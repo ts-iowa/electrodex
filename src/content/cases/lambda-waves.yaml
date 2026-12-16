@@ -8,26 +8,61 @@ history: >
   over 20 minutes, then headache. Recently she has had a few brief spells of coloured spots
   without headache. Routine EEG. While her eyes were open the technologist gave her a detailed
   picture to look at. Hyperventilation was not done (she declined).
+summary: >
+  29-year-old woman with migraine with visual aura, and recent brief spells of coloured spots
+  without headache. No medications.
+technical_note: "Hyperventilation was not performed because the patient declined. A picture was given to scan with the eyes open."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [photic]
-  states: [awake, drowsy]
   pdr_frequency: '11'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: present
-  hv_response: not-done
-  photic: driving
+  states: [awake, drowsy]
   drowsiness: present
   sleep_transients: [vertex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: not-done
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-drowsy
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "Brief coloured spots without headache could be occipital seizures rather than migraine aura. Migraine aura spreads over minutes, in zigzags; occipital seizures are usually brief and coloured, often circular. The study is asked which."
   lambda: "While she scans the picture, sharp positive waves follow her eye movements in O1 and O2. They stop when she looks away or closes her eyes: lambda waves, normal. Occipital sharp waves at rest would be another matter."
   pdr_frequency: "The PDR is 11 Hz, at the fast end of the usual adult range: normal."
+  ied: "Look at O1 and O2 with the eyes closed and in drowsiness, where occipital discharges would show. The only sharp occipital waves are lambda waves (eyes open, scanning) and POSTS (drowsy), both surface-positive and both normal."
+  photic: "Driving near the PDR frequency, symmetric, with no photoparoxysmal response. In someone with visual symptoms, a photoparoxysmal or occipital response would matter."
+  correlation: "No epileptiform abnormality, and nothing focal over the occipital regions in particular, which is the region the question is about."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "An 11 Hz PDR"
+    text: "Eleven waves a second, symmetric, attenuating with eye opening: at the fast end of normal."
+  - at: { pattern: lambda-waves, n: 1 }
+    title: "Lambda waves"
+    text: "Eyes open, scanning the picture: triangular, surface-positive occipital waves after each saccade, on both sides. In the double banana they point down in P3-O1 and P4-O2."
+  - at: { t: 60 }
+    title: "Eyes closed"
+    text: "The lambda waves stop and the PDR returns. A sharp occipital wave that kept coming with the eyes closed would not be lambda."
+  - at: { pattern: photic-driving, n: 1 }
+    title: "Photic driving"
+    text: "Driving at 9 Hz, then 11 and 13 Hz, symmetric. No spike-and-wave."
+  - at: { pattern: posts, n: 1 }
+    title: "Drowsy: POSTS"
+    text: "Surface-positive occipital transients in drowsiness, much like lambda waves in shape: both normal, in different states."
+pitfalls:
+  - "Taking lambda waves for occipital spikes. Check the state (eyes open, scanning), the polarity (positive) and that both sides take part."
+  - "Calling an 11 Hz PDR fast. The adult range runs to about 12 Hz and beyond."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

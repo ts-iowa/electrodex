@@ -43,7 +43,8 @@ export interface ReportQuestion {
   explain: string;
 }
 
-export type ReportHeading = 'description' | 'impression' | 'correlation';
+/** The five sections of a routine EEG report (ACNS Guideline 7). */
+export type ReportHeading = 'history' | 'technical' | 'description' | 'impression' | 'correlation';
 
 export interface ReportSection {
   id: string;
@@ -82,7 +83,9 @@ export interface ReportTemplate {
 }
 
 export const REPORT_HEADINGS: Record<ReportHeading, string> = {
-  description: 'Description of the record',
+  history: 'History',
+  technical: 'Technical description',
+  description: 'EEG description',
   impression: 'Impression',
   correlation: 'Clinical correlation',
 };
@@ -104,7 +107,53 @@ export interface ReviewCase {
   notes: Record<string, string>;
   /** Pattern → how many to mark, overriding the find rule. */
   find: Record<string, number>;
+  /** The report's History section: one or two sentences (age, sex, the problem, medications). */
+  summary: string;
+  /** Added to the technical description: what was left out and why, anything unusual. */
+  technicalNote: string;
+  /** The comparison with a previous EEG, for the clinical correlation (empty: none available). */
+  prior: string;
+  /** A guided read of the recording, shown after submitting: where to look, and what is there. */
+  tour: TourStep[];
+  /** Mistakes readers commonly make with this study. */
+  pitfalls: string[];
   reviewed: boolean;
+}
+
+/**
+ * Where a tour step goes in the recording: a time (s), the n-th example (from 1) of a pattern in
+ * the engine's ground truth, or the start of the first segment of a state.
+ */
+export interface TourAt {
+  t?: number;
+  pattern?: string;
+  n?: number;
+  state?: State;
+}
+
+export interface TourStep {
+  at: TourAt;
+  title: string;
+  text: string;
+}
+
+/** The time (s) a tour step goes to, or null if the recording has no such place. */
+export function tourTime(at: TourAt, annotations: Annotation[], segments: Segment[]): number | null {
+  if (typeof at.t === 'number') return at.t;
+  if (at.state) return segments.find((s) => s.state === at.state)?.start ?? null;
+  if (at.pattern) {
+    const list = annotations.filter((a) => a.pattern === at.pattern && !/blocked/i.test(a.label));
+    const a = list[(at.n ?? 1) - 1];
+    return a ? (a.start + a.end) / 2 : null;
+  }
+  return null;
+}
+
+/** The technical description of a review recording: what was recorded, and how. */
+export function technicalText(durationSeconds: number, note = ''): string {
+  const min = Math.round(durationSeconds / 60);
+  const base = `Digital EEG recorded for ${min} minutes with 21 electrodes (19 scalp and 2 ear) placed by the International 10–20 System, with a single ECG channel and photic stimulator marks, reviewed in bipolar and referential montages.`;
+  return note.trim() ? `${base} ${note.trim()}` : base;
 }
 
 /* ------------------------------------------------------------------ what is unlocked */
@@ -301,22 +350,40 @@ const sentence = (s: string) => {
   return t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.') : '';
 };
 
+/** Case values for {name} in report phrases. */
+export type ReportVars = Record<string, string>;
+
+const NO_VALUE: ReportVars = { prior: 'No previous EEG was available for comparison.' };
+
+const fill = (s: string, vars: ReportVars) => s.replace(/\{(\w+)\}/g, (m, k) => (k === 'list' ? m : (vars[k] || NO_VALUE[k] || '')));
+
 /** One question's sentence in the written report, from the chosen options. */
-export function phrase(q: ReportQuestion, chosen: string[]): string {
+export function phrase(q: ReportQuestion, chosen: string[], vars: ReportVars = {}): string {
   const opts = q.options.filter((o) => chosen.includes(o.id));
   if (!opts.length) return '';
-  if (q.type === 'single' || opts.some((o) => o.exclusive)) return sentence(opts[0].report ?? opts[0].text);
-  const parts = opts.map((o) => o.report ?? o.text.toLowerCase());
+  if (q.type === 'single' || opts.some((o) => o.exclusive)) return sentence(fill(opts[0].report ?? opts[0].text, vars));
+  const parts = opts.map((o) => fill(o.report ?? o.text.toLowerCase(), vars)).filter(Boolean);
+  // A list of whole sentences (the clinical correlation) is written one after another.
+  if ((q.report ?? '{list}') === '{list}' && parts.every((p) => /[.!?]$/.test(p))) return parts.map(sentence).join(' ');
   return sentence((q.report ?? '{list}').replace('{list}', joinList(parts)));
 }
 
 export type WrittenReport = Array<{ heading: ReportHeading; title: string; text: string }>;
 
+/** What the case gives the written report: its history summary, technical text and {values}. */
+export interface ReportContext {
+  history?: string;
+  technical?: string;
+  vars?: ReportVars;
+}
+
 /** The report as prose, under its headings, from a set of answers to the open questions. */
-export function writeReport(tpl: ReportTemplate, done: Set<string>, answers: Answers): WrittenReport {
-  const by: Record<ReportHeading, string[]> = { description: [], impression: [], correlation: [] };
+export function writeReport(tpl: ReportTemplate, done: Set<string>, answers: Answers, ctx: ReportContext = {}): WrittenReport {
+  const by: Record<ReportHeading, string[]> = { history: [], technical: [], description: [], impression: [], correlation: [] };
+  if (ctx.history?.trim()) by.history.push(sentence(ctx.history));
+  if (ctx.technical?.trim()) by.technical.push(sentence(ctx.technical));
   for (const { section, question } of openQuestions(tpl, done)) {
-    const p = phrase(question, answers[question.id] ?? []);
+    const p = phrase(question, answers[question.id] ?? [], ctx.vars);
     if (p) by[section.heading].push(p);
   }
   return (Object.keys(by) as ReportHeading[]).filter((h) => by[h].length).map((h) => ({ heading: h, title: REPORT_HEADINGS[h], text: by[h].join(' ') }));

@@ -7,25 +7,62 @@ history: >
   A 20-year-old man had a first generalized tonic-clonic seizure after a night of studying for
   exams. His routine EEG was normal. This is a sleep-deprived EEG (he slept 3 hours). He takes no
   medications. Hyperventilation was not done (the study ran short of time).
+summary: >
+  20-year-old man after a first generalized tonic-clonic seizure following sleep loss. A previous
+  routine EEG was normal. No medications.
+technical_note: "Hyperventilation was not performed because the study ran short of time."
+prior: "Compared with the previous routine EEG, which was normal, this study is again normal, now after sleep deprivation and with sleep through N3."
 answers:
+  purpose: seizures
+  conditions: [sleep-deprived]
   activation: [photic]
-  states: [awake, drowsy, n2, n3]
   pdr_frequency: '10'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: not-done
-  photic: driving
+  states: [awake, drowsy, n2, n3]
   drowsiness: present
   sleep_transients: [vertex, spindles, kcomplex, posts]
+  sleep_symmetry: symmetric
   n3: present
+  hv_response: not-done
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal, prior]
 notes:
+  purpose: "After a first seizure, a sleep-deprived study is done to look for the epileptiform discharges a routine study can miss."
+  conditions: "He slept 3 hours: sleep deprivation, which the technical description records. It makes sleep, and the discharges sleep can bring out, more likely."
   n3: "In the last minute high-voltage frontal delta fills much more than a fifth of each page: N3. Sleep deprivation makes deep sleep more likely in a short study. This delta is normal sleep, not slowing."
+  photic: "Driving near the PDR frequency and at 10 Hz to the 5 Hz flashes (a harmonic), symmetric. No photoparoxysmal response, which matters in a young person with a generalized seizure."
+  ied: "No generalized spike-and-wave or polyspikes in wakefulness, sleep or photic stimulation, and nothing focal."
+  correlation: "Compare with the previous EEG, as Guideline 7 asks, and say what this study adds: sleep deprivation and sleep through N3, still with no epileptiform abnormality. A generalized seizure after sleep loss is common, and this study found nothing epileptiform."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "Wakefulness"
+    text: "A 10 Hz PDR, symmetric and reactive, despite the sleep loss."
+  - at: { pattern: photic-driving, n: 1 }
+    title: "Photic at 5 Hz"
+    text: "A 10 Hz occipital response: a harmonic of the flash rate. Then driving at 9–15 Hz. Watch every train for spike-and-wave, which would be a photoparoxysmal response: there is none."
+  - at: { state: drowsy }
+    title: "Drowsiness"
+    text: "Sleep comes quickly after sleep deprivation. Vertex waves and POSTS follow."
+  - at: { pattern: sleep-spindle, n: 1 }
+    title: "N2"
+    text: "Spindles and K-complexes, symmetric."
+  - at: { state: n3 }
+    title: "N3"
+    text: "High-voltage (75 µV or more) frontal delta fills over 20% of the page: slow-wave sleep. It is normal sleep, not slowing; widen the page to 30 s to judge the 20%."
+pitfalls:
+  - "Calling N3 delta “generalized slowing”. Stage the sleep first; delta in N3 is expected."
+  - "Leaving out sleep deprivation. It is a condition of the recording that the reader needs."
+  - "Leaving out the comparison with the previous EEG when there is one."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

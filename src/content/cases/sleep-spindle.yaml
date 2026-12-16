@@ -7,26 +7,61 @@ history: >
   A 30-year-old woman works night shifts and has spells of “zoning out” at work. She fell asleep
   soon after the recording started, so the technologist let the sleep record and did not do
   hyperventilation or photic stimulation. No medications.
+summary: >
+  30-year-old woman who works night shifts, with spells of “zoning out” at work. No medications.
+technical_note: "Hyperventilation and photic stimulation were not performed because the patient fell asleep early in the recording, and sleep was recorded instead."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [none]
-  states: [awake, drowsy, n2]
   pdr_frequency: '10'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: not-done
-  photic: not-done
+  states: [awake, drowsy, n2]
   drowsiness: present
   sleep_transients: [vertex, spindles, kcomplex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: not-done
+  photic: not-done
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "“Zoning out” could be focal impaired-awareness seizures, absences or simply microsleeps in someone working nights. The study is asked whether the spells are epileptic."
+  conditions: "Shift work is not formal sleep deprivation for the study. Nothing was given to make her sleep. She fell asleep on her own, which itself says something about her sleepiness."
+  activation: "No HV and no photic: the report should say so, and why, so the reader knows these were not tested."
   sleep_transients: "Spindles of about 13 Hz, a second or so long, frontocentral and symmetric, appear once she reaches N2. Sleep is worth recording: it brings out interictal discharges that wakefulness may not."
-  activation: "No HV and no photic: the report should say so, so the reader knows these were not tested."
+  sleep_symmetry: "Compare C3 and C4 through N2: the spindles come on both sides together and at much the same size."
+  ied: "None in wakefulness, drowsiness or N2."
+  correlation: "No epileptiform and no focal abnormality, in wakefulness and sleep. Falling asleep within minutes of lying down suggests sleepiness. A sleep evaluation can be suggested, and HV and photic were not tested."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "Brief wakefulness"
+    text: "A 10 Hz PDR, symmetric and reactive, for the first two minutes only."
+  - at: { state: drowsy }
+    title: "Asleep within two minutes"
+    text: "The PDR fades and slow eye movements begin. That is quick for a daytime study."
+  - at: { pattern: vertex-wave, n: 1 }
+    title: "A vertex wave"
+    text: "Sharp, surface-negative, phase-reversing at Cz: normal drowsiness."
+  - at: { pattern: sleep-spindle, n: 1 }
+    title: "The first spindle"
+    text: "A 12–14 Hz burst about a second long, waxing and waning, over C3 and C4 equally: N2 has begun."
+  - at: { pattern: k-complex, n: 1 }
+    title: "A K-complex"
+    text: "Broad, biphasic and frontocentral, over half a second in all, with a spindle on its tail."
+pitfalls:
+  - "Forgetting to report the procedures that were not done. The impression is only as strong as the tests the study did."
+  - "Mistaking a run of spindles for a seizure. They wax and wane, last about a second, are symmetric and belong to N2."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

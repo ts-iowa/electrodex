@@ -8,26 +8,60 @@ history: >
   dropping a cup. No convulsions. No medications. Routine EEG; the technologist asked for hand
   movements while the eyes were open. Photic stimulation was not done (the stimulator was out of
   service).
+summary: >
+  23-year-old student with two mornings of brief bilateral arm jerks soon after waking. No
+  convulsions. No medications.
+technical_note: "Photic stimulation was not performed because the stimulator was out of service. Hand movements were tested with the eyes open."
+prior: ""
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [hv]
-  states: [awake]
   pdr_frequency: '10'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: present
   lambda: absent
-  hv_response: buildup
-  photic: not-done
+  states: [awake]
   drowsiness: absent
   sleep_transients: [none]
+  sleep_symmetry: no-sleep
   n3: absent
+  hv_response: buildup
+  photic: not-done
+  ied: none
+  ecg: regular
   impression: normal-awake
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal]
 notes:
+  purpose: "Jerks on waking raise myoclonic seizures, as in juvenile myoclonic epilepsy. Two mornings of jerks without a known diagnosis make these events of uncertain nature."
   mu: "With the eyes open, an arciform rhythm of about 10 Hz sits over C3 and C4. It blocks on the left (C3) when the right hand moves, and on the right (C4) when the left hand moves: a mu rhythm, a normal finding that is not epileptiform."
-  correlation: "Morning myoclonus in a young adult raises juvenile myoclonic epilepsy. A normal awake study does not exclude it; a sleep-deprived EEG is often the next step."
+  photic: "Not performed, and the reason is stated. It matters here: photosensitivity is common in juvenile myoclonic epilepsy, so the study has not tested it."
+  ied: "No spikes or polyspikes. The mu rhythm's pointed negative phases are part of a rhythm, centrally, and block with movement: not discharges."
+  correlation: "No epileptiform and no focal abnormality in wakefulness. With a myoclonic question, Guideline 7 allows suggesting a sleep-deprived EEG with photic stimulation, which raises the yield in juvenile myoclonic epilepsy."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "The PDR"
+    text: "A 10 Hz rhythm at the back, symmetric, attenuating when the eyes open."
+  - at: { pattern: mu-rhythm, n: 4 }
+    title: "Eyes open: the mu rhythm"
+    text: "With the PDR gone, an arciform 10 Hz rhythm is left over C3 and C4, pointed on one side and rounded on the other. Look in C3-P3 and C4-P4, and in the ear montage at C3 and C4."
+  - at: { t: 41 }
+    title: "Right hand moves"
+    text: "The mu over C3, the left side, blocks while the right hand moves, and returns after it. The right side's goes on."
+  - at: { t: 105 }
+    title: "Left hand moves"
+    text: "Now the mu over C4 blocks: movement blocks the mu of the opposite hemisphere."
+  - at: { pattern: hyperventilation-response, n: 2 }
+    title: "Hyperventilation"
+    text: "Bilateral frontal slowing that settles after HV. No spikes, polyspikes or spike-and-wave."
+pitfalls:
+  - "Calling the mu rhythm central spikes. A spike stands out from the background; mu is a rhythm that blocks with movement."
+  - "Leaving photic out of the report without saying why. In a myoclonic question it is a test the study did not do."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

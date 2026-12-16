@@ -299,7 +299,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
       (info?.spikes ?? []).map((d, i) => ({
         ...d,
         id: `spike-${i}`,
-        label: d.kind === 'spike' ? 'Spike' : 'Sharp wave',
+        label: 'Spike',
         note: describeDetection(d),
       })),
     [info],
@@ -1500,7 +1500,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
               disabled={!spikesOn}
               onChange={(e) => update({ spikeSensitivity: (e.currentTarget as HTMLSelectElement).value as SpikeSensitivity })}
               aria-label="Spike detector sensitivity"
-              title="Higher sensitivity finds smaller sharp waves, and more that are not epileptiform"
+              title="Higher sensitivity finds smaller spikes, and more that are not epileptiform"
             >
               {SPIKE_SENSITIVITIES.map((x) => (
                 <option value={x.id}>{x.label}</option>
@@ -1575,7 +1575,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
                             r.kind === 'mark'
                               ? 'Go to this mark (its chip on the event strip edits it)'
                               : r.kind === 'spike'
-                                ? 'Spike detector: go there and read it. It sets most normal sharp transients aside, not all.'
+                                ? 'Spike detector (spikes only, under 70 ms): go there and read it. It sets most normal sharp transients aside, not all.'
                                 : "Technologist's note: go there"
                           }
                           onClick={(e) => (e.stopPropagation(), go())}
@@ -1597,7 +1597,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         {markRows.length > 0 && (
           <p class="readout__hint">
             Click a row to go there. To edit, recolour or delete a mark, click its chip on the event strip.
-            {spikes.length > 0 && ' Detections are candidates: read each one. The detector sets aside positive transients such as POSTS and most vertex waves, but not every sharp normal wave.'}
+            {spikes.length > 0 && ' The detector finds spikes only (under 70 ms): sharp waves are yours to find. Read each detection: it sets aside positive transients such as POSTS and most vertex waves, but not every sharp normal wave.'}
           </p>
         )}
       </>

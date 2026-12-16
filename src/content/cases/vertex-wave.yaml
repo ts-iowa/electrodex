@@ -8,25 +8,60 @@ history: >
   An outside EEG was reported as showing “central sharp waves, possibly epileptiform”. She is
   referred for a repeat study. No medications. Hyperventilation was not done (she is 30 weeks
   pregnant).
+summary: >
+  38-year-old woman, 30 weeks pregnant, with nocturnal awakenings with fear and palpitations. An
+  outside EEG was reported as showing central sharp waves, possibly epileptiform. No medications.
+technical_note: "Hyperventilation was not performed because the patient is 30 weeks pregnant."
+prior: "The outside EEG was reported as showing central sharp waves. In this study the only central sharp waves are vertex waves of drowsiness and sleep, a normal finding, and they are the likely explanation."
 answers:
+  purpose: spells
+  conditions: [none]
   activation: [photic]
-  states: [awake, drowsy, n2]
   pdr_frequency: '10'
+  pdr_amplitude: medium
   pdr_reactivity: attenuates
   pdr_symmetry: symmetric
   ap_gradient: present
   beta: normal
+  slowing: none
   mu: absent
   lambda: absent
-  hv_response: not-done
-  photic: driving
+  states: [awake, drowsy, n2]
   drowsiness: present
   sleep_transients: [vertex, spindles, kcomplex, posts]
+  sleep_symmetry: symmetric
   n3: absent
+  hv_response: not-done
+  photic: driving
+  ied: none
+  ecg: regular
   impression: normal-sleep
-  correlation: normal-not-exclude
+  correlation: [no-ied, no-focal, prior]
 notes:
+  purpose: "Nocturnal episodes of uncertain nature, with a question raised by an earlier report: are these epileptic?"
+  activation: "Photic only. Hyperventilation is usually avoided late in pregnancy, and the technical description says so."
   sleep_transients: "The sharp central waves appear only in drowsiness and sleep, phase-reverse at Cz, and are symmetric: vertex waves. A likely explanation for the outside report is vertex waves over-read as epileptiform."
+  ied: "No epileptiform discharges. Vertex waves are sharp, but they are maximal at the vertex, symmetric, in drowsiness and N2, and part of normal sleep. A central spike would usually be one-sided (C3 or C4), stand out from the background and carry on in wakefulness."
+  correlation: "Answer the referral: compare with the outside EEG and say what the central sharp waves most likely are. Then state no epileptiform and no focal abnormality. Over-reading normal sharp transients is a common cause of a mistaken diagnosis of epilepsy."
+tour:
+  - at: { pattern: posterior-dominant-rhythm, n: 1 }
+    title: "Wakefulness"
+    text: "A 10 Hz PDR, symmetric and reactive. There is nothing sharp centrally while she is awake."
+  - at: { pattern: photic-driving, n: 2 }
+    title: "Photic"
+    text: "Symmetric driving near the PDR frequency, no photoparoxysmal response."
+  - at: { pattern: vertex-wave, n: 1 }
+    title: "The first vertex wave"
+    text: "As drowsiness begins: a sharp surface-negative wave in F3-C3, C3-P3, F4-C4 and C4-P4, reversing around Cz. In the transverse montage it phase-reverses at Cz."
+  - at: { pattern: vertex-wave, n: 3 }
+    title: "Symmetric, and only asleep"
+    text: "Each vertex wave involves both sides equally, though one may be a little lopsided. They come only in drowsiness and sleep. These are the central sharp waves of the outside report."
+  - at: { pattern: sleep-spindle, n: 1 }
+    title: "N2"
+    text: "Spindles, then K-complexes: light sleep with its normal architecture."
+pitfalls:
+  - "Over-reading vertex waves as epileptiform, as the outside report may have done. Midline, symmetric and sleep-bound is the signature of a normal transient."
+  - "Not comparing with the previous study. When a referral asks about an earlier finding, the report should address it directly."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

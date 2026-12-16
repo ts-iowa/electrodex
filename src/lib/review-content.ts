@@ -5,7 +5,7 @@
  */
 import { parse } from 'yaml';
 import reportRaw from '../content/report.yaml?raw';
-import type { ReportTemplate, ReviewCase } from './review';
+import type { ReportTemplate, ReviewCase, TourAt } from './review';
 
 const files = import.meta.glob('../content/cases/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -32,6 +32,19 @@ export const CASES: ReviewCase[] = Object.values(files)
       answers: Object.fromEntries(Object.entries(d.answers ?? {}).map(([k, v]) => [k, list(v)])),
       notes: Object.fromEntries(Object.entries(d.notes ?? {}).map(([k, v]) => [k, String(v).trim()])),
       find: Object.fromEntries(Object.entries(d.find ?? {}).map(([k, v]) => [k, Number(v)])),
+      summary: String(d.summary ?? '').trim(),
+      technicalNote: String(d.technical_note ?? '').trim(),
+      prior: String(d.prior ?? '').trim(),
+      tour: (Array.isArray(d.tour) ? d.tour : []).map((x: any) => ({
+        at: {
+          ...(x.at?.t !== undefined ? { t: Number(x.at.t) } : {}),
+          ...(x.at?.pattern ? { pattern: String(x.at.pattern), n: Number(x.at.n ?? 1) } : {}),
+          ...(x.at?.state ? { state: String(x.at.state) as TourAt['state'] } : {}),
+        },
+        title: String(x.title ?? '').trim(),
+        text: String(x.text ?? '').trim(),
+      })),
+      pitfalls: list(d.pitfalls).map((p) => p.trim()),
       reviewed: d.reviewed === true,
     };
   })

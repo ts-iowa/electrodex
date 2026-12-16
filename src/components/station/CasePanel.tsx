@@ -10,7 +10,9 @@ import {
   scoreReport,
   scoreTask,
   taskPrompt,
+  technicalText,
   totalScore,
+  tourTime,
   unlockedFor,
   unlockersOf,
   visibleOptions,
@@ -89,8 +91,15 @@ export default function CasePanel({ data, kase, annotations, segments, marks, ar
   const answered = tpl.sections.reduce((n, s) => n + s.questions.filter((q) => open(q) && (answers[q.id]?.length ?? 0) > 0).length, 0);
   const report = useMemo(() => scoreReport(tpl, kase, done, answers), [tpl, kase, done, answers]);
   const score = totalScore(report, taskResults);
-  const yours = useMemo(() => writeReport(tpl, done, answers), [tpl, done, answers]);
-  const model = useMemo(() => writeReport(tpl, done, modelAnswers(tpl, kase, done)), [tpl, kase, done]);
+  const duration = segments.length ? segments[segments.length - 1].end : 0;
+  const technical = useMemo(() => technicalText(duration, kase.technicalNote), [duration, kase.technicalNote]);
+  const ctx = useMemo(() => ({ history: kase.summary, technical, vars: { prior: kase.prior } }), [kase.summary, kase.prior, technical]);
+  const yours = useMemo(() => writeReport(tpl, done, answers, ctx), [tpl, done, answers, ctx]);
+  const model = useMemo(() => writeReport(tpl, done, modelAnswers(tpl, kase, done), ctx), [tpl, kase, done, ctx]);
+  const tour = useMemo(
+    () => kase.tour.map((step) => ({ ...step, t: tourTime(step.at, annotations, segments) })).filter((x) => x.t !== null) as Array<(typeof kase.tour)[number] & { t: number }>,
+    [kase.tour, annotations, segments],
+  );
   const lockedNames = useMemo(() => {
     const ids = new Set<string>();
     for (const s of tpl.sections) for (const q of s.questions) if (!open(q)) unlockersOf(q).forEach((id) => !done.has(id) && ids.add(id));
@@ -188,9 +197,17 @@ export default function CasePanel({ data, kase, annotations, segments, marks, ar
           <details class="case__how">
             <summary>How to read this study</summary>
             <ol>
-              <li>Page through the whole recording (◀ ▶ or the arrow keys); the technologist's notes say when the eyes open, HV and photic start.</li>
+              <li>Read the history: what question is the study asked to answer?</li>
+              <li>
+                Page through the whole recording (◀ ▶ or the arrow keys) in the order of a report: the awake background and the PDR first, then state changes and sleep, then
+                hyperventilation and photic stimulation. The technologist's notes say when the eyes open and when HV and photic start.
+              </li>
+              <li>Look at it in more than one montage: the double banana for fields and reversals, the ear montage to measure the PDR.</li>
               <li>Find the waveforms: press <b>Mark</b> beside a task, then click each example on the tracing (Esc stops). Marks keep their name; you can also name a mark yourself.</li>
-              <li>Fill in the report, then submit it. Reveal (the ground truth) opens once you have submitted.</li>
+              <li>
+                Fill in the report, section by section, as in ACNS Guideline 7: history, technical description, EEG description, impression and clinical correlation. Then submit it.
+                The guided read, Reveal (the ground truth) and the spike detector open once you have submitted.
+              </li>
             </ol>
           </details>
         </header>
@@ -294,6 +311,11 @@ export default function CasePanel({ data, kase, annotations, segments, marks, ar
               ) : (
                 <>
                   {sec.intro && <p class="case__hint">{sec.intro}</p>}
+                  {sec.heading === 'technical' && (
+                    <p class="case__given" data-testid="case-technical">
+                      <span class="case__tag mono">from the recording</span> {technical}
+                    </p>
+                  )}
                   {qs.map((q) => {
                     if (!open(q))
                       return (
@@ -377,6 +399,33 @@ export default function CasePanel({ data, kase, annotations, segments, marks, ar
 
         <Written title={showing ? 'Your report' : 'Your report so far'} report={yours} empty="Choose answers above: your report is written here as you go." />
         {showing && <Written title="Model report" report={model} empty="" />}
+
+        {showing && tour.length > 0 && (
+          <section class="case__tour" aria-label="Guided read" data-testid="case-tour">
+            <h3 class="case__written-title">Guided read</h3>
+            <p class="case__hint">The study as an experienced reader goes through it. Each time takes you there.</p>
+            <ol>
+              {tour.map((step) => (
+                <li>
+                  <button type="button" class="case__go mono" onClick={() => onGo(step.t, `${step.title}, ${clockOf(step.t)}`)}>
+                    {clockOf(step.t)}
+                  </button>{' '}
+                  <b>{step.title}.</b> {step.text}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {showing && kase.pitfalls.length > 0 && (
+          <section class="case__tour" aria-label="Pitfalls" data-testid="case-pitfalls">
+            <h3 class="case__written-title">Pitfalls in this study</h3>
+            <ul>
+              {kase.pitfalls.map((p) => (
+                <li>{p}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {lockedNames.length > 0 && (
           <p class="case__hint case__grow">

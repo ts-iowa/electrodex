@@ -2289,6 +2289,30 @@
   margin: 0 0 4px;
 }
 
+/* What the recording itself gives the report (the technical description). */
+.case__given {
+  margin: 2px 0 8px;
+  padding: 4px 6px;
+  background: var(--field);
+  box-shadow: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
+}
+
+/* After submitting: the guided read and the pitfalls. */
+.case__tour {
+  margin: 8px 0;
+  font: 12px / 1.5 var(--font-text);
+}
+
+.case__tour ol,
+.case__tour ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.case__tour li {
+  margin: 0 0 6px;
+}
+
 .case__links {
   margin: 6px 0;
 }

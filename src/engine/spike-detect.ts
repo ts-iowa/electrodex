@@ -5,8 +5,10 @@ import type { Recording } from './types';
 
 /**
  * Automatic spike detection, in the manner of the half-wave detectors used by clinical review
- * software (Gotman & Gloor 1976; Gotman 1982): a candidate is a peak whose two half-waves are each
- * steep, brief and several times larger than the channel's background, with a pointed (not
+ * software (Gotman & Gloor 1976; Gotman 1982). It reports spikes only: waves of 20 to under 70 ms
+ * (IFCN 2017). Sharp waves (70–200 ms) are left to the reader, as is anything slower. A candidate
+ * is a peak whose two half-waves are each steep, brief and several times larger than the
+ * channel's background, with a pointed (not
  * rounded) peak, standing alone rather than as one wave of a rhythm; candidates seen at the same
  * moment in two channels of the longitudinal bipolar montage (or one, with the reversal in the
  * chain) make one detection.
@@ -42,8 +44,6 @@ export interface SpikeDetection {
   reversal?: { electrode: string; polarity: 'negative' | 'positive' };
   /** Electrode where the deflection is largest (average reference): always surface-negative. */
   maximum: string;
-  /** Under 70 ms: a spike; 70–200 ms: a sharp wave. */
-  kind: 'spike' | 'sharp';
 }
 
 export type SpikeSensitivity = 'low' | 'medium' | 'high';
@@ -62,8 +62,9 @@ const PEAK_WINDOW = 0.04;
  * (10 ms at least), summed over both sides, as a fraction of the half-wave amplitude.
  */
 const MIN_POINT = 0.35;
-/** Longest sharp wave (ms); spikes are under 70 ms. */
-const MAX_DURATION = 200;
+/** Spike duration (ms), IFCN 2017: 20 to under 70 ms. Faster is muscle; slower is a sharp wave. */
+const MIN_DURATION = 20;
+const MAX_DURATION = 70;
 /** Absolute floor for a half-wave (µV, bipolar). */
 const MIN_UV = 15;
 /** Channel candidates this close (s) belong to one event. */
@@ -190,14 +191,14 @@ function channelCandidates(x: Float32Array, fs: number, ch: number, minScore: nu
     const lx = l + (hl - v(l)) / (v(l + 1) - v(l) || 1);
     const rx = r - (hr - v(r)) / (v(r - 1) - v(r) || 1);
     const dur = ((rx - lx) / fs) * 2000;
-    // Over 200 ms is a slow wave, not a sharp wave (IFCN).
-    if (dur > MAX_DURATION) continue;
+    // A spike only: 70 ms or more is a sharp wave (or slower), under 20 ms a muscle potential.
+    if (Math.round(dur) >= MAX_DURATION || Math.round(dur) < MIN_DURATION) continue;
     out.push({ i, ch, sign, amp, height: Math.max(a1, a2), dur, score });
   }
   return out;
 }
 
-/** Detect spikes and sharp waves in a recording. `minScore` defaults to the most sensitive setting. */
+/** Detect spikes in a recording. `minScore` defaults to the most sensitive setting. */
 export function detectSpikes(rec: Recording, minScore = SPIKE_THRESHOLDS.high): SpikeDetection[] {
   const m = getMontage(MONTAGE);
   const chans = montageChannels(m);
@@ -327,7 +328,6 @@ export function detectSpikes(rec: Recording, minScore = SPIKE_THRESHOLDS.high): 
       duration: Math.round(top.dur),
       score: Math.round(Math.max(...list.map((c) => c.score)) * 10) / 10,
       channels: list.map((c) => chans[c.ch].label),
-      kind: top.dur < 70 ? 'spike' : 'sharp',
     };
     // Phase reversal: two adjacent channels of a chain (X-Y then Y-Z) deflecting in opposite
     // directions put the extreme at Y. X-Y positive (pen down) and Y-Z negative: Y is negative.
