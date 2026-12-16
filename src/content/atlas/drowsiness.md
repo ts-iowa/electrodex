@@ -126,7 +126,7 @@ quiz:
       - { id: c, text: "Eye blinks", why_not: "Blinks are brief and of the same polarity at Fp1 and Fp2." }
       - { id: d, text: "Sweat artifact", why_not: "Sweat gives very slow, irregular baseline sway, not mirror-image waves at F7 and F8." }
     explanation: "The cornea is positive, so a lateral eye movement makes the electrode it moves toward positive and the opposite one negative. In the double banana that gives mirror-image, opposite-direction waves in the two temporal chains [1, 4]."
-  - stem: "Why do benign variants such as wicket spikes, small sharp spikes and rhythmic mid-temporal theta tend to be over-read in drowsiness?"
+  - stem: "Why do benign variants such as wicket spikes, small sharp spikes and rhythmic temporal theta bursts of drowsiness tend to be over-read in drowsiness?"
     choices:
       - { id: a, text: "They are most common in drowsiness and light sleep, when the background is changing and sharp transients stand out", correct: true }
       - { id: b, text: "They only occur in N3", why_not: "These variants belong to drowsiness and light sleep, not deep sleep." }
@@ -181,7 +181,7 @@ family of patterns, not one [1].
 - **Beta:** often more prominent [3].
 - **Vertex waves and POSTS:** appear in late N1 and continue into N2 [2, 5].
 - **Variants:** rhythmic theta in runs, and the benign variants of drowsiness (wicket spikes, small
-  sharp spikes, rhythmic mid-temporal theta) [1, 3].
+  sharp spikes, rhythmic temporal theta bursts of drowsiness) [1, 3].
 
 ## Scoring N1
 
@@ -206,7 +206,7 @@ Drowsiness is normal. The report should say which states were reached [6]. It ma
 - **Diffuse slowing of encephalopathy:** persists when the patient is clearly alert.
 - **Slow PDR:** measure the PDR when the patient is clearly awake, not in drowsiness, when it
   normally slows [1].
-- **Focal temporal slowing:** drowsy theta and rhythmic mid-temporal theta can look focal; they come
+- **Focal temporal slowing:** drowsy theta and rhythmic temporal theta bursts of drowsiness can look focal; they come
   and go with the state [3].
 - **Eye opening:** blinks are brief, with the same polarity at Fp1 and Fp2, and the PDR stops
   abruptly; slow eye movements are lateral and slow, and the PDR fades gradually.

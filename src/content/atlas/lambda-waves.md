@@ -153,7 +153,7 @@ on the retina [2]. They are named for their shape, like the Greek letter λ.
 - **Shape:** a dominant surface-positive, triangular phase: a steep rise to a sharp apex and a
   slower return, about 160–250 ms in all [3].
 - **Amplitude:** generally below 50 µV [1].
-- **Field:** occipital, bilaterally synchronous, sometimes mildly asymmetric [1, 3].
+- **Field:** occipital [1], bilaterally synchronous, sometimes mildly asymmetric [3].
 - **Timing:** one per saccade, about 100 ms after the eyes land; several a second while scanning
   [2].
 - **State:** awake, eyes open, looking at a patterned scene. Absent with a still gaze, a blank

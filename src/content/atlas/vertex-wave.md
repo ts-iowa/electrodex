@@ -28,7 +28,7 @@ examples:
     notice:
       - "**Shape:** a sharp, mostly negative wave, shorter than half a second, standing clearly out of the low-voltage background [1, 4]."
       - "**Phase reversal at Cz:** Fz-Cz goes down while Cz-Pz goes up. Two channels that share Cz swinging in opposite directions mean Cz is the most negative point: the vertex [4]."
-      - "**Symmetry:** the left (F3-C3, C3-P3) and right (F4-C4, C4-P4) parasagittal chains show it equally [1]."
+      - "**Symmetry:** the left (F3-C3, C3-P3) and right (F4-C4, C4-P4) parasagittal chains show it equally [4]."
   - title: The same vertex waves in a transverse montage
     caption: "The transverse chains run across the head, so the vertex is in the middle of the central chain."
     scenario: sleep-n2-n3
@@ -148,8 +148,8 @@ is falling asleep [2, 3].
 
 ## Key features
 
-- **Shape:** sharp, mostly monophasic negative, sometimes with small positive phases before and
-  after; under 0.5 s [1, 3].
+- **Shape:** sharply contoured and surface-negative, under 0.5 s [1, 3]; mostly monophasic,
+  sometimes with small positive phases before and after [4].
 - **Amplitude:** often 50–150 µV, higher and sharper in children and young adults [4]; rarely over
   250 µV [1].
 - **Field:** maximal at Cz, spreading to C3/C4 and Fz/Pz; bilaterally symmetric [1, 4].
@@ -176,7 +176,8 @@ suggests a lesion on the side where they are smaller [4].
   usually maximal fronto-centrally and often followed by a spindle. A K-complex often begins with a
   vertex-like sharp wave [1, 3, 5].
 - **POSTS:** positive and occipital [1].
-- **Small sharp spikes (benign sporadic sleep spikes):** tiny, very brief, temporal, in light sleep.
+- **Small sharp spikes** (the IFCN glossary discourages the older names *BETS* and *benign sporadic
+  sleep spikes*): tiny, very brief, temporal, in light sleep.
 
 ## Pearls & pitfalls
 

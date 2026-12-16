@@ -5,7 +5,7 @@ title: Posterior dominant rhythm
 summary: The occipital alpha rhythm of relaxed wakefulness with eyes closed, which attenuates when the eyes open.
 significance: normal
 stats:
-  frequency: "8–13 Hz in adults (below 8 Hz is slow for an awake adult)"
+  frequency: "Alpha band (8–13 Hz); in an alert adult 8.5–11.5 Hz, and below 8.5 Hz is slow"
   location: "Occipital maximum, spreading to parietal and posterior temporal regions"
   state: [awake, eyes closed]
   age: "Slower in young children (about 8 Hz by age 3); adult values by adolescence"
@@ -28,7 +28,7 @@ examples:
     marks:
       - { start: 3, end: 13, label: "PDR about 10 Hz, eyes closed", channels: [C3-P3, P3-O1, C4-P4, P4-O2, P7-O1, P8-O2] }
     notice:
-      - "**Frequency:** count the waves between two 1 s grid lines in P4-O2: about 10 in one second, so about 10 Hz, inside the adult range of 8–13 Hz [1]."
+      - "**Frequency:** count the waves between two 1 s grid lines in P4-O2: about 10 in one second, so about 10 Hz, inside the normal adult range of 8.5–11.5 Hz [5]."
       - "**Field:** the rhythm is in every channel from C3-P3 back, and clearly smaller in Fp1-F3 and Fp2-F4: the anterior–posterior gradient [3]."
       - "**Waxing and waning:** the amplitude rises and falls over one to two seconds, giving spindle-shaped groups rather than an even train [3]."
       - "**Symmetry:** the two sides are similar; the right is often a little larger in normal people [3]."
@@ -120,14 +120,14 @@ quiz:
       - { id: b, text: "About 8 Hz", why_not: "Close, but count again: about ten waves fit between two grid lines." }
       - { id: c, text: "About 10 Hz", correct: true }
       - { id: d, text: "About 14 Hz", why_not: "That would be beta; these waves are slower and larger." }
-    explanation: "About ten waves fit in each second, so the PDR here is about 10 Hz (the engine's ground truth for this stretch is 10.2 Hz), reported as 10 Hz to the nearest 0.5 Hz [2]. That is in the middle of the adult range of 8–13 Hz [1]."
+    explanation: "About ten waves fit in each second, so the PDR here is about 10 Hz (the engine's ground truth for this stretch is 10.2 Hz), reported as 10 Hz to the nearest 0.5 Hz [2]. That is in the middle of the normal adult range of 8.5–11.5 Hz [5], inside the alpha band of 8–13 Hz [1]."
   - stem: "An alert 45-year-old has a symmetric posterior rhythm of 7 Hz that attenuates with eye opening. How should it be described?"
     choices:
-      - { id: a, text: "A normal PDR", why_not: "In an alert adult the PDR should be at least 8 Hz; 7 Hz is slow." }
+      - { id: a, text: "A normal PDR", why_not: "In an alert adult the PDR should be at least 8.5 Hz; 7 Hz is slow." }
       - { id: b, text: "A slow PDR, a sign of mild diffuse cerebral dysfunction", correct: true }
       - { id: c, text: "A mu rhythm", why_not: "Mu is central and blocks with movement of the opposite hand, not eye opening." }
       - { id: d, text: "Normal drowsiness", why_not: "The patient is alert. In drowsiness the PDR slows by about 1 Hz and then drops out; measure it in the alert, eyes-closed state." }
-    explanation: "A PDR below 8 Hz in an awake adult is slow and suggests a mild diffuse encephalopathy, though drowsiness must be excluded first by measuring it right after eye closure in a clearly alert patient [1, 3]."
+    explanation: "A PDR below 8.5 Hz in an awake adult is slow [5] and suggests a mild diffuse encephalopathy [3]. Exclude drowsiness first: measure it with the patient clearly alert, more than a second after eye closure [2]."
   - stem: "An alert adult's PDR is 8 Hz over the left hemisphere and 10 Hz over the right; both attenuate with eye opening. How should this be described?"
     choices:
       - { id: a, text: "A marked frequency asymmetry, suggesting dysfunction on the left (the slower side)", correct: true }
@@ -135,6 +135,13 @@ quiz:
       - { id: c, text: "A sign of dysfunction on the right (the faster side)", why_not: "The slower side is the abnormal one." }
       - { id: d, text: "Drowsiness", why_not: "Drowsiness slows both sides together; it does not make one side consistently slower." }
     explanation: "ACNS terminology grades a consistent frequency asymmetry of 0.5–1 Hz as mild and of more than 1 Hz as marked [2]; the IFCN glossary treats a PDR difference of 1 Hz or more as abnormal in practice [1]. A consistently slower PDR points to dysfunction of that hemisphere [3, 4]."
+  - stem: "In an ipsilateral ear reference montage, an alert adult's PDR is 10 Hz on both sides, about 56 µV at O1 and 40 µV at O2. How should this be described?"
+    choices:
+      - { id: a, text: "Abnormal: lower on the right, since the left is more than 35% higher", correct: true }
+      - { id: b, text: "Normal: the left is less than 50% higher", why_not: "50% is the limit when the right is the higher side. The right is normally a little larger, so a left-higher asymmetry has a stricter limit: 35%." }
+      - { id: c, text: "Abnormal: lower on the left", why_not: "The left is the higher side here. The lower side is the one that may be abnormal." }
+      - { id: d, text: "Normal: the right is often the lower side", why_not: "It is the other way round: the right is normally a little higher." }
+    explanation: "The left is 40% higher than the right (56 against 40 µV). Because the right is normally slightly larger, the normal limits differ by side: the right may be up to 50% higher than the left, the left only up to 35% higher than the right [6]. Had the right been 40% higher, this would be normal; here the right is abnormally low. Check the electrodes, then look for something between cortex and scalp on the low side, such as a subdural collection [3]. ACNS terminology, which has one limit for both sides, would call it a mild voltage asymmetry (under 50%) [2]."
   - stem: "During eye opening the PDR attenuates normally over the right hemisphere but persists over the left. What does this suggest?"
     choices:
       - { id: a, text: "A normal asymmetry of reactivity", why_not: "Normal reactivity is bilateral; a persistent one-sided failure is not normal." }
@@ -142,27 +149,14 @@ quiz:
       - { id: c, text: "A lesion on the right (the side that attenuates)", why_not: "The abnormal side is the one that fails to react." }
       - { id: d, text: "Drowsiness", why_not: "Drowsiness affects both sides; it does not cause a one-sided failure of reactivity." }
     explanation: "A one-sided failure of the PDR to attenuate (the Bancaud phenomenon) points to dysfunction on the side that fails to react, usually a parietal or temporal lesion [3, 4]."
-  - stem: "The eyes are open. What is the boxed alpha-frequency activity?"
-    tracing:
-      scenario: mu-rhythm
-      seed: 3108
-      start: 86
-      seconds: 4
-      channels: [F3-C3, C3-P3, P3-O1, F4-C4, C4-P4, P4-O2]
-      marks:
-        - { start: 86, end: 90, label: "?", channels: [F3-C3, C3-P3, F4-C4, C4-P4] }
-    choices:
-      - { id: a, text: "The PDR", why_not: "The eyes are open, and P3-O1 and P4-O2 are quiet: the PDR would be largest there and attenuated by eye opening." }
-      - { id: b, text: "The mu rhythm", correct: true }
-      - { id: c, text: "Photic driving", why_not: "There are no flashes; photic driving appears only during photic stimulation." }
-      - { id: d, text: "Beta activity", why_not: "Count the waves in C3-P3: about ten per second, in the alpha band, not beta." }
-    explanation: "A central alpha-frequency rhythm that persists with the eyes open is the mu rhythm. The PDR is largest occipitally and is attenuated by eye opening [1, 3]. To confirm mu, ask the patient to move the opposite hand: mu blocks."
 
 references:
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
   - "Hirsch LJ, Fong MWK, Leitinger M, et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 version. J Clin Neurophysiol. 2021;38(1):1-29. doi:10.1097/WNP.0000000000000806. PMID: 33475321."
   - "Schomer DL, Lopes da Silva FH, eds. Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields. 7th ed. Oxford University Press; 2017."
   - "Tatum WO, ed. Handbook of EEG Interpretation. 3rd ed. Springer Publishing; 2021."
+  - "Marcuse LV, Schneider M, Mortati KA, Donnelly KM, Arnedo V, Grant AC. Quantitative analysis of the EEG posterior-dominant rhythm in healthy adolescents. Clin Neurophysiol. 2008;119(8):1778-1781. doi:10.1016/j.clinph.2008.02.023. PMID: 18486545."
+  - "Al Sawaf A, Gudlavalleti A, Murr NI. EEG Basal Cortical Rhythms (archived). In: StatPearls [Internet]. Treasure Island (FL): StatPearls Publishing; updated July 4, 2023. NCBI Bookshelf NBK532986. Citing Niedermeyer E. Alpha rhythms as physiological and abnormal phenomena. Int J Psychophysiol. 1997;26(1-3):31-49."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false
@@ -183,10 +177,12 @@ awake background is normal [3].
 
 ## Key features
 
-- **Frequency:** 8–13 Hz in adults [1]. Most healthy adults are between 9 and 11 Hz, and it stays
-  at 8 Hz or more into old age in healthy people [3]. Young children are slower, reaching about
+- **Frequency:** in the alpha band, 8–13 Hz [1], but healthy adolescents and adults fall in a
+  narrower range: below 8.5 Hz or above 11.5 Hz is abnormal [5]. Most are between 9 and 11 Hz. In
+  healthy old age it may drift a little lower but stays at 8 Hz or more [3]. Young children are slower, reaching about
   8 Hz by age 3 [3].
-- **Field:** maximal occipitally, spreading to the parietal and posterior temporal regions [1].
+- **Field:** over the posterior head regions, maximal occipitally [1], spreading to the parietal and
+  posterior temporal regions [3].
   Lower-voltage, faster activity in front and higher-voltage, slower activity behind is the
   anterior–posterior gradient [2].
 - **Amplitude:** mostly below 50 µV in adults, often much higher in children [1]. Judge amplitude
@@ -200,7 +196,8 @@ awake background is normal [3].
 ## How to measure it
 
 1. Pick relaxed wakefulness with the eyes closed, but not the first second after eye closure: the
-   rhythm briefly runs faster there (the *alpha squeak*) [2].
+   rhythm briefly runs faster there (the *alpha squeak*) [3]. ACNS terminology asks for a wait of
+  more than a second after eye closure [2].
 2. Count the waves in P3-O1 or P4-O2 over one second, or over several seconds and divide. Report it
    to the nearest 0.5 Hz [2].
 3. Confirm that it attenuates with eye opening [2].
@@ -208,15 +205,18 @@ awake background is normal [3].
 
 ## Clinical significance
 
-- **Slow PDR:** below 8 Hz in an alert adult is abnormal and points to diffuse cerebral
+- **Slow PDR:** below 8.5 Hz in an alert adult is abnormal [5]. It points to diffuse cerebral
   dysfunction, such as a toxic-metabolic or medication effect or a degenerative disease [3, 4].
-  Exclude drowsiness first: measure it right after the patient is alerted.
+  Exclude drowsiness first: measure it right after the patient is alerted, more than a second after
+  eye closure [2].
 - **Frequency asymmetry:** a consistent difference of 0.5–1 Hz is a mild asymmetry and of more than
   1 Hz a marked one [2]; the IFCN glossary treats 1 Hz or more as abnormal in practice [1]. The
   slower side is the abnormal one [3, 4].
-- **Amplitude asymmetry:** under 50 % is mild and 50 % or more is marked, measured in a referential
-  montage [2]; more than 50 % is abnormal in practice [1]. The right is often slightly larger in
-  normal people [3]. A lower side suggests dysfunction there, or something between cortex and
+- **Amplitude asymmetry:** judge it in a referential montage (O1 and O2 to the ipsilateral ear)
+  [2, 6]. The right is normally slightly larger [3], so the normal limits differ by side: the right
+  may be up to 50 % higher, the left only up to 35 % [6]. ACNS terminology grades a consistent
+  voltage asymmetry under 50 % as mild and 50 % or more as marked [2]; the IFCN glossary treats
+  more than 50 % as abnormal [1]. A lower side suggests dysfunction there, or something between cortex and
   electrode, such as a subdural collection; a higher side over a skull defect is a breach effect [2, 3].
 - **One-sided failure to attenuate** (the *Bancaud phenomenon*) points to a lesion on the side that
   does not react, usually parietal or temporal [3].

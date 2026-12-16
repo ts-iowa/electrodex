@@ -5,7 +5,7 @@ title: Mu rhythm
 summary: An arch-shaped alpha-frequency rhythm over the central regions that is blocked by movement of the opposite hand, not by eye opening.
 significance: normal
 stats:
-  frequency: "7–11 Hz (alpha band), often near the PDR frequency"
+  frequency: "7–11 Hz (mostly in the alpha band), often near the PDR frequency"
   location: "Central (C3/C4), sometimes Cz; one or both sides, often asynchronous"
   state: [awake, eyes open, eyes closed]
   age: "Adolescents and adults"
@@ -28,7 +28,7 @@ examples:
     notice:
       - "**Field:** the rhythm sits in F3-C3, C3-P3, F4-C4 and C4-P4, the channels that contain C3 or C4. The occipital channels are quiet because the eyes are open [2]."
       - "**Phase reversal:** F3-C3 and C3-P3 swing in opposite directions: in a bipolar chain this means the field is maximal at the shared electrode, C3."
-      - "**Shape:** sharp, surface-negative peaks and rounded troughs, like a row of Greek letters µ or arches [1, 4]."
+      - "**Shape:** arch-shaped waves [1]: sharp, surface-negative peaks and rounded troughs, like a row of Greek letters µ [4]."
   - title: The right hand moves and the left mu blocks
     caption: "The technologist asks for right-hand movement at 24 s (see the note under the tracing)."
     scenario: mu-rhythm
@@ -39,7 +39,7 @@ examples:
     notice:
       - "The left central (C3) mu disappears from F3-C3 and C3-P3 as the right hand moves: the mu is blocked by movement of the **opposite** (contralateral) hand [2, 3]."
       - "The right central mu is reduced less: the same-side block is weaker [3]."
-      - "Nothing happens to the eyes. Eye opening, which blocks the PDR, does not block mu [1]."
+      - "Nothing happens to the eyes. Eye opening, which blocks the PDR, does not block mu [4]."
   - title: A Laplacian montage brings out the mu
     caption: "The first example again in a Laplacian (Hjorth) montage, which subtracts the average of each electrode's neighbours and so sharpens small, local fields."
     scenario: mu-rhythm
@@ -176,7 +176,7 @@ abnormality.
 
 - **Frequency:** 7–11 Hz, often near the PDR frequency. A beta component at about twice the
   frequency is common [2].
-- **Morphology:** arch-shaped, with sharp surface-negative peaks and rounded positive troughs [1, 4].
+- **Morphology:** arch-shaped [1], with sharp surface-negative peaks and rounded positive troughs [4].
 - **Amplitude:** mostly below 50 µV [1].
 - **Field:** small, over C3 and C4, sometimes Cz. In the double banana it reverses phase at C3 or C4
   in the parasagittal chains (F3-C3 against C3-P3) [4].

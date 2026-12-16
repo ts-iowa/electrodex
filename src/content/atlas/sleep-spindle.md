@@ -109,7 +109,7 @@ quiz:
       - { id: a, text: "A right hemisphere (cortical or thalamic) lesion", correct: true }
       - { id: b, text: "A normal variant", why_not: "Spindles are normally symmetric; persistent one-sided absence is abnormal." }
       - { id: c, text: "A left hemisphere lesion", why_not: "The abnormal side is the one where the spindles are missing." }
-    explanation: "Persistent asymmetry of spindles points to dysfunction on the side where they are reduced or absent, involving the hemisphere or the thalamus [3, 5]."
+    explanation: "Persistent asymmetry of spindles points to dysfunction on the side where they are reduced or absent, involving the hemisphere or the thalamus [5]."
   - stem: "On this page, what is the frequency of the burst in the central channels?"
     tracing:
       scenario: sleep-n2-n3
@@ -176,7 +176,7 @@ K-complexes) as present and normal, present but abnormal (asymmetric, wrong loca
 poorly formed), or absent [6]. Abnormal:
 
 - **Persistent asymmetry or one-sided absence:** points to a lesion of the hemisphere or thalamus on
-  the side with fewer spindles [3, 5].
+  the side with fewer spindles [5].
 - **Absent spindles** in a record that otherwise looks asleep: may reflect encephalopathy or thalamic
   dysfunction. In an ICU recording, preserved sleep spindles are a favourable sign [5].
 - **Excessive, fast spindles:** often a benzodiazepine or barbiturate effect [5].

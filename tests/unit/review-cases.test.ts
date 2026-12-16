@@ -36,7 +36,14 @@ function truth(rec: Recording, scenarioId: string): Record<string, string[]> {
   const states = new Set(rec.segments.map((s) => s.state));
   const pdr = rec.annotations.filter((a) => a.pattern === 'posterior-dominant-rhythm');
   const hz = pdr.reduce((s, a) => s + parseFloat(a.label.slice(4)), 0) / pdr.length;
-  const asym = pdr.map((a) => /by (\d+)%/.exec(a.label)).map((m) => (m ? Number(m[1]) : 0));
+  // Normal limits differ by side: the right may be up to 50% higher than the left, the left up
+  // to 35% higher than the right. The engine labels the difference as a share of the larger side.
+  const asymOk = pdr.every((a) => {
+    const m = /(R > L|L > R) by (\d+)%/.exec(a.label);
+    if (!m) return true;
+    const ratio = 1 / (1 - Number(m[2]) / 100);
+    return ratio <= (m[1] === 'R > L' ? 1.5 : 1.35);
+  });
   const sleep = (
     [
       ['vertex-wave', 'vertex'],
@@ -57,9 +64,10 @@ function truth(rec: Recording, scenarioId: string): Record<string, string[]> {
       states.has('n2') && 'n2',
       states.has('n3') && 'n3',
     ].filter(Boolean) as string[],
-    pdr_frequency: [String(Math.round(hz))],
+    // ACNS 2021: to the nearest 0.5 Hz.
+    pdr_frequency: [String(Math.round(hz * 2) / 2)],
     pdr_reactivity: [states.has('awake-eo') ? 'attenuates' : 'untested'],
-    pdr_symmetry: [Math.max(...asym) <= 50 ? 'symmetric' : '?'],
+    pdr_symmetry: [asymOk ? 'symmetric' : '?'],
     // The PDR generator's default amplitude gives 40–60 µV in O1/O2 to the ear.
     pdr_amplitude: [sc.generators.some((g) => g.id === 'posterior-dominant-rhythm' && (g.params as any)?.amplitude) ? '?' : 'medium'],
     // No generator makes slowing or discharges in the review recordings yet.

@@ -180,7 +180,7 @@ Normal K-complexes mark N2. Report them (with spindles) as present and normal, p
 
 ## Don't confuse with
 
-- **Vertex wave:** shorter (under 0.5 s), sharper, centred at Cz and mostly monophasic [4, 7].
+- **Vertex wave:** shorter (under 0.5 s), sharper and centred at Cz [4, 7], and mostly monophasic [5].
 - **Frontal sharp waves or spikes:** not tied to stimuli or to N2 architecture, often lateralised,
   and usually briefer.
 - **Slow-wave sleep delta:** the continuous polymorphic delta of N3, not single biphasic events.

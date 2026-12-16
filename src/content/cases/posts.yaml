@@ -38,7 +38,7 @@ answers:
   correlation: [no-ied, no-focal, prior]
 notes:
   purpose: "After a first seizure the study looks for epileptiform discharges, which raise the chance of another seizure and point to an epilepsy type."
-  sleep_transients: "The occipital sharp waves are surface positive (they point down in P3-O1 and P4-O2, phase-reversing at O1 and O2), come only in sleep, often in runs, and are on both sides: POSTS, a normal finding."
+  sleep_transients: "The occipital sharp waves are surface positive (they point up in P3-O1 and P4-O2, the last channels of the chains, and down at O1 and O2 in the ear montage), come only in sleep, often in runs, and are on both sides: POSTS, a normal finding."
   hv_response: "Little or no change with HV: normal, especially in an adult."
   ied: "None. The occipital sharp waves of sleep are POSTS: surface-positive, bilateral, sleep only. An occipital spike would be surface-negative and stand out from the background, usually with an after-going slow wave."
   correlation: "Answer the referral, which asks about the earlier report: compare with the previous EEG and say what the occipital waves are. Then state no epileptiform and no focal abnormality. A sleep-deprived EEG can be suggested if one has not been done."
@@ -51,7 +51,7 @@ tour:
     text: "Three minutes of HV with almost no change: normal."
   - at: { pattern: posts, n: 1 }
     title: "The occipital sharp waves"
-    text: "A run of POSTS as drowsiness begins: triangular waves at O1 and O2, pointing down in P3-O1 and P4-O2. Down in the last channel of a chain means O1 and O2 are positive."
+    text: "A run of POSTS as drowsiness begins: triangular waves at O1 and O2, pointing up in P3-O1 and P4-O2. Up in the last channel of a chain means its last electrode, O1 or O2, is positive: there is no phase reversal to see, because the chain ends there."
   - at: { pattern: posts, n: 3 }
     title: "Check the polarity"
     text: "Switch to the ear montage: O1 and O2 deflect down (positive), on both sides together. Surface-positive and bilateral: POSTS."

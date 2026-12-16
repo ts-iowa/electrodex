@@ -57,7 +57,7 @@ tour:
     text: "The alpha fades, slow lateral eye movements roll through F7 and F8, and diffuse theta takes over. This is the commonest thing in an EEG to be misread as slowing."
   - at: { pattern: posts, n: 1 }
     title: "POSTS"
-    text: "Surface-positive occipital transients, on both sides, only in drowsiness and sleep. They point down in P3-O1 and P4-O2."
+    text: "Surface-positive occipital transients, on both sides, only in drowsiness and sleep. They point up in P3-O1 and P4-O2: O1 and O2, the second electrode of each, are positive."
   - at: { pattern: vertex-wave, n: 1 }
     title: "A vertex wave"
     text: "A sharp surface-negative wave phase-reversing at Cz, symmetric: normal drowsiness."

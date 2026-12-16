@@ -42,9 +42,9 @@ entries:
   - { number: 12, code: SWS, id: slow-wave-sleep, name: Slow-wave sleep (N3), section: sleep, significance: normal, generator: slow-waves, state: n3, channel: Fp2-F4 }
   - { number: 13, code: REM, id: rem-sleep, name: REM sleep, section: sleep, significance: normal }
   - { number: 14, code: WKT, id: wicket-spikes, name: Wicket spikes, section: benign-variants, significance: benign-variant }
-  - { number: 15, code: BSS, id: benign-sporadic-sleep-spikes, name: Benign sporadic sleep spikes, section: benign-variants, significance: benign-variant }
+  - { number: 15, code: BSS, id: benign-sporadic-sleep-spikes, name: Small sharp spikes, section: benign-variants, significance: benign-variant }
   - { number: 16, code: P146, id: positive-spikes-14-6, name: 14 & 6 Hz positive spikes, section: benign-variants, significance: benign-variant }
-  - { number: 17, code: RMT, id: rmtd, name: Rhythmic mid-temporal theta of drowsiness, section: benign-variants, significance: benign-variant }
+  - { number: 17, code: RMT, id: rmtd, name: Rhythmic temporal theta burst of drowsiness, section: benign-variants, significance: benign-variant }
   - { number: 18, code: SRD, id: sreda, name: SREDA, section: benign-variants, significance: benign-variant }
   - { number: 19, code: CIG, id: midline-theta, name: Midline theta (Ciganek), section: benign-variants, significance: benign-variant }
   - { number: 20, code: BRC, id: breach-rhythm, name: Breach rhythm, section: benign-variants, significance: benign-variant }

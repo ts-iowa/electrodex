@@ -68,12 +68,15 @@ chains are a little low, and the real examples have more beta (partly muscle).
 
 ## #001 Posterior dominant rhythm (PDR)
 
-- **Frequency:** 8–13 Hz in adults; ≥ 8.5 Hz expected in an alert adult. Measure in the first
-  seconds after eye closure. Slows about 1 Hz in drowsiness before dropping out.
+- **Frequency:** alpha band 8–13 Hz (IFCN); in alert adolescents and adults 8.5–11.5 Hz (Marcuse
+  2008: below 8.5 or above 11.5 Hz is abnormal). Measure more than 1 s after eye closure, past the
+  alpha squeak (ACNS 2021), with the patient clearly alert. Slows about 1 Hz in drowsiness before
+  dropping out.
 - **Shape:** sinusoidal to slightly sharpened, waxing and waning over 1–3 s (spindle-shaped
   envelopes).
 - **Amplitude:** 20–60 µV referential at O1/O2 in most adults (can exceed 100 µV in youth);
-  right often a little higher (normal asymmetry up to about 50 %, most < 20 %).
+  right often a little higher. Normal limits by side (StatPearls, after Niedermeyer 1997): right
+  up to 50 % higher, left up to 35 % higher; most people differ by under 20 %.
 - **Field:** maximal O1/O2, but P3/P4 and P7/P8 are nearly as large and C3/C4 carry about half;
   falls off frontally. Because O1 and P3 are much alike, **P3-O1 is often no larger than C3-P3 or
   T7-P7** in the double banana, and F3-C3 shows clear alpha too.
@@ -92,7 +95,7 @@ chains are a little low, and the real examples have more beta (partly muscle).
 - **Frequency:** > 13 Hz, mostly 18–25 Hz.
 - **Shape:** low-voltage, irregular, rides on everything else.
 - **Amplitude:** usually < 20 µV; persistently > 25 µV is excessive (often drug effect).
-- **Field:** frontal and central; sometimes widespread. Symmetric within about 35 %.
+- **Field:** frontal and central; sometimes widespread. Symmetric; a persistent, clear asymmetry is significant (no agreed threshold).
 - **State:** more prominent in drowsiness and N1/N2, less in N3.
 - **Engine:** `beta-activity` (band 20 ± 3 Hz, F3/F4 sources + diffuse).
 - **Compared with real tracings:** measured on the awake examples above. Real beta reads 2–4 µV
@@ -101,7 +104,7 @@ chains are a little low, and the real examples have more beta (partly muscle).
 ## #003 Mu rhythm
 
 - **Frequency:** 7–11 Hz, often near the PDR frequency; a beta component at 2× is common.
-- **Shape:** arciform / comb: sharp surface-negative peaks, rounded positive troughs.
+- **Shape:** arch-shaped: sharp surface-negative peaks, rounded positive troughs.
 - **Amplitude:** usually < 50 µV; in bipolar chains a little larger than the surrounding background,
   not dominating it.
 - **Field:** small, C3/C4 (sometimes Cz); phase reversal at C3/C4 in the parasagittal chains
@@ -124,13 +127,14 @@ chains are a little low, and the real examples have more beta (partly muscle).
   rise to a sharp apex and a slower fall, with a small opposite dip after; total about 160–250 ms.
 - **Amplitude:** about 20–50 µV at O1/O2; in the example measured, two to three times the other
   channels of the page.
-- **Field:** occipital, bilaterally synchronous, often mildly asymmetric.
+- **Field:** occipital, bilaterally synchronous, sometimes mildly asymmetric.
 - **Timing:** one per saccade, peaking about 80–120 ms after the saccade ends; three to four per
   second while reading or scanning. Saccades show as opposite-polarity steps at F7/F8 (cornea
   positive toward the gaze).
 - **State:** awake, eyes open, scanning a patterned scene (picture, reading). Absent with a still
   gaze, a blank field, darkness or eyes closed.
-- **Double banana:** upgoing (negative) deflections in P3-O1, P4-O2, T5-O1 (P7-O1) and T6-O2.
+- **Double banana:** upgoing deflections in P3-O1, P4-O2, P7-O1 and P8-O2, because O1 and O2 (input
+  2) are positive; no phase reversal, since the chains end at O1/O2.
 - **Engine:** `lambda-waves` (POSTS-like triangle, rise 50–65 ms, fall 60–80 ms; 28–55 µV ×
   √(saccade size / 10°); fixations about 0.28 s; 4.5 µV/° at F7/F8).
 - **Compared with real tracings:** learningeeg.com atlas "Lambda waves" (10 µV/mm): runs of
@@ -140,7 +144,7 @@ chains are a little low, and the real examples have more beta (partly muscle).
 
 ## #005 Photic driving
 
-- **Procedure:** trains of about 10 s, rates from 1 Hz to about 30 Hz (European algorithm: 1, 2,
+- **Procedure:** trains of about 10 s at rates from 1 Hz up to 60 Hz (European algorithm: 1, 2,
   8, 10, 15, 18, 20, 25, 40, 50, 60 Hz), with pauses between trains. Eyes closed in many labs;
   the example measured was eyes open.
 - **Response:** occipital rhythmic activity time-locked to the flashes, at the flash rate or a
@@ -236,7 +240,7 @@ The first abnormal pattern: interictal epileptiform discharges of temporal lobe 
 - **Occurrence:** sporadic; more in drowsiness and NREM sleep than awake.
 - **Mimics:** POSTS and lambda waves (surface-positive, occipital, bilateral); vertex waves
   (midline, symmetric); wicket spikes (arch-shaped, in trains, no slow wave); small sharp spikes
-  (BETS: tiny, brief, no slow wave, no disruption of the background).
+  (tiny, brief, no slow wave, no disruption of the background; formerly BETS).
 - **Engine:** `temporal-spikes` (centre polar 100°, azimuth ±70°, between F7 and T7 and a little
   below; width 24°, moved a few degrees each time; 55–120 µV referential; rise about half the fall;
   55 % spikes, the rest sharp waves; a small positive phase before and a positive swing after;

@@ -58,7 +58,7 @@ tour:
     text: "Spindles and K-complexes, symmetric."
   - at: { state: n3 }
     title: "N3"
-    text: "High-voltage (75 µV or more) frontal delta fills over 20% of the page: slow-wave sleep. It is normal sleep, not slowing; widen the page to 30 s to judge the 20%."
+    text: "High-voltage (over 75 µV) frontal delta fills over 20% of the page: slow-wave sleep. It is normal sleep, not slowing; widen the page to 30 s to judge the 20%."
 pitfalls:
   - "Calling N3 delta “generalized slowing”. Stage the sleep first; delta in N3 is expected."
   - "Leaving out sleep deprivation. It is a condition of the recording that the reader needs."

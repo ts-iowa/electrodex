@@ -110,7 +110,7 @@ quiz:
       - { id: a, text: "A photoparoxysmal response", correct: true }
       - { id: b, text: "Photic driving", why_not: "Driving is sinusoidal, occipital, at the flash rate or a harmonic, and stops with the train." }
       - { id: c, text: "A photomyogenic response", why_not: "That is anterior muscle activity, time-locked to the flashes, that stops promptly when they stop; it is not cerebral spike-and-wave." }
-    explanation: "A photoparoxysmal response is spike-and-wave or polyspike-and-wave provoked by the flashes. The generalized types, including those that outlast the train by a few seconds, are the ones strongly associated with epilepsy; responses confined to the occipital regions are not [1]. The European algorithm stops the train as soon as a photoparoxysmal response appears, to avoid provoking a seizure [2]."
+    explanation: "A photoparoxysmal response is spike-and-wave or polyspike-and-wave provoked by the flashes. The generalized types, including those that outlast the train by a few seconds, are the ones strongly associated with epilepsy; occipital responses are much less strongly associated [1]. The European algorithm stops the train as soon as a photoparoxysmal response appears, to avoid provoking a seizure [2]."
   - stem: "Which stimulus settings are part of a standard photic stimulation protocol?"
     choices:
       - { id: a, text: "Trains of about 10 s at a series of rates from about 1 Hz up to 60 Hz", correct: true }
@@ -161,8 +161,8 @@ Driving itself is the normal by-product.
 
 ## Key features
 
-- **Frequency:** at the flash rate or a harmonic of it; best at rates near the patient's alpha
-  frequency [1, 3].
+- **Frequency:** at the flash rate or a harmonic of it [1]; best at rates near the patient's alpha
+  frequency [3].
 - **Time-locking:** starts within a fraction of a second of the train and stops with it [3].
 - **Field:** occipital (O1/O2), spreading a little to the posterior temporal and parietal
   electrodes; bilateral and roughly symmetric [1, 3].

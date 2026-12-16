@@ -75,12 +75,17 @@ sections:
         unlock: [posterior-dominant-rhythm]
         options:
           - { id: '7', text: "7 Hz", report: "The background contains a 7 Hz posterior dominant rhythm." }
+          - { id: '7.5', text: "7.5 Hz", report: "The background contains a 7.5 Hz posterior dominant rhythm." }
           - { id: '8', text: "8 Hz", report: "The background contains an 8 Hz posterior dominant rhythm." }
+          - { id: '8.5', text: "8.5 Hz", report: "The background contains an 8.5 Hz posterior dominant rhythm." }
           - { id: '9', text: "9 Hz", report: "The background contains a 9 Hz posterior dominant rhythm." }
+          - { id: '9.5', text: "9.5 Hz", report: "The background contains a 9.5 Hz posterior dominant rhythm." }
           - { id: '10', text: "10 Hz", report: "The background contains a 10 Hz posterior dominant rhythm." }
+          - { id: '10.5', text: "10.5 Hz", report: "The background contains a 10.5 Hz posterior dominant rhythm." }
           - { id: '11', text: "11 Hz", report: "The background contains an 11 Hz posterior dominant rhythm." }
+          - { id: '11.5', text: "11.5 Hz", report: "The background contains an 11.5 Hz posterior dominant rhythm." }
           - { id: '12', text: "12 Hz", report: "The background contains a 12 Hz posterior dominant rhythm." }
-        explain: "Count the waves in one second of the best-formed rhythm with the eyes closed, or box a few seconds with the Measure tool, away from eye closure and drowsiness. Guideline 7 asks for the best PDR in the most alert state [1]. The alpha band is 8–13 Hz [2], and by the usual convention an adult PDR of 8.5 Hz or more is normal."
+        explain: "Count the waves in one second of the best-formed rhythm with the eyes closed, or box a few seconds with the Measure tool, away from eye closure and drowsiness. Guideline 7 asks for the best PDR in the most alert state [1]; ACNS terminology gives it to the nearest 0.5 Hz, measured more than a second after eye closure [3]. The alpha band is 8–13 Hz [2], but healthy adolescents and adults fall in a narrower range: a PDR below 8.5 Hz (or above 11.5 Hz) is abnormal, on normative data [4]. Exclude drowsiness before calling it slow."
       - id: pdr_amplitude
         prompt: "Amplitude of the PDR (peak to peak, in a referential montage to the ear)"
         type: single
@@ -89,7 +94,7 @@ sections:
           - { id: low, text: "Under 20 µV", report: "It is of low amplitude, under 20 µV." }
           - { id: medium, text: "20–100 µV", report: "Its amplitude is 20–100 µV." }
           - { id: high, text: "Over 100 µV", report: "It is of high amplitude, over 100 µV." }
-        explain: "Guideline 7 asks for the PDR's amplitude as well as its frequency, and words like “low” or “high” voltage must come with numbers [1]. Switch to the ear montage (Ear) and measure the best-formed waves in O1 and O2 with the Measure tool. In a bipolar montage they look smaller, because neighbouring electrodes share much of the rhythm. In adults it is mostly below 50 µV [2]."
+        explain: "Guideline 7 asks for the PDR's amplitude as well as its frequency, and words like “low” or “high” voltage must come with numbers [1]. Here it is measured to the ear: switch to the ear montage (Ear) and measure the best-formed waves in O1 and O2, peak to trough, with the Measure tool. In a bipolar montage it looks smaller, because neighbouring electrodes share much of the rhythm; ACNS voltage terms such as “low” (under 20 µV) are defined in longitudinal bipolar, so say which montage you measured in [3]. In adults the alpha rhythm is mostly below 50 µV [2]."
       - id: pdr_reactivity
         prompt: "Reactivity of the PDR"
         type: single
@@ -104,11 +109,12 @@ sections:
         type: single
         unlock: [posterior-dominant-rhythm]
         options:
-          - { id: symmetric, text: "Symmetric (amplitude difference of 50% or less, frequency difference under 1 Hz)", report: "It is symmetric." }
-          - { id: lower-left, text: "Lower on the left by more than 50%", report: "It is lower in amplitude on the left by more than 50%." }
-          - { id: lower-right, text: "Lower on the right by more than 50%", report: "It is lower in amplitude on the right by more than 50%." }
-          - { id: slower-left, text: "Slower on the left by 1 Hz or more", report: "It is slower on the left by 1 Hz or more." }
-        explain: "Compare P3-O1 with P4-O2, and O1 with O2 in a referential montage. The IFCN glossary calls an asymmetry abnormal when the amplitude difference exceeds 50%, or the frequency difference is 1 Hz or more, and calls these cut-offs essentially arbitrary [2]. The right is often a little larger than the left."
+          - { id: symmetric, text: "Symmetric, or within normal limits (right up to 50% higher than the left, left up to 35% higher than the right, less than 1 Hz apart)", report: "It is symmetric." }
+          - { id: lower-left, text: "Abnormal: lower on the left (the right more than 50% higher)", report: "It is lower in amplitude on the left: the right is more than 50% higher." }
+          - { id: lower-right, text: "Abnormal: lower on the right (the left more than 35% higher)", report: "It is lower in amplitude on the right: the left is more than 35% higher." }
+          - { id: slower-left, text: "Abnormal: slower on the left by 1 Hz or more", report: "It is slower on the left by 1 Hz or more." }
+          - { id: slower-right, text: "Abnormal: slower on the right by 1 Hz or more", report: "It is slower on the right by 1 Hz or more." }
+        explain: "Judge amplitude on a referential montage (O1 and O2 to the ipsilateral ear) [3, 5], frequency in any montage. The right is normally a little higher, so the limits differ by side: the right may be up to 50% higher than the left, the left only up to 35% higher than the right [5]. “Higher by” compares the larger side with the smaller: 45 µV against 30 µV is 50% higher. A frequency difference of 1 Hz or more is abnormal [2]. The guidelines set no side-specific limit: the IFCN glossary calls more than 50% abnormal and its cut-offs essentially arbitrary [2], and ACNS terminology grades any consistent asymmetry as mild (voltage under 50%, or 0.5–1 Hz) or marked (voltage 50% or more, or over 1 Hz) [3]. The lower or slower side is the abnormal one."
       - id: ap_gradient
         prompt: "Anterior–posterior gradient"
         type: single
@@ -116,16 +122,16 @@ sections:
         options:
           - { id: present, text: "Present: the PDR posteriorly, lower-voltage faster activity anteriorly", report: "There is a normal anterior–posterior gradient." }
           - { id: absent, text: "Absent: the same activity front to back", report: "There is no anterior–posterior gradient." }
-        explain: "Guideline 7 asks for the spatial organisation of the background [1]. In normal wakefulness the alpha is largest at the back of the head, and the frontal channels carry lower-voltage, faster activity: the anterior–posterior gradient [2]."
+        explain: "Guideline 7 asks for the spatial organisation of the background [1]. In normal wakefulness the alpha is largest at the back of the head, and the frontal channels carry lower-voltage, faster activity: the anterior–posterior gradient, which ACNS terminology calls present when it is clear and persists for at least a minute [3]."
       - id: beta
         prompt: "Beta activity"
         type: single
         unlock: [beta-activity]
         options:
-          - { id: normal, text: "Low-voltage (under 30 µV) frontocentral beta, symmetric", report: "There is a small amount of low-voltage (under 30 µV), symmetric frontocentral beta activity." }
-          - { id: excess, text: "Excess diffuse beta, 30 µV or more", report: "There is excess diffuse beta activity, 30 µV or more." }
+          - { id: normal, text: "Low-voltage (under 20 µV) frontocentral beta, symmetric", report: "There is a small amount of low-voltage (under 20 µV), symmetric frontocentral beta activity." }
+          - { id: excess, text: "Excess beta: persistent, diffuse, over about 25 µV", report: "There is excess beta activity, persistent, diffuse and over 25 µV." }
           - { id: asymmetric, text: "Beta clearly lower over one hemisphere", report: "Beta activity is asymmetric." }
-        explain: "Guideline 7 asks for the non-dominant background by frequency, amount, symmetry, location and amplitude, with beta, theta and delta each described [1]. Beta is 14–30 Hz. Most adults have a little, largest frontocentrally, symmetric and mostly below 30 µV [2]. Diffuse beta of higher amplitude is often drug-induced, for example by benzodiazepines, barbiturates or alcohol [2]. Beta clearly lower on one side suggests a lesion, or fluid between the cortex and the electrodes, on that side [2]."
+        explain: "Guideline 7 asks for the non-dominant background by frequency, amount, symmetry, location and amplitude, with beta, theta and delta each described [1]. Beta is 14–30 Hz. Most adults have a little, largest frontocentrally and mostly below 30 µV [2], usually 10–20 µV. There is no agreed threshold for excess; persistent, diffuse beta over about 25 µV is often called excessive, and is often drug-induced, for example by benzodiazepines, barbiturates or alcohol [2]. Beta clearly lower on one side suggests a lesion, or fluid between the cortex and the electrodes, on that side."
       - id: slowing
         prompt: "Theta and delta activity in wakefulness"
         type: single
@@ -143,7 +149,7 @@ sections:
           - { id: absent, text: "Not seen", report: "" }
           - { id: present, text: "Arciform central rhythm that blocks with movement of the opposite hand", report: "An arciform central mu rhythm is present, blocking with movement of the opposite hand." }
           - { id: unreactive, text: "Central rhythm that does not change with hand movement", report: "A central rhythm is present that does not change with hand movement." }
-        explain: "Guideline 7 asks the description to name normal variants as well as abnormal findings [1]. Look at C3 and C4 with the eyes open, and check the technologist's notes for hand movement: the mu rhythm blocks with movement, or the thought of movement, of the opposite hand. Many adults have none, and that is normal [2]."
+        explain: "Guideline 7 asks the description to name normal variants as well as abnormal findings [1]. Look at C3 and C4 with the eyes open, and check the technologist's notes for hand movement: the mu rhythm blocks with movement, or the thought of movement, of the opposite hand. Many adults have none, and that is normal. It is a normal finding, blocked most clearly by contralateral movement [2]."
       - id: lambda
         prompt: "Lambda waves"
         type: single
@@ -151,7 +157,7 @@ sections:
         options:
           - { id: absent, text: "Not seen", report: "" }
           - { id: present, text: "Sharp, positive occipital transients while the eyes scan a picture", report: "Lambda waves are seen over the occipital regions during visual scanning." }
-        explain: "Lambda waves appear only with the eyes open and scanning: triangular, surface-positive occipital waves after each saccade. They are normal, and often absent [2]."
+        explain: "Lambda waves appear only with the eyes open and scanning: triangular, surface-positive occipital waves after each saccade. They are normal [2], and often absent."
 
   - id: sleep
     title: State changes and sleep
@@ -175,7 +181,7 @@ sections:
         options:
           - { id: absent, text: "Not recorded", report: "" }
           - { id: present, text: "Recorded: the PDR fades, slow roving eye movements, more theta", report: "Drowsiness is marked by fading of the posterior dominant rhythm, slow roving eye movements and increased theta activity." }
-        explain: "Drowsiness (N1) shows as the PDR dropping out, often slowing first; slow lateral eye movements in F7 and F8; and more diffuse theta [2]."
+        explain: "Drowsiness (N1) shows as the PDR dropping out, often slowing first; slow lateral eye movements in F7 and F8; and more diffuse theta."
       - id: sleep_transients
         prompt: "Which sleep transients were seen?"
         type: multi
@@ -220,7 +226,7 @@ sections:
           - { id: buildup, text: "Diffuse, frontally predominant rhythmic slowing that built up and resolved within a minute of stopping", report: "Hyperventilation produced diffuse, frontally predominant rhythmic slowing that resolved within a minute of its end, a normal response." }
           - { id: focal, text: "Focal or asymmetric slowing", report: "Hyperventilation brought out focal slowing." }
           - { id: epileptiform, text: "Epileptiform discharges", report: "Hyperventilation provoked epileptiform discharges." }
-        explain: "Bilateral, frontally predominant slowing that builds up during HV and settles within about a minute is a normal response, and so is no change at all. Focal or asymmetric slowing, slowing that persists, and epileptiform discharges are not [2]. Guideline 7 also asks for poor effort to be recorded, since a weak effort tests little [1]."
+        explain: "Bilateral, frontally predominant slowing that builds up during HV and settles within about a minute is a normal response, and so is no change at all. Focal or asymmetric slowing, slowing that persists, and epileptiform discharges are not. Guideline 7 also asks for poor effort to be recorded, since a weak effort tests little [1]."
       - id: photic
         prompt: "Response to photic stimulation"
         type: single
@@ -231,7 +237,7 @@ sections:
           - { id: driving, text: "Symmetric driving at flash rates near the PDR frequency", report: "Photic stimulation produced a symmetric driving response at flash rates near the PDR frequency." }
           - { id: asymmetric, text: "Driving clearly lower on one side at several rates", report: "Photic stimulation produced an asymmetric driving response." }
           - { id: ppr, text: "Photoparoxysmal response", report: "Photic stimulation produced a photoparoxysmal response." }
-        explain: "Page through each train with the Photic channel. Driving is occipital activity at the flash rate (or a harmonic), usually best near the PDR frequency. Driving at only a few rates, or none, is normal. A photoparoxysmal response is spike-and-wave provoked by the flashes [2]."
+        explain: "Page through each train with the Photic channel. Driving is occipital activity time-locked to the flashes, at the flash rate or a harmonic [2], usually best near the PDR frequency. Driving at only a few rates, or none, is normal. A photoparoxysmal response is spike-and-wave provoked by the flashes [2]."
 
   - id: abnormal
     title: Epileptiform discharges
@@ -246,7 +252,7 @@ sections:
           - { id: none, text: "None: no spikes or sharp waves (normal sharp transients are not epileptiform)", report: "There are no epileptiform discharges." }
           - { id: focal, text: "Focal spikes or sharp waves", report: "There are focal epileptiform discharges." }
           - { id: generalized, text: "Generalized spike-and-wave or polyspike discharges", report: "There are generalized epileptiform discharges." }
-        explain: "When discharges are present, Guideline 7 asks for their location, morphology (spike, sharp wave, polyspike, with or without a slow wave), pattern (single, runs, periodic) and incidence [1]. Use the ACNS terms for incidence: rare under 1 an hour, occasional 1 an hour to 1 a minute, frequent 1 a minute to 1 every 10 s, abundant more than 1 every 10 s [3]. By the IFCN definitions a spike lasts 20 to under 70 ms and a sharp wave 70–200 ms [2]. Both must stand out from the background and have a field. Vertex waves, POSTS, lambda waves, K-complexes and the mu rhythm are sharp normal waves, not epileptiform discharges."
+        explain: "When discharges are present, Guideline 7 asks for their location, morphology (spike, sharp wave, polyspike, with or without a slow wave), pattern (single, runs, periodic) and incidence [1]. Use the ACNS terms for incidence: rare under 1 an hour, occasional 1 an hour to 1 a minute, frequent 1 a minute to 1 every 10 s, abundant 1 or more every 10 s [3]. By the IFCN definitions a spike lasts 20 to under 70 ms and a sharp wave 70–200 ms [2]. Both must stand out from the background and have a field. Vertex waves, POSTS, lambda waves, K-complexes and the mu rhythm are sharp normal waves, not epileptiform discharges."
 
   - id: other-channels
     title: Other channels
@@ -385,6 +391,8 @@ references:
   - "Tatum WO, Selioutski O, Ochoa JG, et al. American Clinical Neurophysiology Society Guideline 7: Guidelines for EEG Reporting. J Clin Neurophysiol. 2016;33(4):328-332. doi:10.1097/WNP.0000000000000319. PMID: 27482790."
   - "Kane N, Acharya J, Beniczky S, et al. A revised glossary of terms most commonly used by clinical electroencephalographers and updated proposal for the report format of the EEG findings. Revision 2017. Clin Neurophysiol Pract. 2017;2:170-185. doi:10.1016/j.cnp.2017.07.002. PMID: 30214992."
   - "Hirsch LJ, Fong MWK, Leitinger M, et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 Version. J Clin Neurophysiol. 2021;38(1):1-29. doi:10.1097/WNP.0000000000000806. PMID: 33475321."
+  - "Marcuse LV, Schneider M, Mortati KA, Donnelly KM, Arnedo V, Grant AC. Quantitative analysis of the EEG posterior-dominant rhythm in healthy adolescents. Clin Neurophysiol. 2008;119(8):1778-1781. doi:10.1016/j.clinph.2008.02.023. PMID: 18486545."
+  - "Al Sawaf A, Gudlavalleti A, Murr NI. EEG Basal Cortical Rhythms (archived). In: StatPearls [Internet]. Treasure Island (FL): StatPearls Publishing; updated July 4, 2023. NCBI Bookshelf NBK532986. Citing Niedermeyer E. Alpha rhythms as physiological and abnormal phenomena. Int J Psychophysiol. 1997;26(1-3):31-49."
 author: Electrodex drafting team (AI-assisted draft)
 reviewer: ""
 reviewed: false

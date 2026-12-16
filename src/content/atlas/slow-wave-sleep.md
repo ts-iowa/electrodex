@@ -179,7 +179,7 @@ N3 is normal; the report states that it was reached [3]. Points that matter:
 ## Don't confuse with
 
 - **Diffuse delta of encephalopathy:** continuous, without sleep architecture, often unreactive.
-- **Frontal intermittent rhythmic delta (FIRDA):** rhythmic, monomorphic bursts in an awake or drowsy
+- **Frontal intermittent rhythmic delta (FIRDA):** rhythmic, sinusoidal bursts in an awake or drowsy
   patient, not the polymorphic delta of deep sleep.
 - **Hyperventilation response:** awake, over-breathing, and resolves within about a minute of
   stopping.

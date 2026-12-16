@@ -27,7 +27,7 @@ examples:
     channels: [Fp1-F3, F3-C3, C3-P3, P3-O1, Fz-Cz, Cz-Pz, Fp2-F4, F4-C4, C4-P4, P4-O2]
     marks: auto
     notice:
-      - "**Build-up:** runs of rhythmic theta appear in every parasagittal channel, on both sides at once, and are largest frontally [1, 3]."
+      - "**Build-up:** runs of rhythmic theta appear in every parasagittal channel, on both sides at once, and are largest frontally [3]."
       - "**Synchrony:** the two sides rise and fall together. That bilateral synchrony and symmetry is what makes the response normal [3]."
   - title: Late in hyperventilation
     caption: "Near the end of the three minutes. The slowing is slower (delta) and longer."
@@ -109,7 +109,7 @@ quiz:
       - { id: b, text: "Generalized slowing indicating encephalopathy", why_not: "The slowing is provoked by HV and resolves promptly; the resting background is not slow." }
       - { id: c, text: "An absence seizure", why_not: "An absence shows 3 Hz spike-and-wave, usually with impaired responsiveness; this is slowing without spikes." }
       - { id: d, text: "Frontal intermittent rhythmic delta activity (FIRDA)", why_not: "FIRDA appears without HV; HV-provoked slowing that resolves on time is normal." }
-    explanation: "High-voltage, bilaterally synchronous slowing, especially in young people, is a normal response, provided it is symmetric and resolves within about a minute [1, 3]."
+    explanation: "High-voltage, bilaterally synchronous slowing, especially in young people, is a normal response, provided it is symmetric and resolves within about a minute [3]."
   - stem: "Which finding during hyperventilation is abnormal?"
     choices:
       - { id: a, text: "Slowing over one hemisphere only", correct: true }
