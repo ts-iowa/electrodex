@@ -151,13 +151,13 @@ export const SCENARIOS: Scenario[] = [
       // the lesion), more theta and some delta when awake.
       { id: 'posterior-dominant-rhythm', params: { frequency: 7.5, frequencySpread: 0.3, amplitude: 11, asymmetry: 1.4, reactivity: 0.6 } },
       { id: 'beta-activity' },
-      { id: 'theta-activity', params: { rms: 4.5, awakeEc: 1, awakeEo: 0.9, drowsy: 1.1 } },
-      { id: 'delta-activity', params: { awakeEc: 0.45, awakeEo: 0.45, drowsy: 0.55 } },
+      { id: 'theta-activity', params: { rms: 3.8, awakeEc: 0.9, awakeEo: 0.8, drowsy: 1 } },
+      { id: 'delta-activity', params: { awakeEc: 0.35, awakeEo: 0.35, drowsy: 0.45 } },
       { id: 'eye-blink' },
       { id: 'slow-eye-movements' },
       { id: 'ekg' },
       { id: 'vertex-wave' },
-      { id: 'lateralized-rhythmic-delta', params: { polymorphic: 9 } },
+      { id: 'lateralized-rhythmic-delta', params: { polymorphic: 7 } },
     ],
   },
 ];

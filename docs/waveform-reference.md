@@ -283,15 +283,19 @@ A pattern of the ACNS critical care terminology: the first rhythmic pattern in t
   ictal-interictal continuum); the HV response (symmetric, in an awake patient overbreathing);
   eye movements and glossokinetic artefact (frontal, both sides).
 - **Engine:** `lateralized-rhythmic-delta` (field centred at polar 96°, azimuth ±80°, between F7
-  and T7 and nearer T7, width 30°, plus 0.22 of a broad hemispheric field; 55–85 µV referential per
-  run; one frequency per run, 1.5 ± 0.2 Hz, cycle length varying about 8 %; a little second
-  harmonic for a rounded-sawtooth shape; a ramp of about one and a half waves at each end; runs of
-  10–40 s with a fifth very brief, 5–8 s, separated by 12–40 s; irregular delta from the same
-  region between the runs, `polymorphic` µV). Recording `left-temporal-lrda`: the runs fill about
+  and T7 and nearer T7, width 30°, plus 0.22 of a broad hemispheric field; 80–100 µV referential,
+  one size per run with only a ±5 % swell; one frequency per run, 1.5 ± 0.2 Hz, cycle length
+  varying 3 %; a little second harmonic for a slightly steeper rise; a ramp of about one and a half
+  waves at each end; runs of 10–40 s with a fifth very brief, 5–8 s, separated by 12–40 s;
+  irregular delta from the same region between the runs only, `polymorphic` µV, gone during
+  them). It must look like one even train, not like delta that happens to be slow: the first
+  version had a ±15 % swell, 8 % cycle jitter, irregular delta under the runs and too little lead
+  over the background, and read as polymorphic. Recording `left-temporal-lrda`: the runs fill about
   40 % (frequent), 1.5 Hz, over a mildly slow background (PDR about 7.5 Hz and about 30 % lower on
-  the left, more theta and some delta awake). Measured over seeds 1–5: runs fill 39–45 %; 95 %
-  of cycle pairs within 50 %; median 2 s peak to peak about 100 µV in T7-P7 and 90 µV in Fp1-F7
-  (medium), twice the same channels outside the runs; the right temporal chain unchanged; no
+  the left, more theta and some delta awake). Measured over seeds 1–5 in T7-P7 (0.5–4 Hz):
+  runs fill 39–45 %; every cycle within 50 % of the next; cycle length varies 8–10 % and wave
+  size 10–12 % (SD over mean); median 2 s peak to peak about 120 µV in T7-P7 and 105 µV in Fp1-F7
+  (medium), 2.7 times the same channels outside the runs; the right temporal chain unchanged; no
   spike detections, even at high sensitivity. In the double banana the waves are largest in Fp1-F7 and T7-P7, opposite in
   direction, with F7-T7 smaller: the field's maximum lies between F7 and T7.
 - **Compared with real tracings:** learningeeg.com, "Rhythmicity, Periodicity & the IIC": a right

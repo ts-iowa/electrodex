@@ -63,10 +63,10 @@ export const rhythmicDelta: PatternGenerator<RhythmicDeltaParams> = {
     side: 'left',
     frequency: 1.5,
     frequencySpread: 0.2,
-    jitter: 0.08,
-    amplitudeMin: 55,
-    amplitudeMax: 85,
-    harmonic: 0.22,
+    jitter: 0.03,
+    amplitudeMin: 80,
+    amplitudeMax: 100,
+    harmonic: 0.15,
     runMin: 10,
     runMax: 40,
     veryBriefChance: 0.2,
@@ -104,7 +104,7 @@ export const rhythmicDelta: PatternGenerator<RhythmicDeltaParams> = {
     // Run envelope (0..1) for the whole recording, so the irregular delta can make way for it.
     const runEnv = new Float32Array(n);
     const wander = shapedNoise(n, fs, rng, band(0, 0.8));
-    const swell = slowEnvelope(n, fs, rng, 0.15, 0.3);
+    const swell = slowEnvelope(n, fs, rng, 0.05, 0.2);
     for (const [start, end] of runs) {
       const f0 = p.frequency + rng.uniform(-p.frequencySpread, p.frequencySpread);
       const amp = rng.uniform(p.amplitudeMin, p.amplitudeMax);
@@ -118,7 +118,7 @@ export const rhythmicDelta: PatternGenerator<RhythmicDeltaParams> = {
         const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, up));
         const ph = phase[k];
         runEnv[i0 + k] = e;
-        sig[i0 + k] += amp * e * swell[i0 + k] * (Math.sin(ph) + p.harmonic * Math.sin(2 * ph - Math.PI / 2)) / (1 + p.harmonic);
+        sig[i0 + k] += amp * e * swell[i0 + k] * (Math.sin(ph) + p.harmonic * Math.sin(2 * ph)) / (1 + p.harmonic);
       }
       const cycles = (phase[m - 1] - phase[0]) / (2 * Math.PI);
       // ACNS: report frequency in 0.5 Hz steps; a run needs at least six cycles to count.
@@ -141,7 +141,7 @@ export const rhythmicDelta: PatternGenerator<RhythmicDeltaParams> = {
       let s = 0;
       for (let i = 0; i < n; i++) s += (gate[i] = Math.max(0, gate[i] + 0.4)) ** 2;
       const k = s > 0 ? 1 / Math.sqrt(s / n) : 0;
-      for (let i = 0; i < n; i++) sig[i] += p.polymorphic * poly[i] * gate[i] * k * (1 - 0.7 * runEnv[i]);
+      for (let i = 0; i < n; i++) sig[i] += p.polymorphic * poly[i] * gate[i] * k * (1 - runEnv[i]);
     }
     ctx.add(field, sig);
   },
