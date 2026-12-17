@@ -254,6 +254,50 @@ The first abnormal pattern: interictal epileptiform discharges of temporal lobe 
   slow wave after. One on a 15 s page. The engine matches the shape, size and field; its slow wave
   was made larger after this comparison. Literature for the rest.
 
+## Lateralized rhythmic delta activity (LRDA) (abnormal)
+
+A pattern of the ACNS critical care terminology: the first rhythmic pattern in the engine.
+
+- **Definition (ACNS 2021, Hirsch et al.):** rhythmic delta activity (RDA): a repeated waveform of
+  fairly uniform shape and duration with no interval between waves, 0.5–4 Hz, at least six
+  cycles. Rhythmic means most cycles (over half of the pairs) differ in length by less than 50 %
+  from the next. Lateralized (main term L): on one side, or on both sides but clearly and
+  consistently larger, or leading, on one. Irregular (polymorphic) delta is not RDA.
+- **Modifiers a report gives:** location (the lobe(s) most involved, here temporal), prevalence
+  (continuous ≥ 90 %, abundant 50–89 %, frequent 10–49 %, occasional 1–9 %, rare < 1 %), typical
+  duration of runs (brief 10–59 s; very brief under 10 s), typical frequency in 0.5 Hz steps,
+  absolute amplitude in the longitudinal bipolar montage (very low < 20, low 20–49, medium 50–149,
+  high ≥ 150 µV), plus modifiers (+F superimposed fast activity, +S superimposed sharp waves or
+  spikes), and evolving, fluctuating or static.
+- **Frequency:** usually 1–2 Hz. Seizure risk rises with frequency: in 4772 monitored adults, LRDA
+  at 1.5–2 Hz went with seizures in 24 % and at 2 Hz or more in 40 % (Rodriguez Ruiz 2017). LRDA
+  averaging over 1 Hz for 10 s or more with a plus modifier or fluctuation is on the
+  ictal-interictal continuum (ACNS 2021).
+- **Field:** regional, most often temporal or frontotemporal, on the side of the lesion.
+- **Setting:** acutely ill patients, most often after intracerebral or subarachnoid haemorrhage,
+  with a lesion of the cortex or the white matter just under it. Found in 4.7 % of acutely ill
+  patients having EEG; often with LPDs (44 %); acute seizures in 63 %, as with LPDs (57 %) and
+  unlike focal polymorphic slowing (20 %) (Gaspard 2013). Formerly called TIRDA when temporal.
+- **Mimics:** focal polymorphic delta (irregular waves of uneven length and shape: not rhythmic);
+  GRDA, including frontally predominant GRDA (formerly FIRDA: bilateral and symmetric, not on the
+  ictal-interictal continuum); the HV response (symmetric, in an awake patient overbreathing);
+  eye movements and glossokinetic artefact (frontal, both sides).
+- **Engine:** `lateralized-rhythmic-delta` (field centred at polar 96°, azimuth ±80°, between F7
+  and T7 and nearer T7, width 30°, plus 0.22 of a broad hemispheric field; 55–85 µV referential per
+  run; one frequency per run, 1.5 ± 0.2 Hz, cycle length varying about 8 %; a little second
+  harmonic for a rounded-sawtooth shape; a ramp of about one and a half waves at each end; runs of
+  10–40 s with a fifth very brief, 5–8 s, separated by 12–40 s; irregular delta from the same
+  region between the runs, `polymorphic` µV). Recording `left-temporal-lrda`: the runs fill about
+  40 % (frequent), 1.5 Hz, over a mildly slow background (PDR about 7.5 Hz and about 30 % lower on
+  the left, more theta and some delta awake). Measured over seeds 1–5: runs fill 39–45 %; 95 %
+  of cycle pairs within 50 %; median 2 s peak to peak about 100 µV in T7-P7 and 90 µV in Fp1-F7
+  (medium), twice the same channels outside the runs; the right temporal chain unchanged; no
+  spike detections, even at high sensitivity. In the double banana the waves are largest in Fp1-F7 and T7-P7, opposite in
+  direction, with F7-T7 smaller: the field's maximum lies between F7 and T7.
+- **Compared with real tracings:** learningeeg.com, "Rhythmicity, Periodicity & the IIC": a right
+  temporal LRDA at about 1.5 Hz with no evolution, and a left temporal LRDA at about 3 Hz under
+  muscle artefact. The figures were not measured, only the text read. Literature for the rest.
+
 ---
 
 ## Sources
@@ -273,6 +317,14 @@ The first abnormal pattern: interictal epileptiform discharges of temporal lobe 
   PMID 17557422.
 - Kural MA, et al. Criteria for defining interictal epileptiform discharges in EEG: a clinical
   validation study. Neurology. 2020;94(20):e2139-e2147. doi:10.1212/WNL.0000000000009439.
+- Hirsch LJ, et al. American Clinical Neurophysiology Society's standardized critical care EEG
+  terminology: 2021 version. J Clin Neurophysiol. 2021;38(1):1-29. doi:10.1097/WNP.0000000000000806.
+- Gaspard N, et al. Similarity of lateralized rhythmic delta activity to periodic lateralized
+  epileptiform discharges in critically ill patients. JAMA Neurol. 2013;70(10):1288-1295.
+  doi:10.1001/jamaneurol.2013.3475.
+- Rodriguez Ruiz A, et al. Association of periodic and rhythmic electroencephalographic patterns
+  with seizures in critically ill patients. JAMA Neurol. 2017;74(2):181-188.
+  doi:10.1001/jamaneurol.2016.4990.
   PMID 32321764.
 - Gotman J, Gloor P. Automatic recognition and quantification of interictal epileptic activity in
   the human scalp EEG. Electroencephalogr Clin Neurophysiol. 1976;41(5):513-529.

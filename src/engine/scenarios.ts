@@ -129,6 +129,37 @@ export const SCENARIOS: Scenario[] = [
     segments: seq(['awake-ec', 40], ['awake-eo', 8], ['awake-ec', 52], ['drowsy', 60], ['n2', 140]),
     generators: [...all([...NORMAL_BACKGROUND, ...NORMAL_SLEEP]), { id: 'temporal-spikes' }],
   },
+  {
+    id: 'left-temporal-lrda',
+    label: 'Left temporal LRDA (abnormal)',
+    description:
+      'Abnormal: runs of 1.5 Hz lateralized rhythmic delta activity (LRDA) over the left temporal region, frequent, with irregular left temporal delta between the runs, over a mildly slow background that is lower on the left. An inpatient after an acute left hemisphere lesion, lethargic.',
+    duration: 300,
+    startClock: '03:18:40',
+    segments: seq(
+      ['awake-eo', 20],
+      ['awake-ec', 45],
+      ['awake-eo', 10],
+      ['awake-ec', 45],
+      ['drowsy', 75],
+      ['awake-ec', 35],
+      ['drowsy', 70],
+    ),
+    generators: [
+      { id: 'background-noise' },
+      // Mild diffuse slowing: the PDR slowed to about 7.5 Hz and lower on the left (the side of
+      // the lesion), more theta and some delta when awake.
+      { id: 'posterior-dominant-rhythm', params: { frequency: 7.5, frequencySpread: 0.3, amplitude: 11, asymmetry: 1.4, reactivity: 0.6 } },
+      { id: 'beta-activity' },
+      { id: 'theta-activity', params: { rms: 4.5, awakeEc: 1, awakeEo: 0.9, drowsy: 1.1 } },
+      { id: 'delta-activity', params: { awakeEc: 0.45, awakeEo: 0.45, drowsy: 0.55 } },
+      { id: 'eye-blink' },
+      { id: 'slow-eye-movements' },
+      { id: 'ekg' },
+      { id: 'vertex-wave' },
+      { id: 'lateralized-rhythmic-delta', params: { polymorphic: 9 } },
+    ],
+  },
 ];
 
 /** A scenario by id: one of the station's recordings, or a review case (case-scenarios.ts). */

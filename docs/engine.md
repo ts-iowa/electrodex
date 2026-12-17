@@ -224,7 +224,8 @@ waves, and nothing that is not a discharge (`tests/unit/spike-detect.test.ts` ch
 Elsewhere: no POSTS (over 100 in POSTS-only N2 recordings) and no lambda waves
 are detected; fewer than 15 % of vertex waves are. Across the normal recordings it gives zero to a
 few detections each at medium, mostly vertex waves or K-complex onsets that are not symmetric
-enough, and the odd sharply contoured background wave. In a review EEG the detections stay hidden
+enough, and the odd sharply contoured background wave. Rhythmic delta (`left-temporal-lrda`) gives
+none: its waves are far longer than a spike and come in a rhythm. In a review EEG the detections stay hidden
 until the report is submitted, like Reveal.
 
 ## Versioning

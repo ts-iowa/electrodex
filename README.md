@@ -37,7 +37,8 @@ timebase, and page through, as you would at a real EEG reading station.
 - **Synthetic signal engine**: seeded and deterministic; normal awake adult background (PDR with
   reactivity, anterior-posterior gradient, beta, 1/f noise) and sleep (vertex waves, spindles,
   K-complexes, POSTS), the first abnormal pattern (left or right anterior temporal spikes and sharp
-  waves, in the "Left temporal spikes" recording), and a pattern-generator interface ready for the
+  waves, in the "Left temporal spikes" recording), the first rhythmic pattern (left temporal LRDA,
+  in the "Left temporal LRDA" recording), and a pattern-generator interface ready for the
   Phase 1 variants.
   See [docs/engine.md](docs/engine.md).
 - **Design system**: a mid-90s acquisition-workstation look: bevelled windows, menu bars and status

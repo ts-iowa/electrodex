@@ -13,6 +13,11 @@ export interface Annotation {
   label: string;
   /** Electrodes where the finding is maximal. */
   electrodes?: string[];
+  /**
+   * A finding that lasts, such as a run of rhythmic delta: Reveal shows it whatever its length.
+   * Other annotations of 10 s or more (an HV response, a photic train) are left to the notes.
+   */
+  sustained?: boolean;
 }
 
 /**

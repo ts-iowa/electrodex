@@ -9,7 +9,8 @@
     "visual-scanning",
     "photic-stimulation",
     "hyperventilation",
-    "left-temporal-spikes"
+    "left-temporal-spikes",
+    "left-temporal-lrda"
   ],
   "caseScenarios": [
     "case-posterior-dominant-rhythm",
@@ -52,6 +53,7 @@
     "lambda-waves",
     "photic-driving",
     "hyperventilation-response",
-    "temporal-spikes"
+    "temporal-spikes",
+    "lateralized-rhythmic-delta"
   ]
 }

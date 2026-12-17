@@ -530,7 +530,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
   }, [activeRow, hoverElectrode, channels]);
 
   const revealAnnotations = useMemo(
-    () => (info ? info.annotations.filter((a) => a.end - a.start < 10) : []),
+    () => (info ? info.annotations.filter((a) => a.sustained || a.end - a.start < 10) : []),
     [info],
   );
   const annotationRows = useMemo(
