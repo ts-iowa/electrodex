@@ -22,7 +22,7 @@ timebase, and page through, as you would at a real EEG reading station.
   (kept in the browser, exportable as JSON), sensitivity, 10/15/20/30 s pages, LFF/HFF/notch
   filters in a Web Worker, keyboard shortcuts, a synchronized 10-20 head map with a voltage field at the
   cursor, a reveal overlay, the page date and time, an FFT spectrogram of the whole recording
-  (global, or hemispheric left and right), and a measure box (Measure tool or Shift+drag) that reads
+  (global, or hemispheric left and right; as wide as the tracing, with the side panels beside it), and a measure box (Measure tool or Shift+drag) that reads
   µV peak-to-peak and the dominant frequency per channel. Reveal marks the ground truth, including the
   PDR's frequency and symmetry and the sleep stage. A spike detector marks candidate spikes (20 to under 70 ms;
   sharp waves are left to the reader) on the tracing, the jump bar and the Marks panel, setting

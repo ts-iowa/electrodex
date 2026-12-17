@@ -154,13 +154,21 @@ test.describe('Reading Station smoke test', () => {
     await expect(stamp).toHaveAttribute('datetime', /T23:46:30$/);
     expect(await stamp.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
 
-    // A vertical power gauge beside it gives the dB range; the spectrogram has no title bar
-    // across the top.
+    // A vertical power gauge in the label column gives the dB range; the image spans exactly the
+    // tracing's width, under it.
     const gauge = page.getByTestId('spectro-gauge');
     await expect(gauge).toHaveAttribute('aria-label', /Power scale: -?\d+ dB .* to -?\d+ dB/);
     const g = (await gauge.boundingBox())!;
     expect(g.height).toBeGreaterThan(g.width);
-    await expect(page.locator('[data-panel="spectrogram"] .panel__bar')).toHaveCSS('position', 'absolute');
+    const [sp, cv] = [(await page.getByTestId('spectrogram').boundingBox())!, (await page.getByTestId('eeg-canvas').boundingBox())!];
+    expect(Math.round(sp.x)).toBe(Math.round(cv.x));
+    expect(Math.round(sp.x + sp.width)).toBe(Math.round(cv.x + cv.width));
+    expect(g.x + g.width).toBeLessThanOrEqual(cv.x);
+
+    // Hovering gives time, frequency and power.
+    const sb = (await page.getByTestId('spectrogram').boundingBox())!;
+    await page.mouse.move(sb.x + sb.width * 0.3, sb.y + 12);
+    await expect(page.getByTestId('spectro-readout')).toContainText(/Global · \d\d:\d\d:\d\d · [\d.]+ Hz · -?\d+ dB/);
 
     // The spectrogram is drawn in many colours (not blank).
     const spectro = page.getByTestId('spectrogram');

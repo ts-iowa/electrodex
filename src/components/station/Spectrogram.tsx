@@ -25,7 +25,6 @@ interface Props {
   themeTick: number;
   /** Global (one row, both hemispheres averaged) or hemispheric (left and right rows). */
   mode: FftMode;
-  onMode: (m: FftMode) => void;
   onSeek: (t: number) => void;
 }
 
@@ -58,7 +57,14 @@ function toImage(spec: Spec, side: Float32Array): HTMLCanvasElement {
   return c;
 }
 
-export default function Spectrogram({ spec, duration, t0, seconds, clockStart, themeTick, mode, onMode, onSeek }: Props) {
+/**
+ * The colour density spectral array under (or over) the tracing. Its frame repeats the tracing's
+ * columns: the row names and power gauge stand in the channel-label column and the image spans
+ * exactly the tracing's width, so its time axis lines up with the page and jump bar above it.
+ * The global / hemispheric switch is in the panel's title bar (see FftModeSwitch); hovering
+ * shows time, frequency and power in the axis row.
+ */
+export default function Spectrogram({ spec, duration, t0, seconds, clockStart, themeTick, mode, onSeek }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -71,6 +77,9 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // A readout from the other mode would name the wrong row.
+  useEffect(() => setHover(null), [mode]);
 
   const images = useMemo(
     () => (spec ? { left: toImage(spec, spec.left), right: toImage(spec, spec.right), both: toImage(spec, spec.both) } : null),
@@ -170,47 +179,32 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
     [],
   );
 
+  const rows = mode === 'merged' ? `${BAND_H}px ${AXIS_H}px` : `${ROW_H}px ${GAP}px ${ROW_H}px ${AXIS_H}px`;
+  const hoverX = hover ? (hover.t / duration) * width : 0;
   return (
     <div class="spectro">
-      <div class="spectro__frame">
-        <div class="spectro__axis mono" aria-hidden="true">
-          {(mode === 'merged' ? (['Global'] as const) : (['Left', 'Right'] as const)).map((side) => (
-            <div class="spectro__row" style={{ height: `${mode === 'merged' ? BAND_H : ROW_H}px` }}>
-              <span class="spectro__side">{side}</span>
-            </div>
-          ))}
-          <div class="spectro__unit" style={{ height: `${AXIS_H}px` }}>
-            {Math.round(fmin)}–{Math.round(fmax)} Hz
-          </div>
-        </div>
-        <div
-          class="spectro__plot"
-          ref={wrap}
-          onPointerDown={(e) => {
-            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-            seekFrom(e as unknown as PointerEvent);
-          }}
-          onPointerMove={(e) => {
-            setHover(locate(e as unknown as PointerEvent));
-            if ((e as PointerEvent).buttons & 1) seekFrom(e as unknown as PointerEvent);
-          }}
-          onPointerLeave={() => setHover(null)}
-        >
-          <canvas
-            ref={canvas}
-            role="img"
-            data-testid="spectrogram"
-            aria-label={`Colour density spectral array (FFT spectrogram) of the whole recording, ${mode === 'merged' ? 'global: power averaged over both hemispheres' : 'hemispheric: left and right rows'}, ${Math.round(fmin)} to ${Math.round(fmax)} Hz, power from low (dark blue) to high (red), in dB re 1 µV²/Hz. The current page is outlined. Click to go to a time.`}
-            style={{ width: `${width}px`, height: `${HEIGHT}px` }}
-          />
-        </div>
-        <div
-          class="spectro__gauge mono"
+      <div class="spectro__axis mono" style={{ gridTemplateRows: rows }}>
+        {mode === 'merged' ? (
+          <span class="spectro__side" style={{ gridRow: 1 }} aria-hidden="true">
+            Global
+          </span>
+        ) : (
+          <>
+            <span class="spectro__side" style={{ gridRow: 1 }} aria-hidden="true">
+              Left
+            </span>
+            <span class="spectro__side" style={{ gridRow: 3 }} aria-hidden="true">
+              Right
+            </span>
+          </>
+        )}
+        <span
+          class="spectro__gauge"
           role="img"
           aria-label={spec ? `Power scale: ${spec.lo.toFixed(0)} dB (dark blue) to ${spec.hi.toFixed(0)} dB (red), re 1 µV²/Hz` : 'Power scale'}
-          title="Power spectral density, dB re 1 µV²/Hz"
-          style={{ gridTemplateRows: `${BAND_H}px ${AXIS_H}px` }}
+          title="Power spectral density, dB re 1 µV²/Hz (2 s Hann-windowed FFT every 1 s)"
           data-testid="spectro-gauge"
+          style={{ gridRow: mode === 'merged' ? '1' : '1 / 4' }}
         >
           <span class="spectro__gauge-bar" style={{ background: gradient }} aria-hidden="true">
             {hover && spec && (
@@ -224,27 +218,70 @@ export default function Spectrogram({ spec, duration, t0, seconds, clockStart, t
             <span>{spec ? spec.hi.toFixed(0) : '--'}</span>
             <span>{spec ? spec.lo.toFixed(0) : '--'}</span>
           </span>
-          <span class="spectro__gauge-unit" aria-hidden="true">
-            dB
+        </span>
+        <span class="spectro__unit" style={{ gridRow: mode === 'merged' ? 2 : 4 }} aria-hidden="true">
+          <span>
+            {Math.round(fmin)}–{Math.round(fmax)} Hz
           </span>
-        </div>
+          <span>dB</span>
+        </span>
       </div>
-      <div class="spectro__key">
-        <div class="spectro__head">
-          <span class="spectro__title">{mode === 'merged' ? 'Global CDSA' : 'Hemispheric CDSA'}</span>
-          <button
-            type="button"
-            class="btn spectro__mode"
-            onClick={() => onMode(mode === 'merged' ? 'split' : 'merged')}
-            title={mode === 'merged' ? 'Show left and right hemispheres in separate rows' : 'Show one row averaged over both hemispheres'}
+      <div
+        class="spectro__plot"
+        ref={wrap}
+        onPointerDown={(e) => {
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          seekFrom(e as unknown as PointerEvent);
+        }}
+        onPointerMove={(e) => {
+          setHover(locate(e as unknown as PointerEvent));
+          if ((e as PointerEvent).buttons & 1) seekFrom(e as unknown as PointerEvent);
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
+        <canvas
+          ref={canvas}
+          role="img"
+          data-testid="spectrogram"
+          aria-label={`Colour density spectral array (FFT spectrogram) of the whole recording, ${mode === 'merged' ? 'global: power averaged over both hemispheres' : 'hemispheric: left and right rows'}, ${Math.round(fmin)} to ${Math.round(fmax)} Hz, power from low (dark blue) to high (red), in dB re 1 µV²/Hz. The current page is outlined. Click to go to a time.`}
+          style={{ width: `${width}px`, height: `${HEIGHT}px` }}
+        />
+        {hover && (
+          <output
+            class="spectro__readout mono"
+            data-testid="spectro-readout"
+            style={{ height: `${AXIS_H}px`, ...(hoverX > width / 2 ? { right: `${Math.max(0, width - hoverX + 6)}px` } : { left: `${hoverX + 6}px` }) }}
           >
-            {mode === 'merged' ? 'Hemispheric' : 'Global'}
-          </button>
-        </div>
-        <output class="spectro__readout mono" title="2 s Hann-windowed FFT every 1 s; power in dB re 1 µV²/Hz">
-          {hover ? `${hover.side} · ${fmtClock(clockAt(clockStart, hover.t))} · ${hover.f.toFixed(1)} Hz · ${hover.db.toFixed(0)} dB` : '2 s Hann FFT · dB re µV²/Hz'}
-        </output>
+            {hover.side} · {fmtClock(clockAt(clockStart, hover.t))} · {hover.f.toFixed(1)} Hz · {hover.db.toFixed(0)} dB
+          </output>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Global / hemispheric switch, in the spectrogram panel's title bar. */
+export function FftModeSwitch({ mode, onMode }: { mode: FftMode; onMode: (m: FftMode) => void }) {
+  return (
+    <span class="spectro__modes" role="group" aria-label="Spectrogram rows">
+      {(
+        [
+          ['merged', 'Global', 'One row: power averaged over both hemispheres'],
+          ['split', 'Hemispheric', 'Two rows: left and right hemispheres'],
+        ] as const
+      ).map(([m, label, tip]) => (
+        <button
+          type="button"
+          class="btn spectro__mode"
+          aria-pressed={mode === m}
+          title={tip}
+          onClick={() => mode !== m && onMode(m)}
+          onPointerDown={(e) => e.stopPropagation()}
+          draggable={false}
+        >
+          {label}
+        </button>
+      ))}
+    </span>
   );
 }

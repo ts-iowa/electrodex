@@ -165,8 +165,11 @@ and returns filtered channel data as transferable arrays (`client.ts` is the mai
 a 2 s Hann-windowed FFT (`fft.ts`) every second, of detrended longitudinal-bipolar chains, averaged
 per hemisphere (hemispheric view) and over both (global view, the default), as power spectral density in dB re 1 µV²/Hz from 1 to 20 Hz. It ignores the display
 montage and filters. The colour scale (a "turbo" rainbow, dark blue to red) runs from the 5th to the
-99th percentile of the recording, shown as a vertical power gauge beside the spectrogram (with a tick at
-the power under the pointer).
+99th percentile of the recording, shown as a vertical power gauge in the spectrogram's label column (with a tick at
+the power under the pointer). The station draws the image exactly as wide as the tracing, under the
+channel-label column's width, so its time axis lines up with the page and the jump bar; the
+global/hemispheric switch is in the panel's title bar, and hovering shows time, frequency and power
+in the axis row.
 
 `measure.ts` backs the Reading Station's measure box: the peak-to-peak amplitude of the displayed
 (montaged, filtered) samples in the box, and the dominant frequency as the peak of a detrended,

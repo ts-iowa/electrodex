@@ -14,7 +14,7 @@ import Menubar, { type Menu } from './Menubar';
 import { iconRects } from '../../lib/pixel-icons';
 import { getTrace, setTrace, TRACE_LABEL, type TraceDisplay } from '../../lib/display';
 import { electrodeName, regionVar, relabel, type LabelStyle } from './regions';
-import Spectrogram from './Spectrogram';
+import Spectrogram, { FftModeSwitch } from './Spectrogram';
 import JumpBar, { type JumpEvent } from './JumpBar';
 import CasePanel, { type StationCase, type StationCases } from './CasePanel';
 import { loadCaseResult } from '../../lib/case-results';
@@ -1631,7 +1631,6 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         clockStart={clockStart}
         themeTick={themeTick}
         mode={L.fft}
-        onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT spectrogram: global' : 'FFT spectrogram: hemispheric')}
         onSeek={(t) => goTime(t)}
       />
     );
@@ -1641,7 +1640,14 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     if (!list.length && !zone) return null;
     const side = dock === 'left' || dock === 'right';
     const panels = list.map((id, i) => (
-      <DockPanel key={id} id={id} dock={dock} index={i} count={list.length} compact={id === 'spectrogram' && !side} onAction={onPanelAction} onDragStart={setDragging} onDragEnd={() => setDragging(null)}>
+      <DockPanel
+        key={id}
+        id={id}
+        dock={dock}
+        index={i}
+        count={list.length}
+        extra={id === 'spectrogram' && <FftModeSwitch mode={L.fft} onMode={(m) => setLayout({ ...L, fft: m }, m === 'merged' ? 'FFT spectrogram: global' : 'FFT spectrogram: hemispheric')} />}
+        onAction={onPanelAction} onDragStart={setDragging} onDragEnd={() => setDragging(null)}>
         {panelBody(id)}
       </DockPanel>
     ));
@@ -1703,25 +1709,27 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
         }}
       />
     );
+    // The body is a grid: the rails (and the report panel) run its full height; the strips sit
+    // above and below the tracing in its column, so they are exactly as wide as the tracing.
     return side ? (
-      <aside {...(props as any)} aria-label={`Panels on the ${DOCK_LABEL[dock]}`}>
+      <aside {...(props as any)} style={{ gridColumn: dock === 'left' ? '1' : kase ? '-3 / -2' : '-2 / -1', gridRow: '1 / -1' }} aria-label={`Panels on the ${DOCK_LABEL[dock]}`}>
         {panels}
         {hintEl}
         {resize}
       </aside>
     ) : (
-      <div {...(props as any)} role="region" aria-label={`Panels ${dock === 'top' ? 'above' : 'below'} the tracing`}>
+      <div {...(props as any)} style={{ gridColumn: centre, gridRow: dock === 'top' ? 1 : 3 }} role="region" aria-label={`Panels ${dock === 'top' ? 'above' : 'below'} the tracing`}>
         {panels}
         {hintEl}
       </div>
     );
   };
-  const spectroOpen = isOpen(L, 'spectrogram');
   // First guess at everything above and below the tracing (site bar, title, menus, toolbar,
   // jump bar, spectrogram panel, footer); the measured fit (fitH) replaces it once the page is laid out.
-  const chromeH = 214 + (spectroOpen ? 85 : 0) - (L.toolbar ? 0 : 34);
+  const chromeH = 214 - (L.toolbar ? 0 : 34);
   const showLeft = L.docks.left.length > 0 || dropZone('left');
   const showRight = L.docks.right.length > 0 || dropZone('right');
+  const centre = showLeft ? '2' : '1';
   const bodyStyle = {
     height: fitH !== null ? `${fitH}px` : `max(380px, calc(100vh - ${chromeH}px))`,
     gridTemplateColumns: [showLeft && `${L.widths.left}px`, 'minmax(0, 1fr)', showRight && `${L.widths.right}px`, kase && (caseOpen ? 'var(--case-w)' : 'auto')].filter(Boolean).join(' '),
@@ -1974,10 +1982,10 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
       </div>
       )}
 
-      {renderDock('top')}
       <div class="station__body" ref={bodyRef} style={bodyStyle}>
         {renderDock('left')}
-        <div class="station__trace">
+        {renderDock('top')}
+        <div class="station__trace" style={{ gridColumn: centre, gridRow: 2 }}>
           <div class="station__labels">
             <div class="station__labels-head mono" style={{ height: `${RULER_H}px` }}>
               <span>{montage.short}</span>
@@ -2121,6 +2129,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
           )}
         </div>
 
+        {renderDock('bottom')}
         {renderDock('right')}
         {kase && cases && info && (caseOpen ? (
           <CasePanel
@@ -2145,8 +2154,6 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
           </button>
         ))}
       </div>
-
-      {renderDock('bottom')}
 
       <div class="visually-hidden" aria-live="polite">
         {announce}

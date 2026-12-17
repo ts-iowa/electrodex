@@ -3,7 +3,6 @@
 
 .station {
   --label-w: 84px;
-  --gauge-w: 34px;
   --rail-w: 262px;
   --case-w: 372px;
 }
@@ -216,10 +215,13 @@
 }
 
 /* ---------------------------------------------------------------- body */
+/* Columns: rails, tracing, report panel (set inline). Rows: the strip above the tracing, the
+   tracing, the strip below it; the rails and report panel span all three. */
 .station__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--rail-w);
-  gap: 4px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0 4px;
   height: clamp(420px, calc(100vh - 395px), 820px);
 }
 
@@ -462,11 +464,17 @@
 }
 
 .dock--bottom {
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
-/* In a strip, panels stand side by side: the side panels at rail width, the spectrogram taking the
-   rest of the row. */
+.station__body > .case,
+.station__body > .case__tab {
+  grid-column: -2 / -1;
+  grid-row: 1 / -1;
+}
+
+/* In a strip, the side panels stand side by side at rail width; the spectrogram has a row of its
+   own, the full width of the tracing, so its time axis lines up with the page. */
 .dock--top,
 .dock--bottom {
   flex-direction: row;
@@ -481,7 +489,7 @@
 
 .dock--top > .panel--spectrogram,
 .dock--bottom > .panel--spectrogram {
-  flex: 1 1 420px;
+  flex: 1 1 100%;
 }
 
 .dock--top > .panel:not(.panel--spectrogram) .panel__body,
@@ -654,63 +662,7 @@
 }
 
 .panel--spectrogram .panel__body {
-  padding: 4px;
-}
-
-/* Compact: no title bar; the grip and buttons stand in a narrow column at the right edge, over
-   the right of the spectrogram's key (which leaves room for them). */
-.panel--compact {
-  position: relative;
-}
-
-.panel--compact .panel__bar {
-  position: absolute;
-  z-index: 1;
-  top: 4px;
-  right: 4px;
-  bottom: 4px;
-  flex-direction: column;
-  width: 19px;
-  height: auto;
-  padding: 3px 0 0;
-  gap: 4px;
-  background: none;
-  border: 0;
-}
-
-.panel--compact .panel__title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.panel--compact .panel__btns {
-  flex-direction: column;
-}
-
-.panel--compact .spectro__key {
-  padding-right: 26px;
-}
-
-/* Narrow screens: the key sits under the spectrogram, so the grip and buttons go in a row at its right end. */
-@media (max-width: 980px) {
-  .panel--compact .panel__bar {
-    top: auto;
-    flex-direction: row;
-    width: auto;
-    height: 26px;
-    padding: 0;
-    align-items: center;
-  }
-  .panel--compact .panel__btns {
-    flex-direction: row;
-  }
-  .panel--compact .spectro__key {
-    padding-right: 52px;
-  }
+  padding: 0;
 }
 
 .headmap-well {
@@ -876,59 +828,40 @@
 }
 
 /* ---------------------------------------------------------------- FFT spectrogram */
+/* The frame repeats the tracing's: the same padding and label column, so the image spans exactly
+   the tracing's width. The label column holds the row names, the power gauge and the units. */
 .spectro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--rail-w) - 12px);
-  gap: 4px;
-}
-
-.spectro__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.spectro__mode {
-  min-height: 15px;
-  padding: 0 5px;
-  font-size: 10px;
-  line-height: 1;
-}
-
-.spectro__frame {
-  display: grid;
-  grid-template-columns: var(--label-w) minmax(0, 1fr) var(--gauge-w);
+  grid-template-columns: var(--label-w) minmax(0, 1fr);
   padding: 2px;
   background: var(--viewer-bg);
   box-shadow: var(--sunken);
 }
 
 .spectro__axis {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7px 22px;
+  column-gap: 3px;
+  padding-left: 6px;
   border-right: 1px solid var(--lo);
   color: var(--midline);
   font-size: 11px;
-}
-
-.spectro__row {
-  position: relative;
+  line-height: 1;
 }
 
 .spectro__side {
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  grid-column: 1;
+  align-self: center;
+  white-space: nowrap;
 }
 
 .spectro__unit {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-right: 4px;
+  justify-content: space-between;
+  margin-left: -6px;
+  padding: 0 4px 0 6px;
   background: var(--face);
   color: var(--ink);
   font-size: 10px;
@@ -945,32 +878,35 @@
   display: block;
 }
 
-.spectro__key {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 2px 6px;
-  box-shadow: var(--etched);
-  min-width: 0;
+/* Global / hemispheric switch in the panel's title bar. */
+.spectro__modes {
+  display: inline-flex;
+  margin-left: 6px;
 }
 
-.spectro__title {
-  font-weight: 700;
-  font-size: 11px;
-}
-
-/* Vertical power gauge beside the spectrogram: the colour scale, high at the top, with a tick at
-   the power under the pointer. The jump bar keeps an empty column of the same width above it. */
-.spectro__gauge {
-  display: grid;
-  grid-template-columns: 7px 1fr;
-  column-gap: 3px;
-  padding-left: 4px;
-  border-left: 1px solid var(--lo);
-  color: var(--ink);
+.spectro__mode {
+  min-height: 16px;
+  padding: 0 6px;
   font-size: 10px;
   line-height: 1;
+}
+
+.spectro__mode[aria-pressed='true'] {
+  box-shadow: var(--pressed);
+  background: var(--face-2);
+  font-weight: 700;
+}
+
+/* Power gauge in the label column: the colour scale, high at the top, with a tick at the power
+   under the pointer. */
+.spectro__gauge {
+  grid-column: 2 / 4;
+  display: grid;
+  grid-template-columns: 7px 22px;
+  column-gap: 3px;
+  padding: 1px 0;
+  color: var(--midline);
+  font-size: 10px;
 }
 
 .spectro__gauge-bar {
@@ -992,24 +928,22 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  color: var(--midline);
+  text-align: right;
 }
 
-.spectro__gauge-unit {
-  grid-column: 1 / -1;
+/* Time, frequency and power under the pointer, in the axis row beside it. */
+.spectro__readout {
+  position: absolute;
+  bottom: 0;
   display: flex;
   align-items: center;
+  padding: 0 4px;
   background: var(--face);
-  margin-left: -4px;
-  padding-left: 4px;
-}
-
-.spectro__readout {
+  box-shadow: 0 0 0 1px var(--lo);
+  color: var(--ink);
   font-size: 10px;
-  line-height: 12px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------- control strip */
@@ -1448,14 +1382,8 @@
     width: 100%;
     padding: 2px;
   }
-  .spectro {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .spectro__key {
-    display: grid;
-    grid-template-columns: auto minmax(120px, 1fr) auto;
-    align-items: center;
-    gap: 2px 10px;
+  .station__body > * {
+    grid-column: 1 !important;
   }
   .tb-help {
     margin-left: 0;

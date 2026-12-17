@@ -156,6 +156,11 @@ test.describe('Reading Station layout', () => {
     await expect(edge).toHaveAttribute('aria-valuenow', '294');
     await expect.poll(async () => ((e = await edges()), e[0] === e[2] && e[1] === e[3])).toBe(true);
 
+    // The spectrogram below sits in the tracing's column, its image exactly under the tracing.
+    const sp = (await page.getByTestId('spectrogram').boundingBox())!;
+    const cv = (await canvas.boundingBox())!;
+    expect([Math.round(sp.x), Math.round(sp.x + sp.width)]).toEqual([Math.round(cv.x), Math.round(cv.x + cv.width)]);
+
     // Reset interface: default docks and widths, default montage.
     await page.getByTestId('montage').selectOption('transverse-bipolar');
     await page.getByTestId('reset-interface').click();

@@ -15,12 +15,8 @@ export type PanelAction = 'side' | 'up' | 'down' | 'close' | `to-${Dock}`;
 
 interface Props {
   id: PanelId;
-  /**
-   * No title bar across the top: the grip and buttons stand in a narrow column at the panel's
-   * right edge instead (the spectrogram in a strip above or below the tracing, where a bar would
-   * cost a row of screen).
-   */
-  compact?: boolean;
+  /** Controls of the panel's own, shown in its title bar after the name (the spectrogram's row switch). */
+  extra?: ComponentChildren;
   dock: Dock;
   index: number;
   count: number;
@@ -30,7 +26,7 @@ interface Props {
   children: ComponentChildren;
 }
 
-export default function DockPanel({ id, dock, index, count, compact, onAction, onDragStart, onDragEnd, children }: Props) {
+export default function DockPanel({ id, dock, index, count, extra, onAction, onDragStart, onDragEnd, children }: Props) {
   const name = PANEL_LABEL[id];
   const titleId = `panel-${id}-title`;
   const vertical = dock === 'left' || dock === 'right';
@@ -63,7 +59,7 @@ export default function DockPanel({ id, dock, index, count, compact, onAction, o
     </button>
   );
   return (
-    <section class={`panel panel--${id}${compact ? ' panel--compact' : ''}`} data-panel={id} aria-labelledby={titleId}>
+    <section class={`panel panel--${id}`} data-panel={id} aria-labelledby={titleId}>
       <div
         class="panel__bar"
         draggable
@@ -79,6 +75,7 @@ export default function DockPanel({ id, dock, index, count, compact, onAction, o
         <h2 class="panel__title" id={titleId}>
           {name}
         </h2>
+        {extra}
         <span class="panel__btns">
           {button('side', ARROW[dock], `Move ${name} to the ${DOCK_LABEL[oppositeDock(dock)]}`)}
           {count > 1 && button('up', vertical ? '▲' : '◁', `Move ${name} ${vertical ? 'up' : 'left'}`, index === 0)}
