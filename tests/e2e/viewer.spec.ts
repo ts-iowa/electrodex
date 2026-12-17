@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openMenu } from './menu';
 
 test.describe('Reading Station smoke test', () => {
   test('draws a live tracing and responds to controls and shortcuts', async ({ page }) => {
@@ -41,7 +42,10 @@ test.describe('Reading Station smoke test', () => {
     await page.locator('body').press('ArrowRight');
     await expect(page.getByTestId('page-position')).toContainText('2/');
 
-    // Hovering the tracing moves the cursor readout.
+    // Hovering the tracing moves the cursor readout (closed by default: open it).
+    await openMenu(page, 'View', 'Panels');
+    await page.getByRole('menuitemcheckbox', { name: 'Cursor readout' }).click();
+    await expect(page.locator('[data-dock="left"] [data-panel]').last()).toHaveAttribute('data-panel', 'cursor');
     const box = (await page.getByTestId('eeg-canvas').boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
     await expect(page.getByTestId('cursor-time')).toContainText('s');
@@ -80,17 +84,36 @@ test.describe('Reading Station smoke test', () => {
     await expect(page.getByTestId('montage')).toHaveValue('longitudinal-paired');
 
     // Arrow keys inside an open menu move between menus, not between pages.
-    await page.getByRole('menuitem', { name: 'View' }).click();
+    await openMenu(page, 'Marks');
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('menu', { name: 'Montage' })).toBeVisible();
+    await expect(page.getByRole('menu', { name: 'View' })).toBeVisible();
     await expect(page.getByTestId('page-position')).toContainText('1/');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
 
     // A checkbox item toggles its overlay.
-    await page.getByRole('menuitem', { name: 'View' }).click();
-    await page.getByRole('menuitemcheckbox', { name: /Reveal ground truth/ }).click();
+    await openMenu(page, 'View');
+    await page.getByRole('menuitemcheckbox', { name: /Reveal the answers/ }).click();
     await expect(page.getByRole('button', { name: 'Reveal' })).toHaveAttribute('aria-pressed', 'true');
+
+    // A submenu from the keyboard: → opens it on the current value, ↓ and Enter choose,
+    // and ← goes back to its item.
+    await openMenu(page, 'View');
+    const pageLength = page.getByRole('menu', { name: 'View' }).getByRole('menuitem', { name: /Page length/ });
+    await expect(page.getByRole('menu', { name: 'View' }).getByRole('menuitem').first()).toBeFocused();
+    await expect(pageLength).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    const sub = page.getByRole('menu', { name: 'Page length' });
+    await expect(sub.getByRole('menuitemradio', { name: '15 s' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(sub).toHaveCount(0);
+    await expect(pageLength).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(sub.getByRole('menuitemradio', { name: '15 s' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: '20s' })).toHaveAttribute('aria-checked', 'true');
   });
   test('tracing is black on white by default and can switch to green on black', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -121,7 +144,7 @@ test.describe('Reading Station smoke test', () => {
     await expect.poll(paper).toEqual({ white: false, black: true });
 
     // The View menu shows the same choice and survives a reload.
-    await page.getByRole('menuitem', { name: 'View' }).click();
+    await openMenu(page, 'View', 'Tracing colours');
     await expect(page.getByRole('menuitemradio', { name: 'Green on black' })).toHaveAttribute('aria-checked', 'true');
     await page.reload();
     await expect(html).toHaveAttribute('data-trace', 'phosphor');

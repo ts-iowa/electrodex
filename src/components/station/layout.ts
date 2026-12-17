@@ -62,17 +62,27 @@ export interface Preset {
   layout: StationLayout;
 }
 
+/**
+ * The default keeps one rail, on the left (head map over marks), so the tracing has the width;
+ * the cursor readout is a View → Layout → Panels away.
+ */
 export const PRESETS: Preset[] = [
-  { id: 'review', label: 'Review (default)', layout: make({ left: ['events'], right: ['headmap', 'cursor'], bottom: ['spectrogram'] }) },
+  { id: 'review', label: 'Review (default)', layout: make({ left: ['headmap', 'events'], bottom: ['spectrogram'] }) },
   { id: 'tracing', label: 'Tracing only', layout: make({}) },
-  { id: 'left', label: 'Panels left, FFT on top', layout: make({ left: ['headmap', 'cursor'], top: ['spectrogram'] }) },
-  { id: 'spectral', label: 'Spectral review (hemispheric FFT)', layout: make({ right: ['cursor'], bottom: ['spectrogram'] }, { fft: 'split' }) },
+  { id: 'all', label: 'All panels', layout: make({ left: ['headmap', 'events'], right: ['cursor'], bottom: ['spectrogram'] }) },
+  { id: 'spectral', label: 'Spectral review (hemispheric FFT)', layout: make({ left: ['headmap', 'events'], bottom: ['spectrogram'] }, { fft: 'split' }) },
 ];
 
 export const DEFAULT_LAYOUT = PRESETS[0].layout;
 
-/** The default before the Marks panel joined it (Dec 2026): a layout still equal to it moves on. */
-const OLD_DEFAULT = make({ right: ['headmap', 'cursor'], bottom: ['spectrogram'] });
+/**
+ * Earlier defaults: a stored layout still equal to one of them (never changed by the visitor)
+ * moves on to the current default.
+ */
+const OLD_DEFAULTS = [
+  make({ right: ['headmap', 'cursor'], bottom: ['spectrogram'] }),
+  make({ left: ['events'], right: ['headmap', 'cursor'], bottom: ['spectrogram'] }),
+];
 
 export function clone(l: StationLayout): StationLayout {
   return { ...l, widths: { ...l.widths }, docks: { left: [...l.docks.left], right: [...l.docks.right], top: [...l.docks.top], bottom: [...l.docks.bottom] } };
@@ -102,7 +112,10 @@ export function closePanel(l: StationLayout, id: PanelId): StationLayout {
   return next;
 }
 
-/** Reopen a closed panel where the default layout keeps it (at the end of that dock). */
+/**
+ * Reopen a closed panel where the default layout keeps it (at the end of that dock); one the
+ * default leaves closed (the cursor readout) goes at the end of the left rail.
+ */
 export function openPanel(l: StationLayout, id: PanelId): StationLayout {
   if (isOpen(l, id)) return l;
   return movePanel(l, id, dockOf(DEFAULT_LAYOUT, id) ?? PANEL_DOCKS[id][0]);
@@ -179,7 +192,7 @@ export function readLayouts(json: string | null): StoredLayouts {
   try {
     const raw = JSON.parse(json || '{}');
     const current = sanitize(raw.current);
-    return { current: current && !sameLayout(current, OLD_DEFAULT) ? current : clone(DEFAULT_LAYOUT), mine: sanitize(raw.mine) };
+    return { current: current && !OLD_DEFAULTS.some((o) => sameLayout(current, o)) ? current : clone(DEFAULT_LAYOUT), mine: sanitize(raw.mine) };
   } catch {
     return { current: clone(DEFAULT_LAYOUT), mine: null };
   }

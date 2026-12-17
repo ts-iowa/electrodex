@@ -21,9 +21,11 @@ describe('station layout', () => {
   it('defaults to the review layout with a merged FFT', () => {
     expect(matchPreset(DEFAULT_LAYOUT)).toBe('review');
     expect(DEFAULT_LAYOUT.fft).toBe('merged');
-    expect(DEFAULT_LAYOUT.docks.right).toEqual(['headmap', 'cursor']);
-    expect(DEFAULT_LAYOUT.docks.left).toEqual(['events']);
+    // One rail, on the left: the head map over the marks. The cursor readout starts closed.
+    expect(DEFAULT_LAYOUT.docks.left).toEqual(['headmap', 'events']);
+    expect(DEFAULT_LAYOUT.docks.right).toEqual([]);
     expect(DEFAULT_LAYOUT.docks.bottom).toEqual(['spectrogram']);
+    expect(isOpen(DEFAULT_LAYOUT, 'cursor')).toBe(false);
   });
 
   it('has a few distinct presets, every panel at most once', () => {
@@ -37,16 +39,16 @@ describe('station layout', () => {
   });
 
   it('moves the head map to the other side and reorders it', () => {
-    let l = movePanel(closePanel(DEFAULT_LAYOUT, 'events'), 'headmap', 'left');
-    expect(dockOf(l, 'headmap')).toBe('left');
-    expect(l.docks.right).toEqual(['cursor']);
-    l = movePanel(l, 'cursor', 'left', 0);
-    expect(l.docks.left).toEqual(['cursor', 'headmap']);
-    l = shiftPanel(l, 'headmap', -1);
-    expect(l.docks.left).toEqual(['headmap', 'cursor']);
-    expect(shiftPanel(l, 'headmap', -1)).toEqual(l); // already first
+    let l = movePanel(DEFAULT_LAYOUT, 'headmap', 'right');
+    expect(dockOf(l, 'headmap')).toBe('right');
+    expect(l.docks.left).toEqual(['events']);
+    l = movePanel(l, 'headmap', 'left', 0);
+    expect(l.docks.left).toEqual(['headmap', 'events']);
+    l = shiftPanel(l, 'headmap', 1);
+    expect(l.docks.left).toEqual(['events', 'headmap']);
+    expect(shiftPanel(l, 'headmap', 1)).toEqual(l); // already last
     // The input is not mutated.
-    expect(DEFAULT_LAYOUT.docks.right).toEqual(['headmap', 'cursor']);
+    expect(DEFAULT_LAYOUT.docks.left).toEqual(['headmap', 'events']);
   });
 
   it('refuses docks a panel does not fit', () => {
@@ -56,7 +58,7 @@ describe('station layout', () => {
   it('docks the side panels in a strip too, beside the spectrogram', () => {
     const l = movePanel(DEFAULT_LAYOUT, 'headmap', 'bottom', 0);
     expect(l.docks.bottom).toEqual(['headmap', 'spectrogram']);
-    expect(l.docks.right).toEqual(['cursor']);
+    expect(l.docks.left).toEqual(['events']);
   });
 
   it('keeps rail widths in range, and a resized preset is still that preset', () => {
@@ -71,10 +73,12 @@ describe('station layout', () => {
   it('closes and reopens panels where the default keeps them', () => {
     let l = closePanel(DEFAULT_LAYOUT, 'headmap');
     expect(isOpen(l, 'headmap')).toBe(false);
-    l = movePanel(l, 'cursor', 'left');
+    l = movePanel(l, 'events', 'right');
     l = openPanel(l, 'headmap');
-    expect(dockOf(l, 'headmap')).toBe('right');
+    expect(dockOf(l, 'headmap')).toBe('left');
     expect(matchPreset(l)).toBeNull();
+    // The cursor readout, closed by default, opens at the end of the left rail.
+    expect(openPanel(DEFAULT_LAYOUT, 'cursor').docks.left).toEqual(['headmap', 'events', 'cursor']);
   });
 
   it('reads stored layouts safely', () => {
@@ -91,8 +95,11 @@ describe('station layout', () => {
     expect('status' in stored.current).toBe(false); // the status bar was removed
     expect(stored.current.fft).toBe('split');
     expect(stored.mine?.docks.right).toEqual(['cursor']);
-    // A layout still equal to the old default (no Marks panel) moves to the new one.
-    const old = { docks: { left: [], right: ['headmap', 'cursor'], top: [], bottom: ['spectrogram'] }, toolbar: true, fft: 'merged' };
-    expect(readLayouts(JSON.stringify({ current: old })).current).toEqual(DEFAULT_LAYOUT);
+    // A layout still equal to an old default moves to the new one.
+    for (const docks of [
+      { left: [], right: ['headmap', 'cursor'], top: [], bottom: ['spectrogram'] },
+      { left: ['events'], right: ['headmap', 'cursor'], top: [], bottom: ['spectrogram'] },
+    ])
+      expect(readLayouts(JSON.stringify({ current: { docks, toolbar: true, fft: 'merged' } })).current).toEqual(DEFAULT_LAYOUT);
   });
 });

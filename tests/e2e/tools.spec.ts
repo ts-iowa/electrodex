@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './menu';
 
 async function open(page: Page, url: string) {
   await page.goto(url);
@@ -53,7 +54,7 @@ test.describe('Reading Station tools', () => {
 
   test('0.2 s grid lines are off by default and can be turned on', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
-    await page.getByRole('menuitem', { name: 'View' }).click();
+    await openMenu(page, 'View', 'Grid lines');
     const item = page.getByRole('menuitemcheckbox', { name: '0.2 s time lines' });
     await expect(item).toHaveAttribute('aria-checked', 'false');
     // Darkest pixel at 0.4 s (between 1 s lines), in the small gap under the last channel, just
@@ -75,7 +76,7 @@ test.describe('Reading Station tools', () => {
 
   test('5 mm amplitude lines are off by default and can be turned on', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
-    await page.getByRole('menuitem', { name: 'View' }).click();
+    await openMenu(page, 'View', 'Grid lines');
     const item = page.getByRole('menuitemcheckbox', { name: '5 mm amplitude lines' });
     await expect(item).toHaveAttribute('aria-checked', 'false');
     // Rows of faint grey (the grid colour on white) across the whole width at the left edge.
@@ -113,6 +114,8 @@ test.describe('Reading Station tools', () => {
 
   test('the sleep stage is shown only with Reveal', async ({ page }) => {
     await open(page, 'station/?scenario=sleep-n2-n3&seed=1&montage=longitudinal-bipolar&t=45');
+    await openMenu(page, 'View', 'Panels');
+    await page.getByRole('menuitemcheckbox', { name: 'Cursor readout' }).click();
     const canvas = page.getByTestId('eeg-canvas');
     await expect(canvas).not.toHaveAttribute('aria-label', /Stage/);
     await page.locator('.station__plot').hover();
@@ -123,11 +126,14 @@ test.describe('Reading Station tools', () => {
     await expect(page.getByTestId('cursor-stage')).toHaveText('Drowsy (N1)');
   });
 
-  test('View menu uses technical terms for gain', async ({ page }) => {
+  test('View menu: sensitivity in technical terms, with every value one step in', async ({ page }) => {
     await open(page, 'station/?scenario=routine-adult&seed=1020&montage=longitudinal-bipolar&t=0');
-    await page.getByRole('menuitem', { name: 'View' }).click();
-    await page.getByRole('menuitem', { name: 'Increase gain (lower µV/mm)' }).click();
+    await openMenu(page, 'View', 'Sensitivity');
+    await page.getByRole('menuitem', { name: 'More gain (lower µV/mm)' }).click();
     await expect(page.getByTestId('sensitivity')).toHaveValue('5');
+    await openMenu(page, 'View', 'Sensitivity');
+    await page.getByRole('menuitemradio', { name: '10 µV/mm' }).click();
+    await expect(page.getByTestId('sensitivity')).toHaveValue('10');
   });
 
   test('sensitivity is a dropdown; the labelled timebase picks display time or paper speed', async ({ page }) => {
@@ -317,9 +323,9 @@ test.describe('Reading Station tools', () => {
     await list.getByRole('button', { name: /^Go to Spike/ }).click();
     await expect(page.getByTestId('page-position')).toContainText(/^1\//);
 
-    // Export as CSV, from the View menu.
+    // Export as CSV, from the File menu.
     const download = page.waitForEvent('download');
-    await page.getByRole('menuitem', { name: 'View' }).click();
+    await openMenu(page, 'File');
     await page.getByRole('menuitem', { name: 'Export marks (CSV)' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe('marks-mu-rhythm-3108.csv');

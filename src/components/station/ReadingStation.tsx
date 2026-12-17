@@ -213,6 +213,8 @@ const MARK_HIT_PX = 6;
 
 const fmt = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const hz = (v: number) => (v === 0 ? 'Off' : `${v} Hz`);
+/** Montages are grouped in the Montage menu as bipolar or referential (average and Laplacian included). */
+const isReferential = (m: Montage) => m.id.startsWith('referential') || m.id === 'average' || m.id === 'laplacian';
 
 export default function ReadingStation({ cases }: { cases?: StationCases } = {}) {
   const [ready, setReady] = useState(false);
@@ -236,6 +238,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
   const [hoverElectrode, setHoverElectrode] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ x: number; t: number } | null>(null);
   const [help, setHelp] = useState(false);
+  const [guide, setGuide] = useState(false);
   // Custom montages (kept in this browser) and the editor: null when closed, else the montage it opens on.
   const [customs, setCustoms] = useState<CustomMontage[]>([]);
   const [editor, setEditor] = useState<{ start: string | null } | null>(null);
@@ -385,7 +388,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     const root = rootRef.current;
     const bar = root?.querySelector<HTMLElement>(`[data-panel="${want.id}"] .panel__bar`);
     if (!bar) {
-      root?.querySelectorAll<HTMLElement>('.mbar__title')[1]?.focus();
+      [...(root?.querySelectorAll<HTMLElement>('.mbar__title') ?? [])].find((b) => b.textContent === 'View')?.focus();
       return;
     }
     const exact = bar.querySelector<HTMLButtonElement>(`[data-act="${want.act}"]:not(:disabled)`);
@@ -1121,196 +1124,280 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
   // Read on every render; a theme event (themeTick) re-renders after a change.
   const traceDisplay: TraceDisplay = ready ? getTrace() : 'paper';
 
+  const sameFilters = (a: FilterSettings, b: FilterSettings) => a.lff === b.lff && a.hff === b.hff && a.notch === b.notch;
+  const tc = (f: number) => (f === 0 ? '' : ` (TC ${(1 / (2 * Math.PI * f)).toFixed(f < 0.5 ? 1 : 2)} s)`);
+  const pickMontage = (m: Montage) => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`));
+  const montageItem = (m: Montage) => ({ kind: 'radio' as const, label: m.label, checked: m.id === s.montage, onSelect: () => pickMontage(m) });
+  const afterSubmit = (label: string, allowed: boolean) => (allowed ? label : `${label} (after you submit)`);
+
+  /*
+   * The menu bar, by task: File (the recording), Marks (your marks and the spike detector),
+   * View (how the tracing is drawn, and the reading aids), Montage, Filters, Help. Settings with
+   * several values are one line showing the current value, with the choices in a submenu.
+   */
   const menus: Menu[] = [
     {
       label: 'File',
-      groups: kase
-        ? [
-            {
+      groups: [
+        kase
+          ? {
               items: [
-                { kind: 'check', label: 'Report panel', checked: caseOpen, onSelect: () => setCaseOpen(!caseOpen) },
                 { kind: 'action', label: `Back to the ${kase.entry.name} tutorial`, onSelect: () => (location.href = kase.tutorialHref) },
-                { kind: 'action', label: 'Leave the review EEG (open the station)', onSelect: () => (location.href = location.pathname) },
+                { kind: 'action', label: 'Leave this review EEG (open the station)', onSelect: () => (location.href = location.pathname) },
+              ],
+            }
+          : {
+              items: [
+                {
+                  kind: 'submenu',
+                  label: 'Recording',
+                  value: scenario?.label,
+                  groups: [
+                    {
+                      items: SCENARIOS.map((x) => ({
+                        kind: 'radio' as const,
+                        label: x.label,
+                        checked: x.id === s.scenario,
+                        onSelect: () => (update({ scenario: x.id }), setAnchor(0)),
+                      })),
+                    },
+                  ],
+                },
+                { kind: 'action', label: 'New example of this recording', onSelect: newExample },
               ],
             },
-            { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
-          ]
-        : [
-            { items: [{ kind: 'action', label: 'New example', onSelect: newExample }] },
-            {
-              label: 'Recording',
-              items: SCENARIOS.map((x) => ({
-                kind: 'radio' as const,
-                label: x.label,
-                checked: x.id === s.scenario,
-                onSelect: () => (update({ scenario: x.id }), setAnchor(0)),
-              })),
-            },
-            { items: [{ kind: 'action', label: 'Copy link to this page', onSelect: copyLink }] },
+        {
+          items: [
+            { kind: 'action', label: 'Copy link to this page', onSelect: copyLink },
+            { kind: 'action', label: 'Export marks (CSV)', disabled: !events.length, onSelect: exportEvents },
           ],
+        },
+      ],
+    },
+    {
+      label: 'Marks',
+      groups: [
+        {
+          items: [
+            { kind: 'check', label: 'Add mark (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
+            { kind: 'action', label: 'Previous mark', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
+            { kind: 'action', label: 'Next mark', shortcut: ']', disabled: !events.some((x) => x.t >= t0 + secs - 1e-6), onSelect: () => stepEvent(1) },
+          ],
+        },
+        {
+          items: [
+            { kind: 'action', label: 'Undo', shortcut: 'Ctrl+Z', disabled: !canUndo, onSelect: undoMarks },
+            { kind: 'action', label: 'Redo', shortcut: 'Ctrl+Y', disabled: !canRedo, onSelect: redoMarks },
+            { kind: 'action', label: 'Delete selected mark', shortcut: 'Del', disabled: !selMark, onSelect: () => selMark && removeEvent(selMark) },
+            { kind: 'action', label: 'Delete all marks', disabled: !events.length, onSelect: clearEvents },
+          ],
+        },
+        {
+          label: 'Spike detector',
+          items: [
+            { kind: 'check', label: afterSubmit('Show detected spikes', spikesAllowed), shortcut: 'K', checked: spikesOn, onSelect: toggleSpikes },
+            {
+              kind: 'submenu',
+              label: 'Detector sensitivity',
+              value: { low: 'Low', medium: 'Medium', high: 'High' }[s.spikeSensitivity],
+              groups: [
+                {
+                  items: (
+                    [
+                      ['low', 'Low: fewest false detections'],
+                      ['medium', 'Medium'],
+                      ['high', 'High: misses fewest spikes'],
+                    ] as Array<[SpikeSensitivity, string]>
+                  ).map(([v, label]) => ({
+                    kind: 'radio' as const,
+                    label,
+                    checked: s.spikeSensitivity === v,
+                    onSelect: () => update({ spikeSensitivity: v }, `Spike detector sensitivity: ${v}`),
+                  })),
+                },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       label: 'View',
       groups: [
         {
-          label: 'Layouts',
           items: [
-            ...PRESETS.map((p) => ({
-              kind: 'radio' as const,
-              label: p.label,
-              checked: preset === p.id,
-              onSelect: () => setLayout(clone(p.layout), `Layout: ${p.label}`),
-            })),
-            ...(layouts.mine
-              ? [
-                  {
+            {
+              kind: 'submenu',
+              label: 'Page length',
+              value: s.paperMode ? `${s.speed} mm/s` : `${s.timebase} s`,
+              groups: [
+                {
+                  label: 'Seconds per page',
+                  items: TIMEBASES.map((tb) => ({ kind: 'radio' as const, label: `${tb} s`, checked: !s.paperMode && tb === s.timebase, onSelect: () => setTimebase(tb) })),
+                },
+                {
+                  label: 'Paper speed (fits the window)',
+                  items: SPEEDS.map((v) => ({ kind: 'radio' as const, label: `${v} mm/s`, checked: s.paperMode && v === s.speed, onSelect: () => setSpeed(v) })),
+                },
+              ],
+            },
+            {
+              kind: 'submenu',
+              label: 'Sensitivity',
+              value: `${s.sensitivity} µV/mm`,
+              groups: [
+                {
+                  items: [
+                    { kind: 'action', label: 'More gain (lower µV/mm)', shortcut: '↑', disabled: s.sensitivity === SENSITIVITIES[0], onSelect: () => stepSensitivity(1) },
+                    { kind: 'action', label: 'Less gain (higher µV/mm)', shortcut: '↓', disabled: s.sensitivity === SENSITIVITIES.at(-1), onSelect: () => stepSensitivity(-1) },
+                  ],
+                },
+                {
+                  items: SENSITIVITIES.map((v) => ({
                     kind: 'radio' as const,
-                    label: 'My layout',
-                    checked: !preset && sameLayout(layouts.mine, L),
-                    onSelect: () => setLayout(clone(layouts.mine!), 'Layout: My layout'),
-                  },
-                ]
-              : []),
-          ],
-        },
-        {
-          items: [
-            {
-              kind: 'action',
-              label: 'Save layout as My layout',
-              onSelect: () => (setLayouts((p) => ({ ...p, mine: clone(p.current) })), setAnnounce('Layout saved as My layout')),
+                    label: `${v} µV/mm`,
+                    checked: v === s.sensitivity,
+                    onSelect: () => update({ sensitivity: v }, `Sensitivity ${v} microvolts per millimetre`),
+                  })),
+                },
+              ],
             },
-            { kind: 'action', label: 'Reset layout', disabled: preset === 'review' && sameWidths(L, DEFAULT_LAYOUT), onSelect: () => setLayout(clone(DEFAULT_LAYOUT), 'Layout reset') },
-            { kind: 'action', label: 'Reset interface (layout and display settings)', onSelect: () => resetInterface() },
-          ],
-        },
-        {
-          label: 'Panels',
-          items: [
-            ...PANELS.map((id) => ({
-              kind: 'check' as const,
-              label: PANEL_LABEL[id],
-              checked: isOpen(L, id),
-              onSelect: () =>
-                isOpen(L, id)
-                  ? setLayout(closePanel(L, id), `${PANEL_LABEL[id]} closed`)
-                  : setLayout(openPanel(L, id), `${PANEL_LABEL[id]} opened`),
-            })),
-            { kind: 'check', label: 'Toolbar', checked: L.toolbar, onSelect: () => setLayout({ ...L, toolbar: !L.toolbar }) },
-          ],
-        },
-        {
-          label: 'FFT spectrogram',
-          items: ([
-            ['merged', 'Global (both hemispheres averaged)'],
-            ['split', 'Hemispheric (left and right)'],
-          ] as Array<[FftMode, string]>).map(([m, label]) => ({
-            kind: 'radio' as const,
-            label,
-            checked: L.fft === m,
-            onSelect: () => setLayout({ ...L, fft: m }, `FFT spectrogram: ${label}`),
-          })),
-        },
-        {
-          label: 'Display time',
-          items: TIMEBASES.map((tb) => ({
-            kind: 'radio' as const,
-            label: `${tb} s per page`,
-            checked: !s.paperMode && tb === s.timebase,
-            shortcut: !s.paperMode && tb === s.timebase ? 'T' : undefined,
-            onSelect: () => setTimebase(tb),
-          })),
-        },
-        {
-          label: 'Paper speed',
-          items: SPEEDS.map((v) => ({
-            kind: 'radio' as const,
-            label: `${v} mm/s`,
-            checked: s.paperMode && v === s.speed,
-            shortcut: s.paperMode && v === s.speed ? 'T' : undefined,
-            onSelect: () => setSpeed(v),
-          })),
-        },
-        {
-          label: `Sensitivity (${s.sensitivity} µV/mm)`,
-          items: [
-            { kind: 'action', label: 'Increase gain (lower µV/mm)', shortcut: '↑', disabled: s.sensitivity === SENSITIVITIES[0], onSelect: () => stepSensitivity(1) },
-            { kind: 'action', label: 'Decrease gain (higher µV/mm)', shortcut: '↓', disabled: s.sensitivity === SENSITIVITIES.at(-1), onSelect: () => stepSensitivity(-1) },
-          ],
-        },
-        {
-          items: [
-            { kind: 'check', label: revealAllowed ? 'Reveal ground truth' : 'Reveal ground truth (after you submit the report)', shortcut: 'R', checked: revealOn, onSelect: toggleReveal },
             {
-              kind: 'check',
-              label: spikesAllowed ? 'Spike detections' : 'Spike detections (after you submit the report)',
-              shortcut: 'K',
-              checked: spikesOn,
-              onSelect: toggleSpikes,
+              kind: 'submenu',
+              label: 'Grid lines',
+              value: s.fineGrid && s.ampGrid ? 'Both' : s.fineGrid ? '0.2 s' : s.ampGrid ? '5 mm' : 'Seconds',
+              groups: [
+                {
+                  items: [
+                    { kind: 'check', label: '0.2 s time lines', shortcut: 'G', checked: s.fineGrid, onSelect: () => update({ fineGrid: !s.fineGrid }) },
+                    { kind: 'check', label: '5 mm amplitude lines', shortcut: 'H', checked: s.ampGrid, onSelect: () => update({ ampGrid: !s.ampGrid }) },
+                  ],
+                },
+              ],
             },
-            { kind: 'check', label: 'Field map at cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
-            { kind: 'check', label: 'Montage on head map', checked: s.mapMontage, onSelect: () => update({ mapMontage: !s.mapMontage }) },
+            {
+              kind: 'submenu',
+              label: 'Electrode names',
+              value: s.labels === 'classic' ? 'T3/T5' : 'T7/P7',
+              groups: [
+                {
+                  items: [
+                    { kind: 'radio', label: 'ACNS (T7, T8, P7, P8)', checked: s.labels === 'acns', onSelect: () => update({ labels: 'acns' }) },
+                    { kind: 'radio', label: 'Classic (T3, T4, T5, T6)', checked: s.labels === 'classic', onSelect: () => update({ labels: 'classic' }) },
+                    { kind: 'action', label: 'Switch', shortcut: 'L', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
+                  ],
+                },
+              ],
+            },
+            {
+              kind: 'submenu',
+              label: 'Tracing colours',
+              value: traceDisplay === 'paper' ? 'Paper' : 'Phosphor',
+              groups: [
+                {
+                  items: (['paper', 'phosphor'] as const).map((v) => ({
+                    kind: 'radio' as const,
+                    label: TRACE_LABEL[v],
+                    checked: traceDisplay === v,
+                    onSelect: () => (setTrace(v), setAnnounce(`Tracing: ${TRACE_LABEL[v]}`)),
+                  })),
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Reading aids',
+          items: [
             { kind: 'check', label: 'Measure box (µV, Hz)', shortcut: 'B', checked: measureMode, onSelect: toggleMeasure },
-            { kind: 'check', label: 'Add mark (click the tracing)', shortcut: 'E', checked: markMode, onSelect: toggleMarkMode },
-            { kind: 'action', label: 'Previous mark', shortcut: '[', disabled: !events.some((x) => x.t < t0 - 1e-6), onSelect: () => stepEvent(-1) },
-            { kind: 'action', label: 'Next mark', shortcut: ']', disabled: !events.some((x) => x.t >= t0 + secs - 1e-6), onSelect: () => stepEvent(1) },
-            { kind: 'action', label: 'Undo mark change', shortcut: 'Ctrl+Z', disabled: !canUndo, onSelect: undoMarks },
-            { kind: 'action', label: 'Redo mark change', shortcut: 'Ctrl+Y', disabled: !canRedo, onSelect: redoMarks },
-            { kind: 'action', label: 'Delete selected mark', shortcut: 'Del', disabled: !selMark, onSelect: () => selMark && removeEvent(selMark) },
-            { kind: 'action', label: 'Delete all marks', disabled: !events.length, onSelect: clearEvents },
-            { kind: 'action', label: 'Export marks (CSV)', disabled: !events.length, onSelect: exportEvents },
-            { kind: 'check', label: 'Classic names (T3/T5)', shortcut: 'L', checked: s.labels === 'classic', onSelect: () => update({ labels: s.labels === 'acns' ? 'classic' : 'acns' }) },
+            { kind: 'check', label: 'Field map at the cursor', shortcut: 'F', checked: s.field, onSelect: () => update({ field: !s.field }) },
+            { kind: 'check', label: 'Montage on the head map', checked: s.mapMontage, onSelect: () => update({ mapMontage: !s.mapMontage }) },
+            { kind: 'check', label: afterSubmit('Reveal the answers', revealAllowed), shortcut: 'R', checked: revealOn, onSelect: toggleReveal },
           ],
         },
         {
-          label: 'Grid',
+          label: 'Layout',
           items: [
-            { kind: 'check', label: '0.2 s time lines', shortcut: 'G', checked: s.fineGrid, onSelect: () => update({ fineGrid: !s.fineGrid }) },
-            { kind: 'check', label: '5 mm amplitude lines', shortcut: 'H', checked: s.ampGrid, onSelect: () => update({ ampGrid: !s.ampGrid }) },
+            {
+              kind: 'submenu',
+              label: 'Panels',
+              groups: [
+                {
+                  items: [
+                    ...PANELS.map((id) => ({
+                      kind: 'check' as const,
+                      label: PANEL_LABEL[id],
+                      checked: isOpen(L, id),
+                      onSelect: () =>
+                        isOpen(L, id) ? setLayout(closePanel(L, id), `${PANEL_LABEL[id]} closed`) : setLayout(openPanel(L, id), `${PANEL_LABEL[id]} opened`),
+                    })),
+                    { kind: 'check' as const, label: 'Toolbar', checked: L.toolbar, onSelect: () => setLayout({ ...L, toolbar: !L.toolbar }) },
+                    ...(kase ? [{ kind: 'check' as const, label: 'Report panel', checked: caseOpen, onSelect: () => setCaseOpen(!caseOpen) }] : []),
+                  ],
+                },
+                {
+                  label: 'Spectrogram rows',
+                  items: (
+                    [
+                      ['merged', 'Global (both sides averaged)'],
+                      ['split', 'Hemispheric (left and right)'],
+                    ] as Array<[FftMode, string]>
+                  ).map(([m, label]) => ({
+                    kind: 'radio' as const,
+                    label,
+                    checked: L.fft === m,
+                    onSelect: () => setLayout({ ...L, fft: m }, `FFT spectrogram: ${label}`),
+                  })),
+                },
+              ],
+            },
+            {
+              kind: 'submenu',
+              label: 'Layouts',
+              value: preset ? PRESETS.find((p) => p.id === preset)?.label.replace(' (default)', '') : layouts.mine && sameLayout(layouts.mine, L) ? 'My layout' : 'Custom',
+              groups: [
+                {
+                  items: [
+                    ...PRESETS.map((p) => ({
+                      kind: 'radio' as const,
+                      label: p.label,
+                      checked: preset === p.id,
+                      onSelect: () => setLayout(clone(p.layout), `Layout: ${p.label}`),
+                    })),
+                    ...(layouts.mine
+                      ? [{ kind: 'radio' as const, label: 'My layout', checked: !preset && sameLayout(layouts.mine, L), onSelect: () => setLayout(clone(layouts.mine!), 'Layout: My layout') }]
+                      : []),
+                  ],
+                },
+                {
+                  items: [
+                    {
+                      kind: 'action',
+                      label: 'Save this layout as My layout',
+                      onSelect: () => (setLayouts((p) => ({ ...p, mine: clone(p.current) })), setAnnounce('Layout saved as My layout')),
+                    },
+                  ],
+                },
+              ],
+            },
+            { kind: 'action', label: 'Reset interface', onSelect: () => resetInterface() },
           ],
-        },
-        {
-          label: 'Tracing',
-          items: (['paper', 'phosphor'] as const).map((v) => ({
-            kind: 'radio' as const,
-            label: TRACE_LABEL[v],
-            checked: traceDisplay === v,
-            onSelect: () => (setTrace(v), setAnnounce(`Tracing: ${TRACE_LABEL[v]}`)),
-          })),
         },
       ],
     },
     {
       label: 'Montage',
       groups: [
+        { label: 'Bipolar', items: MONTAGES.filter((m) => !isReferential(m)).map(montageItem) },
+        { label: 'Referential', items: MONTAGES.filter(isReferential).map(montageItem) },
+        ...(customs.length ? [{ label: 'Your montages', items: allMontages.filter((m) => m.custom).map(montageItem) }] : []),
         {
-          label: 'Montage',
-          items: MONTAGES.map((m) => ({
-            kind: 'radio' as const,
-            label: m.label,
-            checked: m.id === s.montage,
-            shortcut: m.short,
-            onSelect: () => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`)),
-          })),
+          items: [
+            { kind: 'action' as const, label: 'Next montage', shortcut: 'M', onSelect: () => cycleMontage(1) },
+            { kind: 'action' as const, label: 'Previous montage', shortcut: '⇧M', onSelect: () => cycleMontage(-1) },
+          ],
         },
-        ...(customs.length
-          ? [
-              {
-                label: 'Your montages',
-                items: allMontages
-                  .filter((m) => m.custom)
-                  .map((m) => ({
-                    kind: 'radio' as const,
-                    label: m.label,
-                    checked: m.id === s.montage,
-                    shortcut: m.short,
-                    onSelect: () => (setPinnedRow(null), update({ montage: m.id }, `Montage: ${m.label}`)),
-                  })),
-              },
-            ]
-          : []),
         {
-          label: 'Custom',
           items: [
             { kind: 'action' as const, label: 'New custom montage…', onSelect: () => setEditor({ start: null }) },
             ...(montage.custom ? [{ kind: 'action' as const, label: `Edit “${montage.label}”…`, onSelect: () => setEditor({ start: montage.id }) }] : []),
@@ -1322,9 +1409,43 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     {
       label: 'Filters',
       groups: [
-        { label: 'Low-frequency filter', items: LFF_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `LFF ${hz(v)}`, checked: v === s.filters.lff, onSelect: () => setFilter({ lff: v }) })) },
-        { label: 'High-frequency filter', items: HFF_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `HFF ${hz(v)}`, checked: v === s.filters.hff, onSelect: () => setFilter({ hff: v }) })) },
-        { label: 'Notch', items: NOTCH_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `Notch ${hz(v)}`, checked: v === s.filters.notch, shortcut: v === 60 ? 'N' : undefined, onSelect: () => setFilter({ notch: v }) })) },
+        {
+          items: [
+            {
+              kind: 'submenu',
+              label: 'Low-frequency filter',
+              value: hz(s.filters.lff),
+              groups: [{ label: 'Removes slow drift (TC: time constant)', items: LFF_OPTIONS.map((v) => ({ kind: 'radio' as const, label: `${hz(v)}${tc(v)}`, checked: v === s.filters.lff, onSelect: () => setFilter({ lff: v }) })) }],
+            },
+            {
+              kind: 'submenu',
+              label: 'High-frequency filter',
+              value: hz(s.filters.hff),
+              groups: [{ label: 'Removes fast activity', items: HFF_OPTIONS.map((v) => ({ kind: 'radio' as const, label: hz(v), checked: v === s.filters.hff, onSelect: () => setFilter({ hff: v }) })) }],
+            },
+            {
+              kind: 'submenu',
+              label: 'Notch filter',
+              value: hz(s.filters.notch),
+              groups: [
+                {
+                  label: 'Removes mains hum',
+                  items: NOTCH_OPTIONS.map((v) => ({ kind: 'radio' as const, label: hz(v), checked: v === s.filters.notch, shortcut: v === 60 ? 'N' : undefined, onSelect: () => setFilter({ notch: v }) })),
+                },
+              ],
+            },
+          ],
+        },
+        {
+          items: [
+            {
+              kind: 'action',
+              label: 'Standard filters (1–70 Hz, notch off)',
+              disabled: sameFilters(s.filters, DEFAULTS.filters),
+              onSelect: () => update({ filters: { ...DEFAULTS.filters } }, 'Filters: standard, 1 to 70 hertz, notch off'),
+            },
+          ],
+        },
       ],
     },
     {
@@ -1332,7 +1453,13 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
       groups: [
         {
           items: [
+            { kind: 'action', label: 'Getting started…', onSelect: () => setGuide(true) },
             { kind: 'action', label: 'Keyboard shortcuts…', shortcut: '?', onSelect: () => setHelp(true) },
+          ],
+        },
+        {
+          items: [
+            { kind: 'action', label: 'The Dex: tutorials and review EEGs', onSelect: () => (location.href = new URL('../dex/', location.href).href) },
             { kind: 'action', label: 'About Electrodex', onSelect: () => (location.href = new URL('../about/', location.href).href) },
           ],
         },
@@ -1355,7 +1482,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
     if (!dock) return;
     const name = PANEL_LABEL[id];
     focusAfter.current = { id, act };
-    if (act === 'close') setLayout(closePanel(L, id), `${name} closed. Reopen it from the View menu, Panels.`);
+    if (act === 'close') setLayout(closePanel(L, id), `${name} closed. Reopen it from View, Layout, Panels.`);
     else if (act.startsWith('to-')) {
       const to = act.slice(3) as Dock;
       setLayout(movePanel(L, id, to), `${name} moved to the ${DOCK_LABEL[to]}`);
@@ -2160,6 +2287,7 @@ export default function ReadingStation({ cases }: { cases?: StationCases } = {})
       </div>
 
       {help && <Shortcuts onClose={() => setHelp(false)} />}
+      {guide && <GettingStarted onClose={() => setGuide(false)} onShortcuts={() => (setGuide(false), setHelp(true))} />}
       {editor && (
         <MontageEditor
           customs={customs}
@@ -2222,6 +2350,52 @@ function MeasureReadout(props: {
 }
 
 /* ------------------------------------------------------------------ shortcuts dialog */
+
+/** Help → Getting started: the station in six steps. */
+function GettingStarted({ onClose, onShortcuts }: { onClose: () => void; onShortcuts: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>('.btn--default')?.focus();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, []);
+  const steps: Array<[string, string]> = [
+    ['Page through', 'Use ← and → (or the arrows by the page number). Click the jump bar or the spectrogram to go anywhere in the recording.'],
+    ['Change the montage', 'Pick one from the Montage list in the toolbar, or press M. Check what you see in a bipolar montage against a referential one.'],
+    ['Set gain and page length', 'Use ↑ and ↓ for sensitivity (µV/mm) and T for the seconds per page. View lists them all.'],
+    ['Measure', 'Press B, or hold Shift and drag over a wave, for its µV peak-to-peak and its frequency.'],
+    ['Mark what you find', 'Press E over the tracing, or double-click it. Marks are listed in the Marks panel; click one to go there.'],
+    ['Check yourself', 'Reveal (R) marks the ground truth on the tracing. In a review EEG it opens once you submit the report.'],
+  ];
+  return (
+    <div class="dialog-backdrop" onClick={onClose}>
+      <div class="dialog win" role="dialog" aria-modal="true" aria-labelledby="gs-title" ref={ref} onClick={(e) => e.stopPropagation()}>
+        <div class="win__title">
+          <h2 id="gs-title">Getting started</h2>
+        </div>
+        <div class="win__body">
+          <ol class="guide-steps">
+            {steps.map(([h, t]) => (
+              <li>
+                <b>{h}.</b> {t}
+              </li>
+            ))}
+          </ol>
+          <p class="station-tip">Panels can be moved by dragging their title bars; View → Reset interface puts everything back.</p>
+          <div class="dialog__actions">
+            <button type="button" class="btn" onClick={onShortcuts}>
+              Keyboard shortcuts…
+            </button>
+            <button type="button" class="btn btn--default" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Shortcuts({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);

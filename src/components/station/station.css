@@ -50,6 +50,16 @@
   box-shadow: var(--raised), 2px 2px 0 rgba(0, 0, 0, 0.35);
 }
 
+.mbar__sub {
+  z-index: 21;
+  min-width: 220px;
+}
+
+.mbar__item--sub[aria-expanded='true'] {
+  background: var(--select-bg);
+  color: var(--select-ink);
+}
+
 .mbar__heading {
   padding: 4px 8px 2px 24px;
   font: 11px / 1.2 var(--font-mono);
@@ -103,6 +113,15 @@
 .mbar__key {
   font: 11px / 1 var(--font-mono);
   opacity: 0.8;
+  white-space: pre;
+}
+
+.guide-steps {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+  max-width: 34em;
 }
 
 /* ---------------------------------------------------------------- toolbar */
