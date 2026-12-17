@@ -282,22 +282,38 @@ A pattern of the ACNS critical care terminology: the first rhythmic pattern in t
   GRDA, including frontally predominant GRDA (formerly FIRDA: bilateral and symmetric, not on the
   ictal-interictal continuum); the HV response (symmetric, in an awake patient overbreathing);
   eye movements and glossokinetic artefact (frontal, both sides).
-- **Engine:** `lateralized-rhythmic-delta` (field centred at polar 96°, azimuth ±80°, between F7
-  and T7 and nearer T7, width 30°, plus 0.22 of a broad hemispheric field; 80–100 µV referential,
-  one size per run with only a ±5 % swell; one frequency per run, 1.5 ± 0.2 Hz, cycle length
-  varying 3 %; a little second harmonic for a slightly steeper rise; a ramp of about one and a half
-  waves at each end; runs of 10–40 s with a fifth very brief, 5–8 s, separated by 12–40 s;
-  irregular delta from the same region between the runs only, `polymorphic` µV, gone during
-  them). It must look like one even train, not like delta that happens to be slow: the first
-  version had a ±15 % swell, 8 % cycle jitter, irregular delta under the runs and too little lead
-  over the background, and read as polymorphic. Recording `left-temporal-lrda`: the runs fill about
-  40 % (frequent), 1.5 Hz, over a mildly slow background (PDR about 7.5 Hz and about 30 % lower on
-  the left, more theta and some delta awake). Measured over seeds 1–5 in T7-P7 (0.5–4 Hz):
-  runs fill 39–45 %; every cycle within 50 % of the next; cycle length varies 8–10 % and wave
-  size 10–12 % (SD over mean); median 2 s peak to peak about 120 µV in T7-P7 and 105 µV in Fp1-F7
-  (medium), 2.7 times the same channels outside the runs; the right temporal chain unchanged; no
-  spike detections, even at high sensitivity. In the double banana the waves are largest in Fp1-F7 and T7-P7, opposite in
-  direction, with F7-T7 smaller: the field's maximum lies between F7 and T7.
+- **How it looks in the double banana:** a regional field reads by its gradient along the
+  chain. With the maximum on T7 the run is largest, and about equal, in F7-T7 and T7-P7, opposite
+  in direction (phase reversal at T7), and about two thirds that size in Fp1-F7 and P7-O1, in
+  phase with their neighbours; the parasagittal chain carries a little of it and the right side
+  none. A maximum that falls between two electrodes of a chain leaves those two equipotential, so
+  their channel goes nearly flat between two large ones, which is hard to read and not what a
+  teaching example of LRDA should show.
+- **Engine:** `lateralized-rhythmic-delta` (field centred on T7 or T8, polar 90°, azimuth ±90°,
+  width 25°, plus 0.15 of a broad hemispheric field, so C3 gets about a third of T7; 55–68 µV
+  referential, one size per run with only a ±5 % swell; one frequency per run, 1.5 ± 0.2 Hz, cycle
+  length varying 3 %; a little second harmonic for a slightly steeper rise; a ramp of about one
+  and a half waves at each end; runs of 10–40 s with a fifth very brief, 5–8 s, separated by
+  12–40 s; irregular delta from the same region between the runs only, `polymorphic` µV, gone
+  during them). It must look like one even train with a field that makes sense:
+  - the first version had a ±15 % swell, 8 % cycle jitter, irregular delta under the runs and too
+    little lead over the background, and read as polymorphic;
+  - the second centred the field between F7 and T7 (F7-T7 nearly flat beside large Fp1-F7 and
+    T7-P7) at about 120 µV, which at 7 µV/mm made the channels cross into a tangle.
+  
+  Recording `left-temporal-lrda`: the runs fill about 40 % (frequent), 1.5 Hz, over a mildly
+  slow background (PDR about 7.5 Hz and about 30 % lower on the left, more theta and some delta
+  awake). Measured over seeds 1–5 (median 2 s peak to peak, 1–70 Hz, inside the runs against the
+  same channel well outside them):
+  - F7-T7 82–86 µV and T7-P7 83–91 µV (medium), 2.0–2.3 times outside;
+  - Fp1-F7 55–61 µV and P7-O1 59–65 µV; C3-P3 and F3-C3 1.1–1.2 times outside; the right temporal
+    chain unchanged (0.9–1.2);
+  - correlation of F7-T7 with T7-P7, 0.5–4 Hz, −0.88 to −0.91 (phase reversal at T7); Fp1-F7
+    with F7-T7 +0.70 to +0.80 and T7-P7 with P7-O1 +0.91 to +0.93;
+  - in F7-T7 and T7-P7 (0.5–4 Hz) 98–100 % of cycles within 50 % of the next in length; cycle
+    length varies 8–11 % and wave size 12–17 % (SD over mean), the background riding on the waves
+    adding most of that;
+  - runs fill 39–45 %; no spike detections, even at high sensitivity.
 - **Compared with real tracings:** learningeeg.com, "Rhythmicity, Periodicity & the IIC": a right
   temporal LRDA at about 1.5 Hz with no evolution, and a left temporal LRDA at about 3 Hz under
   muscle artefact. The figures were not measured, only the text read. Literature for the rest.

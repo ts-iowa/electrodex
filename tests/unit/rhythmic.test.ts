@@ -69,11 +69,35 @@ describe('lateralized rhythmic delta (LRDA)', () => {
 
   it('is lateralized: large in the left temporal chain, the right unchanged', () => {
     const [lin, lout] = inOut(bip('T7', 'P7'));
-    expect(lin).toBeGreaterThan(80);
+    expect(lin).toBeGreaterThan(70);
     expect(lin).toBeLessThan(150); // ACNS "medium" amplitude, 50–149 µV
-    expect(lin / lout).toBeGreaterThan(2.3);
+    expect(lin / lout).toBeGreaterThan(1.9);
     const [rin, rout] = inOut(bip('T8', 'P8'));
-    expect(rin / rout).toBeLessThan(1.2);
+    expect(rin / rout).toBeLessThan(1.3);
+  });
+
+  it('has a field that makes sense: maximal at T7, phase reversal there, smaller at the ends of the chain', () => {
+    // Longitudinal bipolar, left temporal chain. A maximum on T7 puts the run equally in F7-T7
+    // and T7-P7, in opposite phase; Fp1-F7 and P7-O1 carry less of it, in phase with their
+    // neighbours. (A maximum between F7 and T7 would leave F7-T7 nearly flat instead.)
+    const [ft] = inOut(bip('F7', 'T7'));
+    const [tp] = inOut(bip('T7', 'P7'));
+    const [fpf] = inOut(bip('Fp1', 'F7'));
+    const [po] = inOut(bip('P7', 'O1'));
+    const [cp] = inOut(bip('C3', 'P3'));
+    expect(ft / tp).toBeGreaterThan(0.8);
+    expect(ft / tp).toBeLessThan(1.25);
+    for (const end of [fpf, po, cp]) expect(end).toBeLessThan(0.85 * Math.min(ft, tp));
+    const delta = (a: string, b: string) => applyFilters(bip(a, b), { lff: 0.5, hff: 4, notch: 0 }, rec.fs);
+    const corr = (x: Float32Array, y: Float32Array) => {
+      let xy = 0, xx = 0, yy = 0;
+      for (const r of runs)
+        for (let i = Math.round((r.start + 1) * rec.fs); i < Math.round((r.end - 1) * rec.fs); i++) (xy += x[i] * y[i]), (xx += x[i] ** 2), (yy += y[i] ** 2);
+      return xy / Math.sqrt(xx * yy);
+    };
+    expect(corr(delta('F7', 'T7'), delta('T7', 'P7'))).toBeLessThan(-0.8);
+    expect(corr(delta('Fp1', 'F7'), delta('F7', 'T7'))).toBeGreaterThan(0.5);
+    expect(corr(delta('T7', 'P7'), delta('P7', 'O1'))).toBeGreaterThan(0.5);
   });
 
   it('is not taken for spikes by the detector', () => {

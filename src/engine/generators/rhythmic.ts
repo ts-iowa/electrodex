@@ -33,7 +33,13 @@ export interface RhythmicDeltaParams {
   veryBriefChance: number;
   gapMin: number;
   gapMax: number;
-  /** Centre of the field (degrees) and its spread. Default: left mid to anterior temporal. */
+  /**
+   * Centre of the field (degrees) and its spread. Default: on T7 (T8), so that on the
+   * longitudinal bipolar montage the run is largest in F7-T7 and T7-P7, reverses phase at T7,
+   * and is about half that size in Fp1-F7 and P7-O1. A centre between two electrodes of a chain
+   * (say F7 and T7) leaves them equipotential: their channel goes nearly flat while the channels
+   * either side are large, which reads as a field that makes no sense.
+   */
   polar: number;
   azimuth: number;
   width: number;
@@ -64,17 +70,17 @@ export const rhythmicDelta: PatternGenerator<RhythmicDeltaParams> = {
     frequency: 1.5,
     frequencySpread: 0.2,
     jitter: 0.03,
-    amplitudeMin: 80,
-    amplitudeMax: 100,
+    amplitudeMin: 55,
+    amplitudeMax: 68,
     harmonic: 0.15,
     runMin: 10,
     runMax: 40,
     veryBriefChance: 0.2,
     gapMin: 12,
     gapMax: 40,
-    polar: 96,
-    azimuth: -80,
-    width: 30,
+    polar: 90,
+    azimuth: -90,
+    width: 25,
     polymorphic: 0,
   },
   generate(ctx, p) {
@@ -82,10 +88,11 @@ export const rhythmicDelta: PatternGenerator<RhythmicDeltaParams> = {
     const right = p.side === 'right';
     const azimuth = right ? Math.abs(p.azimuth) : -Math.abs(p.azimuth);
     const sideName = right ? 'Right' : 'Left';
-    // The field: regional, temporal-maximal, with some spread over the rest of the hemisphere.
+    // The field: regional, maximal on the mid-temporal electrode, with a little spread over the
+    // rest of the hemisphere (C3 about a third of T7, the right side nothing).
     const field = combineFields([
       [gaussianField({ polar: p.polar, azimuth }, p.width), 1],
-      [gaussianField({ polar: 70, azimuth: azimuth * 0.95 }, 46), 0.22],
+      [gaussianField({ polar: 70, azimuth }, 50), 0.15],
     ]);
 
     let runs = p.runs;
